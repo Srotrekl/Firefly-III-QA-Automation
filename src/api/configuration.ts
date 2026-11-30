@@ -1,6 +1,6 @@
 // Application settings over the REST API. Only the owner (the first user) may change them.
 import { expect, type APIRequestContext } from '@playwright/test';
-import { successBody } from './responses';
+import { expectStatus, successBody } from './responses';
 
 /** "single user mode" on means that nobody else can register. */
 const SINGLE_USER_MODE = '/api/v1/configuration/configuration.single_user_mode';
@@ -16,7 +16,7 @@ export async function allowWebhooks(ownerApi: APIRequestContext): Promise<void> 
   const response = await ownerApi.put('/api/v1/configuration/configuration.allow_webhooks', {
     data: { value: true },
   });
-  expect(response.status(), await response.text()).toBe(200);
+  await expectStatus(response, 200);
 }
 
 export async function isRegistrationClosed(ownerApi: APIRequestContext): Promise<boolean> {
@@ -29,6 +29,6 @@ export async function setRegistrationClosed(
   closed: boolean,
 ): Promise<void> {
   const response = await ownerApi.put(SINGLE_USER_MODE, { data: { value: closed } });
-  expect(response.status(), await response.text()).toBe(200);
+  await expectStatus(response, 200);
   expect(await isRegistrationClosed(ownerApi)).toBe(closed);
 }

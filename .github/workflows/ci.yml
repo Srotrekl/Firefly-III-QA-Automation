@@ -55,19 +55,6 @@ jobs:
       - name: Run tests
         run: npm test
 
-      - name: Show container logs
-        if: failure()
-        run: docker compose -f docker/docker-compose.yml logs --tail 300
-
-      - name: Upload HTML report
-        if: ${{ !cancelled() }}
-        uses: actions/upload-artifact@v7
-        with:
-          name: playwright-report
-          path: playwright-report/
-          if-no-files-found: ignore
-          retention-days: 14
-
       # The dashboard shows the real state, so it is built also after a failure.
       - name: Download the history of the published dashboard
         id: history
@@ -87,8 +74,26 @@ jobs:
         if: ${{ !cancelled() && steps.dashboard.outcome == 'success' }}
         run: npm run test:dashboard
 
+      # The repository is public, and so are its logs and artifacts: no container logs are printed,
+      # and nothing is uploaded unless it passes the same content check as the report on the web.
+      - name: Check which artifacts may be uploaded
+        id: artifacts
+        if: ${{ !cancelled() }}
+        run: npm run dashboard:artifacts
+
+      - name: Upload HTML report
+        if: ${{ !cancelled() && steps.artifacts.outputs.report == 'true' }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: playwright-report
+          path: playwright-report/
+          if-no-files-found: ignore
+          retention-days: 14
+
       - name: Upload the dashboard
-        if: ${{ !cancelled() && steps.dashboard.outcome == 'success' }}
+        if: >-
+          ${{ !cancelled() && steps.dashboard.outcome == 'success' &&
+          steps.artifacts.outputs.dashboard == 'true' }}
         uses: actions/upload-artifact@v7
         with:
           name: dashboard
@@ -100,7 +105,8 @@ jobs:
         id: pages
         if: >-
           ${{ !cancelled() && github.event_name == 'push' && github.ref == 'refs/heads/main' &&
-          steps.history.outcome == 'success' && steps.dashboard-tests.outcome == 'success' }}
+          steps.history.outcome == 'success' && steps.dashboard-tests.outcome == 'success' &&
+          steps.artifacts.outputs.dashboard == 'true' }}
         uses: actions/upload-pages-artifact@v5
         with:
           path: site/

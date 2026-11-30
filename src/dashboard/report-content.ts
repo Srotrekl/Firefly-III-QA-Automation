@@ -1,6 +1,6 @@
-// Looks into the Playwright HTML report before it is published. Even a green report contains data of
-// the application: the text given to expect() becomes the name of a step, and tests often give it the
-// whole answer of the server. A report that cannot be checked is treated like one with a problem.
+// Looks into the Playwright HTML report before it is published, as a second safety net: the text
+// given to expect() becomes the name of a step, so a careless test could put a whole answer of the
+// server into a green report. A report that cannot be checked is treated like one with a problem.
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 import { inflateRawSync } from 'node:zlib';
@@ -10,10 +10,16 @@ export type ReportContent = 'missing' | 'clean' | 'sensitive';
 const sensitive: RegExp[] = [
   // an API token (JWT)
   /eyJ[\w-]{10,}\.eyJ[\w-]{10,}\.[\w-]{10,}/,
+  // the signing key of a webhook; inside the report data the quotes are escaped
+  /\\*"secret\\*"\s*:\s*\\*"[^"\\]/,
   // details of a server error
   /SQLSTATE\[/,
   /Internal Firefly III Exception/,
 ];
+
+export function isSensitive(text: string): boolean {
+  return sensitive.some((pattern) => pattern.test(text));
+}
 
 /** The files of a zip archive as text. Only what the report needs: stored and deflated entries. */
 function unzip(archive: Buffer): string[] {
@@ -60,9 +66,7 @@ export function checkHtmlReport(folder: string): ReportContent {
       return 'sensitive';
     }
     const texts = [html, ...unzip(Buffer.from(data[1], 'base64'))];
-    return texts.some((text) => sensitive.some((pattern) => pattern.test(text)))
-      ? 'sensitive'
-      : 'clean';
+    return texts.some(isSensitive) ? 'sensitive' : 'clean';
   } catch {
     return 'sensitive';
   }

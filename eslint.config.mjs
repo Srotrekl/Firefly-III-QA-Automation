@@ -41,6 +41,7 @@ export default defineConfig(
         {
           assertFunctionNames: [
             'expectValidationError',
+            'expectStatus',
             'expectOwnedByB',
             // steps of the global setup that fail when something is wrong
             'finishLogin',

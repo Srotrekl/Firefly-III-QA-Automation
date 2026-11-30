@@ -16,6 +16,7 @@
     "test:dashboard": "playwright test -c playwright.dashboard.config.ts",
     "dashboard:history": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/fetch-history.ts",
     "dashboard:build": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/build-dashboard.ts",
+    "dashboard:artifacts": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/check-artifacts.ts",
     "dashboard:serve": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/serve-site.ts",
     "lint": "eslint . --max-warnings=0 && prettier --check .",
     "typecheck": "tsc --noEmit",

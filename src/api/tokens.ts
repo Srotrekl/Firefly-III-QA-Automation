@@ -2,6 +2,8 @@
 // that the profile page sends: they need the logged-in browser session and its CSRF token.
 import { expect, type APIRequestContext, type APIResponse } from '@playwright/test';
 
+import { expectStatus } from './responses';
+
 const TOKENS = '/oauth/personal-access-tokens';
 
 export interface PersonalToken {
@@ -35,9 +37,7 @@ export class TokenManager {
 
   async create(name: string): Promise<PersonalToken> {
     const response = await this.web.post(TOKENS, { data: { name }, headers: this.headers() });
-    // the text of expect() appears in the report, and a successful answer contains the secret
-    const answer = response.status() === 200 ? 'token created' : await response.text();
-    expect(response.status(), answer).toBe(200);
+    await expectStatus(response, 200);
     const body = (await response.json()) as CreatedToken;
     return { id: body.accessTokenId, secret: body.accessToken };
   }
