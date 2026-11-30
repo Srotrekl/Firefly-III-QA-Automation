@@ -73,3 +73,26 @@ PRVNÍ KROK (ještě před fází 0): ve větvi phase-0-environment doplň do CL
 7. Do `main` nikdy necommituj ani nepushuj přímo. Všechno jde přes větev a PR.
 
 Toto pravidlo platí už pro tuto fázi.
+
+---
+
+## Opravy po review (PR #1)
+
+Review fáze 0 (PR #1). Opravy dělej ve stejné větvi phase-0-environment, pak se zastav.
+
+1. DB smoke test (knihovna pg je teď nevyužitá):
+   - Do docker/.env.example a src/env.ts přidej proměnné pro připojení k DB z testů (host 127.0.0.1, port DB_HOST_PORT, databáze, uživatel qa_readonly, DB_READONLY_PASSWORD).
+   - src/db/client.ts: připojení přes pg jako qa_readonly, src/fixtures: fixture `db`, která po testu spojení zavře.
+   - tests/db/smoke.db.spec.ts, tag @smoke, nový Playwright projekt `db` (dependencies: setup):
+     - TC-SMK-04 Read-only DB user can read Firefly III data: parametrizovaný SELECT vrátí aspoň 1 účet testovacího uživatele (účty z prvního nastavení).
+     - TC-SMK-05 Read-only DB user cannot write: INSERT i UPDATE skončí chybou s kódem 42501 (insufficient_privilege). Ověřuj kód chyby, ne text.
+   - Oba testy zapiš do docs/TEST_CASES.md, proveď krok „test musí spadnout“.
+2. Názvy testů přepiš do angličtiny (ID zůstává na začátku), například:
+   - TC-SMK-01 API /api/v1/about returns 200 and the pinned version
+   - TC-SMK-02 API without a token returns 401
+   - TC-SMK-03 Logged-in user sees the dashboard
+   Do CLAUDE.md, sekce „Pravidla pro testy“, doplň: „Názvy testů a test.step() jsou anglicky (objevují se v reportu a na dashboardu).“ V docs/TEST_CASES.md nadpisy sjednoť se jmény testů.
+3. CI: přidej `concurrency` (group podle workflow + ref, cancel-in-progress: true).
+4. README: nahoru odznak stavu CI. Do bloku „Run it“ přidej `npx playwright install chromium` jako krok mezi npm ci a env:up a odstraň samostatnou větu pod ním.
+5. Aktualizuj docs/phase-reports/FAZE-0.md (sekce „Opravy po review“), README „Current state“ (5 smoke testů) a LEARNING.md (vysvětli: co je pg klient, co je kód chyby 42501 a proč ověřujeme kód a ne text).
+6. Z čistého stavu projdi lint, typecheck, npm test, pushni a ověř, že CI je zelené. Nemerguj, zastav se a napiš mi shrnutí.

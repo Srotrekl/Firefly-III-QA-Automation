@@ -1,12 +1,14 @@
 # Firefly III QA Automation
 
+[![CI](https://github.com/Srotrekl/Firefly-III-QA-Automation/actions/workflows/ci.yml/badge.svg)](https://github.com/Srotrekl/Firefly-III-QA-Automation/actions/workflows/ci.yml)
+
 Test automation practice project for [Firefly III](https://www.firefly-iii.org/), an open-source
 personal finance manager. The application is tested as it is: nothing in it is modified.
 
 **Stack:** Playwright + TypeScript, REST API, PostgreSQL, Docker Compose, GitHub Actions.
 The code is written with AI assistance, see [docs/AI_WORKFLOW.md](docs/AI_WORKFLOW.md).
 
-**Current state:** phase 0 (environment and three smoke tests).
+**Current state:** phase 0 (environment and 5 smoke tests: API, UI and database).
 
 ## Versions
 
@@ -25,11 +27,10 @@ The code is written with AI assistance, see [docs/AI_WORKFLOW.md](docs/AI_WORKFL
 
 ```bash
 npm ci
+npx playwright install chromium
 npm run env:up
 npm test
 ```
-
-Before the first `npm test`, download the browser once: `npx playwright install chromium`.
 
 `env:up` creates `docker/.env` from `docker/.env.example` (throw-away values for local testing only)
 and waits until Firefly III is healthy. The application then runs on <http://localhost:8080>,

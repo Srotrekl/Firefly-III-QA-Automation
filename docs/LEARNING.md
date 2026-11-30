@@ -31,6 +31,23 @@ vzor `.env.example` s hodnotami pro zkušební prostředí.
 Účet do databáze, který smí jen číst. Test tak nemůže data omylem změnit.
 **V kódu:** [01-readonly-user.sql](../docker/db-init/01-readonly-user.sql).
 
+### pg klient
+`pg` je knihovna, přes kterou program mluví s PostgreSQL. „Klient“ je jedno otevřené spojení: test se
+připojí, pošle SQL dotaz, dostane řádky a spojení se zavře. Hodnoty se do dotazu posílají zvlášť
+(`$1`), takže je databáze nikdy nečte jako příkaz.
+**V kódu:** [client.ts](../src/db/client.ts), [queries.ts](../src/db/queries.ts), fixture `db` v
+[db.fixtures.ts](../src/fixtures/db.fixtures.ts).
+
+### Kód chyby 42501
+Každá chyba v PostgreSQL má pětimístný kód. `42501` znamená „insufficient_privilege“, česky nemáš na to
+právo. Přesně to čekáme, když se read-only uživatel pokusí zapisovat.
+**V kódu:** `INSUFFICIENT_PRIVILEGE` v [smoke.db.spec.ts](../tests/db/smoke.db.spec.ts).
+
+### Proč ověřujeme kód chyby a ne text
+Text chyby se může změnit s verzí nebo jazykem databáze a test by spadl, i když je vše v pořádku. Kód
+zůstává stejný. Zároveň odliší správný důvod od jiné chyby, třeba překlepu v SQL, který má jiný kód.
+**V kódu:** TC-SMK-05 v [smoke.db.spec.ts](../tests/db/smoke.db.spec.ts).
+
 ### PAT token
 „Personal Access Token“ je dlouhý tajný text, kterým se program prokazuje API místo jména a hesla.
 Kdo ho má, má přístup k datům uživatele, proto je v `.auth/` mimo git.
@@ -48,14 +65,16 @@ Příprava, která proběhne před testy: uživatel, přihlášení, token. Co u
 [playwright.config.ts](../playwright.config.ts).
 
 ### Fixture
-Pomůcka, kterou Playwright testu připraví a po testu uklidí. U nás `api` (přihlášený klient)
-a `anonymousApi` (klient bez tokenu).
-**V kódu:** [api.fixtures.ts](../src/fixtures/api.fixtures.ts).
+Pomůcka, kterou Playwright testu připraví a po testu uklidí. U nás `api` (přihlášený klient),
+`anonymousApi` (klient bez tokenu) a `db` (spojení do databáze).
+**V kódu:** [api.fixtures.ts](../src/fixtures/api.fixtures.ts),
+[db.fixtures.ts](../src/fixtures/db.fixtures.ts).
 
 ### Smoke test
 Krátká kontrola, že základní věci vůbec fungují. Když spadne, nemá smysl pouštět zbytek.
 **V kódu:** [smoke.api.spec.ts](../tests/api/smoke.api.spec.ts),
-[smoke.ui.spec.ts](../tests/ui/smoke.ui.spec.ts).
+[smoke.ui.spec.ts](../tests/ui/smoke.ui.spec.ts),
+[smoke.db.spec.ts](../tests/db/smoke.db.spec.ts).
 
 ### Odpověď 200 a 401
 Čísla, kterými server říká, jak požadavek dopadl. 200 = v pořádku, 401 = nevím, kdo jsi (chybí nebo

@@ -9,19 +9,21 @@ Datum: 2026-11-30 · Větev: `phase-0-environment`
 - Read-only uživatel `qa_readonly`.
 - Node projekt s připnutými verzemi, lint, formát, typecheck, pre-commit.
 - Global setup: uživatel, první nastavení, uložené přihlášení, API token.
-- 3 smoke testy (zadání v cíli zmiňuje 2, v úkolu 5 jsou vyjmenované 3).
+- 5 smoke testů: 2 API, 1 UI, 2 databázové (DB testy přibyly po review).
 - CI workflow, šablona bug reportu, dokumentace.
 
 ## Co hotové není
 
-- **Výsledek CI** v době psaní reportu neexistuje: workflow se spustí až otevřením PR. Výsledek je vidět
-  v PR na záložce „Checks“.
+- **Výsledek CI po opravách** není v reportu: workflow se spustí až po pushi. Je vidět v PR na záložce
+  „Checks“. Běh před opravami (commit `6b7a9d8`) byl zelený.
 - Druhý uživatel pro SEC testy (podle zadání se nezakládá), viz `OPEN_QUESTIONS.md` OQ-01.
-- DB připojení z testů (`src/db/`) patří do fáze 4. Knihovna `pg` je zatím jen nainstalovaná.
+- Kontroly integrity dat a testy napříč vrstvami patří do fáze 4.
 
 ## Lokální ověření
 
-Z čistého stavu `env:down` → `env:up` → `lint`, `typecheck`, `test`: 5 testů prošlo (2 setup + 3 smoke).
+Z čistého stavu `env:down` → `env:up` → `lint`, `typecheck`, `test`: 7 testů prošlo (2 setup + 5 smoke).
+
+Tabulka situací setupu pochází z ověření před review (setup se opravami neměnil):
 
 | Situace setupu | Výsledek | Uživatelé / tokeny v DB |
 |---|---|---|
@@ -66,8 +68,33 @@ Každá změna byla dočasná, po ní se soubory vrátily do původního stavu a
 | TC-SMK-02 | požadavek poslán s tokenem | spadl: `Expected 401`, `Received 200` |
 | TC-SMK-03 | prohlížeč bez přihlášení | spadl: adresa `/login` místo `/` |
 | TC-SMK-03 | hledán neexistující odkaz | spadl: prvek nenalezen |
+| TC-SMK-04 | hledán neexistující uživatel | spadl: `Expected >= 1`, `Received 0` |
+| TC-SMK-05 | `GRANT INSERT ON accounts TO qa_readonly` | spadl v kroku „INSERT is refused“: příkaz prošel |
+| TC-SMK-05 | `GRANT UPDATE ON accounts TO qa_readonly` | spadl v kroku „UPDATE is refused“: příkaz prošel |
+| TC-SMK-05 | očekávaný kód `00000` | spadl: skutečný kód `42501` |
+
+Po pokusech byla práva odebrána (`REVOKE`): zápis na 0 z 81 tabulek, účty v databázi beze změny.
 
 Global setup spadl i neplánovaně: první verze nevyplnila povinné pole „Balance“. Opraveno.
+
+## Opravy po review
+
+| Bod | Co se změnilo |
+|---|---|
+| 1 DB smoke testy | `src/db/client.ts`, `src/db/queries.ts`, fixture `db` v `src/fixtures/db.fixtures.ts`, `tests/db/smoke.db.spec.ts`, Playwright projekt `db`, proměnné `DB_TEST_HOST` a `DB_READONLY_USER` |
+| 2 Anglické názvy | přejmenovány TC-SMK-01 až 03, nové pravidlo v `CLAUDE.md`, nadpisy v `TEST_CASES.md` |
+| 3 CI | `concurrency`: nový běh na stejné větvi zruší starší |
+| 4 README | odznak CI, `npx playwright install chromium` v bloku „Run it“ |
+| 5 Dokumentace | tento report, README „Current state“, `LEARNING.md`, `AI_WORKFLOW.md`, `prompts/FAZE-0.md` |
+
+- **`docker/.env`:** starší soubor nemá nové proměnné a nepřepisuje se. Je potřeba ho jednou smazat.
+  Testy to jinak ohlásí hláškou „Missing environment variable DB_TEST_HOST“ s návodem (ověřeno).
+- **Pravidlo „jen SELECT“:** TC-SMK-05 posílá `INSERT` a `UPDATE`, protože ověřuje, že je databáze
+  odmítne. Oba mají `WHERE false`, takže nemůžou nic změnit.
+- **Odznak CI** ukazuje stav větve `main`. Dokud PR není sloučený a na `main` neproběhne CI, nemá
+  zelený stav.
+- **Plán projektu:** příklad názvu testu v `PROJECT_PLAN.md` (sekce 5) je pořád česky. Zadání ho
+  neměnilo.
 
 ## Výchozí měna a formát čísel
 
@@ -86,7 +113,10 @@ Euro (`EUR`), 2 desetinná místa, v UI `€1,000.00`. Podrobnosti v `OPEN_QUEST
 - `docs/`: `TEST_CASES.md`, `TEST_PLAN.md`, `OPEN_QUESTIONS.md`, `FINDINGS.md`, `LEARNING.md`,
   `AI_WORKFLOW.md`, `prompts/FAZE-0.md`, `phase-reports/FAZE-0.md`
 
-Změněné: `CLAUDE.md` (dva nové body o zastavení po PR).
+Přibylo po review: `src/db/client.ts`, `src/db/queries.ts`, `src/fixtures/db.fixtures.ts`,
+`tests/db/smoke.db.spec.ts`.
+
+Změněné: `CLAUDE.md` (dva body o zastavení po PR, po review pravidlo o anglických názvech testů).
 
 ## Nové závislosti
 
@@ -96,7 +126,8 @@ Změněné: `CLAUDE.md` (dva nové body o zastavení po PR).
 | `typescript` | 6.0.3 | jazyk; verzi 7 zatím nepodporuje `typescript-eslint` |
 | `@types/node` | 24.19.4 | typy pro Node.js 24 |
 | `dotenv` | 18.0.10 | načtení `docker/.env` |
-| `pg` | 8.23.1 | PostgreSQL, vyžádáno zadáním, použije se ve fázi 4 |
+| `pg` | 8.23.1 | připojení testů k PostgreSQL |
+| `@types/pg` | 8.23.1 | typy pro `pg`, bez nich neprojde typecheck (přidáno po review) |
 | `eslint`, `@eslint/js` | 10.16.0, 10.0.1 | kontrola kódu |
 | `typescript-eslint` | 8.74.0 | kontrola kódu pro TypeScript |
 | `eslint-plugin-playwright` | 2.12.2 | hlídá pravidla z CLAUDE.md (zákaz `waitForTimeout`, `test.only`, CSS selektorů); v zadání nebyl |
@@ -137,6 +168,7 @@ Místo pro odpovědi je v [LEARNING.md](../LEARNING.md).
 npm ci
 npx playwright install chromium
 npm run env:down
+Remove-Item docker\.env   # jen jednou, pokud je starší než vzor
 npm run env:up
 npm run lint
 npm run typecheck
