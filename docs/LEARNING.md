@@ -317,3 +317,45 @@ až nakonec a po jednom. Není to opakování po pádu, jen jiné pořadí.
    Ne. Testy ověřují jen to, co je v nich vyjmenované: přístup mezi dvěma běžnými uživateli přes API,
    tokeny a několik druhů chyb. Neověřují například přihlašovací stránku, CSRF (to je fáze 3), sdílené
    skupiny uživatelů ani všechny adresy API.
+
+## Dashboard v1
+
+### Statická stránka a GitHub Pages
+Stránka, která je hotová předem jako soubor a server ji jen pošle. GitHub Pages takové soubory
+zdarma zveřejní na adrese projektu.
+**V kódu:** složku `site/` vytváří [build-dashboard.ts](../scripts/build-dashboard.ts).
+
+### JSON reporter
+Playwright kromě webového reportu zapíše výsledky i jako soubor s daty, který umí číst program.
+Z něj dashboard počítá všechna čísla.
+**V kódu:** `reporter` v [playwright.config.ts](../playwright.config.ts),
+[playwright-results.ts](../src/dashboard/playwright-results.ts).
+
+### data.json
+Všechno, co stránka ukazuje, uložené jako data. Test pak může porovnat, že stránka ukazuje totéž.
+**V kódu:** [model.ts](../src/dashboard/model.ts), TC-DSH-01.
+
+### Historie a trend
+Dashboard si z nasazeného webu stáhne výsledky minulých běhů, přidá nový a nechá posledních 30.
+Malý graf (sparkline) pak ukazuje, jestli se testy zhoršují nebo zpomalují.
+**V kódu:** [history.ts](../src/dashboard/history.ts), [fetch-history.ts](../scripts/fetch-history.ts).
+
+### Artefakt a nasazení (deploy)
+Artefakt je soubor, který CI po běhu uloží ke stažení. Nasazení ho zveřejní na webu; u nás jen
+z větve `main`.
+**V kódu:** úloha `deploy` v [ci.yml](../.github/workflows/ci.yml).
+
+### Přístupnost a axe
+Přístupná stránka jde používat i klávesnicí, se čtečkou obrazovky a se slabším zrakem (dost velký
+kontrast). Nástroj axe najde část takových chyb automaticky, ne všechny.
+**V kódu:** TC-DSH-02 v [page.dashboard.spec.ts](../tests/dashboard/page.dashboard.spec.ts).
+
+### Lighthouse
+Nástroj od Googlu, který stránku ohodnotí od 0 do 100: rychlost, přístupnost, dobré zvyklosti a
+dohledatelnost ve vyhledávači. Výsledky jsou v [reportu](phase-reports/DASHBOARD-V1.md).
+
+### Pojistka před zveřejněním reportu
+Playwright report obsahuje odpovědi aplikace, někdy i token nebo podrobnosti chyby. Proto jde na web
+jen ze zeleného běhu a jen když v něm kontrola nic takového nenajde.
+**V kódu:** [report-gate.ts](../src/dashboard/report-gate.ts),
+[report-content.ts](../src/dashboard/report-content.ts), TC-DSH-06.

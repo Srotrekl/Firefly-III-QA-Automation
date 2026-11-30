@@ -99,3 +99,22 @@ Nálezy zopakovala a popsala AI. Autor je před odesláním do projektu Firefly 
 
 **Jednorázová výjimka:** PR #4 sloučil na pokyn autora Claude Code (merge commitem), přestože podle
 `CLAUDE.md` slučuje autor.
+
+## Dashboard v1
+
+| Kdo | Co |
+|---|---|
+| Autor | zadal obsah, design, zdroje dat, testy dashboardu a nová pravidla pro merge a self-review; zapnul GitHub Pages; rozhodl, že plný report jde na web jen z úplně zeleného běhu |
+| Claude Code (Sonnet) | upravil `CLAUDE.md` podle zadání, napsal skript, stránku, testy a CI; každý nový test rozbil a ověřil, že spadne; změřil Lighthouse; upozornil, že i zelený report obsahuje token, a doplnil kontrolu obsahu |
+
+### Rozhodnutí, která udělala AI a autor je může změnit
+
+- Vedle pěti zadaných testů přibyly TC-DSH-06 až 08 (zveřejnění reportu, počítání čísel, stažení
+  historie).
+- Před zveřejněním se report ještě kontroluje na token a chybu serveru; z reportu se vypnuly údaje
+  o commitu a diff; vytvoření tokenu už nepíše odpověď serveru do názvu kroku.
+- Rozdělení bezpečnostních testů do témat je v `src/dashboard/security-topics.ts`.
+- Do tabulky v `FINDINGS.md` přibyly anglické názvy a sloupec „Nahlášeno“.
+- V roadmapě jsou fáze 0 až 2 hotové a 3 až 6 plánované (žádná „probíhá“).
+- Testy dashboardu mají vlastní konfiguraci, aby `npm test` zůstal jen testy aplikace.
+- Texty na stránce (popisky, vysvětlení pyramidy a bezpečnostních témat) napsala AI.
