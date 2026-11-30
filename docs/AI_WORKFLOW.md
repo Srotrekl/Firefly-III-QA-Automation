@@ -89,3 +89,13 @@ Nálezy zopakovala a popsala AI. Autor je před odesláním do projektu Firefly 
   viz OQ-12 a OQ-13.
 - Nové požadavky REQ-SEC-08 až 10 a scénáře TC-SEC-09 až 26.
 - Bezpečnostní podrobnosti, které se mají hlásit soukromě, AI do veřejného repa nezapisuje.
+
+### Po review
+
+| Kdo | Co |
+|---|---|
+| Review (Claude Desktop) | po otevření PR #4 vzniklo zadání oprav, autor ho vložil do Claude Code |
+| Claude Code (Sonnet) | provedl opravy a ověření, [zadání](prompts/FAZE-2B-REVIEW.md) |
+
+**Jednorázová výjimka:** PR #4 sloučil na pokyn autora Claude Code (merge commitem), přestože podle
+`CLAUDE.md` slučuje autor.

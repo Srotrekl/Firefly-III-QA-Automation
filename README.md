@@ -60,6 +60,7 @@ npm test
 and waits until Firefly III is healthy. The application then runs on <http://localhost:8080>,
 the database on port `5433`. Two test users and their API tokens are created automatically.
 If `docker/.env` is older than `docker/.env.example`, delete it and run `env:up` again.
+The setup also switches webhooks on, only in this local test environment, so that they can be tested.
 
 | Command | What it does |
 |---|---|

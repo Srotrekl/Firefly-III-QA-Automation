@@ -151,6 +151,14 @@ požadavek cizího uživatele pošle vlastník, takže se data „ukážou“.
 | TC-HIS-09 | vypuštěna podmínka na částku | 1 z 1 | ve výsledku navíc `category-only` |
 | TC-HIS-10 | hledán existující popis | 1 z 1 | čekán prázdný výsledek, přišla transakce |
 
+## Opravy po review
+
+- README: doplněno, že webhooky se zapínají jen v lokálním testovacím prostředí.
+- Nový soubor [FAZE-2B-REVIEW.md](../prompts/FAZE-2B-REVIEW.md) se zadáním review.
+- Testy ani jejich očekávání se neměnily. Z čistého stavu po opravě znovu `lint`, `typecheck` a
+  `npm test`.
+- Sloučení PR #4 provede na pokyn autora Claude Code (jednorázová výjimka).
+
 ## Nové a změněné soubory
 
 - Nové v `src/api/`: `budgets.ts`, `configuration.ts`, `history.ts`, `resources.ts`, `snapshot.ts`,
