@@ -118,3 +118,13 @@ Odpovědi v LEARNING.md uprav podle tvé tabulky, použij tvé „přesnější 
 2. „Nový token vytvoří jen tehdy, když uložený token chybí nebo neplatí.“
 3. „Každý test jsme schválně rozbili (očekávanou hodnotu, vstup nebo nastavení) a ověřili, že spadne.“
 Commitni, pushni, ověř zelené CI a zastav se.
+
+---
+
+## Doplnění: výjimka pro merge PR #1
+
+Commitni a pushni. Počkej, až bude CI na PR #1 zelené.
+
+VÝJIMKA z pravidla „merguje autor“, platí jen pro tento PR, autor ji schválil: po zeleném CI PR #1 mergni přes `gh pr merge 1 --merge --delete-branch` (zachová historii commitů). Pak lokálně přepni na main, `git pull` a ověř, že CI na main po merge je zelené.
+
+Pravidlo v CLAUDE.md neměň. Na konci mi napiš 2 věty: co se stalo a stav CI na main. Pak se zastav.
