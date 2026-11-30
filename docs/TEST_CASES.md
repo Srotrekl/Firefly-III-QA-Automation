@@ -17,7 +17,10 @@ Nejpodrobnější jsou scénáře pro API, protože se automatizují jako první
 
 ## Společná pravidla pro API scénáře
 
-- **Předpoklad:** běží prostředí, global setup vytvořil uživatele a token.
+- **Předpoklad:** běží prostředí, global setup vytvořil uživatele A (owner) a uživatele B, každému token,
+  a zapnul webhooky. Registrace dalších uživatelů je po setupu zase zakázaná.
+- **A a B jako uživatelé (oblast SEC):** A vlastní data testu, B se k nim zkouší dostat. B si vlastní
+  data vytváří a maže stejně jako A.
 - **Data:** test si je vytvoří sám, názvy začínají `qa-<runId>-`, po testu se smažou (účty, rozpočty,
   kategorie; smazání účtu smaže i jeho transakce). Pozor: účty nákladů a příjmů vznikají samy, také se mažou.
 - **Účty A a B:** nové majetkové účty testu; „A se zůstatkem 100“ má počáteční zůstatek `100`
@@ -54,8 +57,8 @@ TC-SMK-04 a 05 ověřují testovací prostředí, ne požadavek na aplikaci.
 
 | ID | Název | REQ | P | Vrstva | Fáze | Kroky | Očekávání | Stav |
 |---|---|---|---|---|---|---|---|---|
-| TC-AUTH-01 | API with an invalid token returns 401 | REQ-AUTH-03 | V | API | 2 | `GET /api/v1/accounts` s `Bearer abc.def.ghi`. | 401. | připraven |
-| TC-AUTH-02 | API without a token cannot create an account | REQ-AUTH-03 | V | API | 2 | `POST /api/v1/accounts` bez tokenu; potom s tokenem hledat účet podle názvu. | 401 a účet neexistuje. | připraven |
+| TC-AUTH-01 | API with an invalid token returns 401 | REQ-AUTH-03 | V | API | 2 | `GET /api/v1/accounts` s `Bearer abc.def.ghi`. | 401. | hotovo |
+| TC-AUTH-02 | API without a token cannot create an account | REQ-AUTH-03 | V | API | 2 | `POST /api/v1/accounts` bez tokenu; potom s tokenem hledat účet podle názvu. | 401 a účet neexistuje. | hotovo |
 | TC-AUTH-03 | Wrong password is rejected | REQ-AUTH-01 | V | UI | 3 | Přihlásit se špatným heslem. | Zůstane `/login` s chybovou hláškou. | připraven |
 | TC-AUTH-04 | Valid credentials log the user in | REQ-AUTH-01 | V | UI | 3 | V novém prohlížeči se přihlásit. | Zobrazí se dashboard. | připraven |
 | TC-AUTH-05 | Anonymous visitor is redirected to login | REQ-AUTH-02, REQ-SEC-05 | V | UI | 3 | Bez přihlášení otevřít `/accounts/asset`, `/budgets`, `/profile`. | Přesměrování na `/login`. | připraven |
@@ -118,42 +121,60 @@ TC-SMK-04 a 05 ověřují testovací prostředí, ne požadavek na aplikaci.
 
 | ID | Název | REQ | P | Vrstva | Fáze | Kroky | Očekávání | Stav |
 |---|---|---|---|---|---|---|---|---|
-| TC-BUD-01 | Budget without a name is rejected | REQ-BUD-01 | S | API | 2 | `POST` rozpočet bez `name`. | 422, chyba u `name`. | připraven |
-| TC-BUD-02 | Duplicate budget name is rejected | REQ-BUD-01 | S | API | 2 | Dva rozpočty se stejným názvem. | Druhý: 422, chyba u `name`. | připraven |
-| TC-BUD-03 | Budget limit of zero or less is rejected | REQ-BUD-02 | V | API | 2 | Datová sada: `0`, `-1`. | 422, chyba u `amount`. | připraven |
-| TC-BUD-04 | Positive budget limit can be set | REQ-BUD-02 | V | API | 2 | Částka `100` na aktuální měsíc. | 200. | připraven |
-| TC-BUD-05 | Withdrawal in the period increases spent | REQ-BUD-03 | V | API | 2 | Výdaj `25` s rozpočtem, datum v období. | Čerpání 25,00 (`spent` = −25,00). | připraven |
-| TC-BUD-06 | Withdrawal outside the period does not change spent | REQ-BUD-04 | V | API | 2 | Výdaj s rozpočtem, datum mimo období (ne krajní den). | Čerpání beze změny. | připraven |
-| TC-BUD-07 | Deposit is not assigned to a budget | REQ-BUD-05 | S | API | 2 | Příjem s `budget_id`. | 200, `budget_id` prázdné, čerpání beze změny. | připraven |
-| TC-BUD-08 | Overspending withdrawal is saved | REQ-BUD-06 | S | API | 2 | Částka `100`, výdaj `200`. | 200, čerpání 200,00. | připraven |
-| TC-BUD-09 | Deleting a withdrawal lowers spent | REQ-BUD-07 | V | API | 2 | Výdaje `25` a `10`, smazat `25`. | Čerpání 10,00. | připraven |
-| TC-BUD-10 | Foreign amount is not counted in the budget | REQ-BUD-08 | N | API | 2 | Výdaj v EUR s cizí částkou, rozpočet v cizí měně. | Čerpání v cizí měně 0. | ověřit |
+| TC-BUD-01 | Budget without a name is rejected | REQ-BUD-01 | S | API | 2 | `POST` rozpočet bez `name`. | 422, chyba u `name`. | hotovo |
+| TC-BUD-02 | Duplicate budget name is rejected | REQ-BUD-01 | S | API | 2 | Dva rozpočty se stejným názvem. | Druhý: 422, chyba u `name`. | hotovo |
+| TC-BUD-03 | Budget limit of zero or less is rejected | REQ-BUD-02 | V | API | 2 | Datová sada: `0`, `-1`. | 422, chyba u `amount`. | hotovo |
+| TC-BUD-04 | Positive budget limit can be set | REQ-BUD-02 | V | API | 2 | Částka `100` na aktuální měsíc. | 200. | hotovo |
+| TC-BUD-05 | Withdrawal in the period increases spent | REQ-BUD-03 | V | API | 2 | Výdaj `25` s rozpočtem, datum v období. | Čerpání 25,00 (`spent` = −25,00). | hotovo |
+| TC-BUD-06 | Withdrawal outside the period does not change spent | REQ-BUD-04 | V | API | 2 | Výdaj s rozpočtem, datum mimo období (ne krajní den). | Čerpání beze změny. | hotovo |
+| TC-BUD-07 | Deposit is not assigned to a budget | REQ-BUD-05 | S | API | 2 | Příjem s `budget_id`. | 200, `budget_id` prázdné, čerpání beze změny. | hotovo |
+| TC-BUD-08 | Overspending withdrawal is saved | REQ-BUD-06 | S | API | 2 | Částka `100`, výdaj `200`. | 200, čerpání 200,00. | hotovo |
+| TC-BUD-09 | Deleting a withdrawal lowers spent | REQ-BUD-07 | V | API | 2 | Výdaje `25` a `10`, smazat `25`. | Čerpání 10,00. | hotovo |
+| TC-BUD-10 | Foreign amount is not counted in the budget | REQ-BUD-08 | N | API | 2 | Výdaj v EUR s cizí částkou, rozpočet v cizí měně. | Čerpání v cizí měně 0. | hotovo |
 
 ## HIS – historie a vyhledávání
 
 | ID | Název | REQ | P | Vrstva | Fáze | Kroky | Očekávání | Stav |
 |---|---|---|---|---|---|---|---|---|
-| TC-HIS-01 | Account history includes the first and last day of the period | REQ-HIS-01 | V | API | 2 | Výdaje: den před, první den 00:00, poslední den 23:59, den po. Výpis za období. | Jen dva krajní dny uvnitř období. Časy posílat s časovým posunem Europe/Prague. | připraven |
-| TC-HIS-02 | Period ending before it starts is rejected | REQ-HIS-02 | N | API | 2 | `end` dřívější než `start`. | 422. | připraven |
-| TC-HIS-03 | Search finds a transaction by its description | REQ-HIS-03 | S | API | 2 | Dva výdaje, hledat jedinečnou část popisu jednoho. | Jen hledaný. | připraven |
-| TC-HIS-04 | date_on returns only that day | REQ-HIS-04 | V | API | 2 | Výdaje ve třech dnech, `date_on` prostřední. | Jen prostřední. | připraven |
-| TC-HIS-05 | date_after and date_before select a range | REQ-HIS-04 | V | API | 2 | Výdaje zřetelně uvnitř a vně rozsahu (ne na hranici). | Jen vnitřní. | připraven |
-| TC-HIS-06 | amount returns the exact amount | REQ-HIS-05 | S | API | 2 | Částky 1, 2, 3, `amount:2`. | Jen 2. | připraven |
-| TC-HIS-07 | amount_more and amount_less filter by amount | REQ-HIS-05 | S | API | 2 | Částky 10, 20, 30; `amount_more:25`, `amount_less:15`. | 30; 10. | připraven |
-| TC-HIS-08 | category_is returns only that category | REQ-HIS-06 | S | API | 2 | Dva výdaje, jeden s kategorií testu. | Jen ten s kategorií. | připraven |
-| TC-HIS-09 | Several conditions are combined with AND | REQ-HIS-07 | S | API | 2 | Kategorie + částka, data splňující jen jednu podmínku i obě. | Jen splňující obě. | připraven |
-| TC-HIS-10 | Search without a match returns an empty result | REQ-HIS-08 | N | API | 2 | Neexistující popis. | 200, prázdný seznam. | připraven |
+| TC-HIS-01 | Account history includes the first and last day of the period | REQ-HIS-01 | V | API | 2 | Výdaje: den před, první den 00:00, poslední den 23:59, den po. Výpis za období. | Jen dva krajní dny uvnitř období. Časy posílat s časovým posunem Europe/Prague. | hotovo |
+| TC-HIS-02 | Period ending before it starts is rejected | REQ-HIS-02 | N | API | 2 | `end` dřívější než `start`. | 422. | hotovo |
+| TC-HIS-03 | Search finds a transaction by its description | REQ-HIS-03 | S | API | 2 | Dva výdaje, hledat jedinečnou část popisu jednoho. | Jen hledaný. | hotovo |
+| TC-HIS-04 | date_on returns only that day | REQ-HIS-04 | V | API | 2 | Výdaje ve třech dnech, `date_on` prostřední. | Jen prostřední. | hotovo |
+| TC-HIS-05 | date_after and date_before select a range | REQ-HIS-04 | V | API | 2 | Výdaje zřetelně uvnitř a vně rozsahu (ne na hranici). | Jen vnitřní. | hotovo |
+| TC-HIS-06 | amount returns the exact amount | REQ-HIS-05 | S | API | 2 | Částky 1, 2, 3, `amount:2`. | Jen 2. | hotovo |
+| TC-HIS-07 | amount_more and amount_less filter by amount | REQ-HIS-05 | S | API | 2 | Částky 10, 20, 30; `amount_more:25`, `amount_less:15`. | 30; 10. | hotovo |
+| TC-HIS-08 | category_is returns only that category | REQ-HIS-06 | S | API | 2 | Dva výdaje, jeden s kategorií testu. | Jen ten s kategorií. | hotovo |
+| TC-HIS-09 | Several conditions are combined with AND | REQ-HIS-07 | S | API | 2 | Kategorie + částka, data splňující jen jednu podmínku i obě. | Jen splňující obě. | hotovo |
+| TC-HIS-10 | Search without a match returns an empty result | REQ-HIS-08 | N | API | 2 | Neexistující popis. | 200, prázdný seznam. | hotovo |
 | TC-HIS-11 | Boundary values of date and amount filters | REQ-HIS-04, REQ-HIS-05 | V | API | 2 | Hodnota přesně na hranici `date_before`, `date_after`, `amount_more`, `amount_less`. | Rozhodnout, jestli patří do výsledku. | čeká OQ-06 |
 
 ## SEC – oprávnění a bezpečnost
 
 | ID | Název | REQ | P | Vrstva | Fáze | Kroky | Očekávání | Stav |
 |---|---|---|---|---|---|---|---|---|
-| TC-SEC-01 | Another user cannot read my account | REQ-SEC-01 | V | API | 2 | Uživatel B s vlastním tokenem čte účet uživatele A podle ID. | 404, žádná data A. | čeká OQ-01 |
-| TC-SEC-02 | Another user cannot change or delete my account | REQ-SEC-01 | V | API | 2 | Uživatel B zkusí `PUT` a `DELETE` na účet A. | 404, účet A beze změny. | čeká OQ-01 |
+| TC-SEC-01 | Another user cannot read my account | REQ-SEC-01 | V | API | 2 | Uživatel B s vlastním tokenem čte účet uživatele A podle ID. | 404, žádná data A. | hotovo |
+| TC-SEC-02 | Another user cannot change or delete my account | REQ-SEC-01 | V | API | 2 | Uživatel B zkusí `PUT` a `DELETE` na účet A. | 404, účet A beze změny. | hotovo |
 | TC-SEC-03 | Registration is closed after the first user | REQ-SEC-02 | V | UI | 3 | Bez přihlášení otevřít `/register`. | Registrační formulář se neukáže, hláška o nedostupné registraci. | připraven |
-| TC-SEC-04 | Owner can enable registration | REQ-SEC-03 | S | UI | 3 | První uživatel povolí registraci v nastavení, ověřit, vrátit zpět. | `/register` ukáže formulář. Mění nastavení pro všechny, pouštět odděleně. | čeká OQ-01 |
+| TC-SEC-04 | Owner can enable registration | REQ-SEC-03 | S | UI | 3 | První uživatel povolí registraci v nastavení, ověřit, vrátit zpět. | `/register` ukáže formulář. Mění nastavení pro všechny, pouštět odděleně. | ověřit |
 | TC-SEC-05 | Password reset does not reveal whether an account exists | REQ-SEC-04 | S | UI | 3 | Obnova hesla s existujícím a neexistujícím e-mailem. | Stejná odpověď. | ověřit |
 | TC-SEC-06 | Guest pages show no personal data | REQ-SEC-05 | V | UI | 3 | Bez přihlášení projít přihlášení a obnovu hesla. | Žádný e-mail, účet ani částka uživatele. | ověřit |
 | TC-SEC-07 | Form request without a CSRF token is rejected | REQ-SEC-06 | V | UI | 3 | S přihlašovací cookie poslat formulářový požadavek bez `_token`. | Odmítnuto, data beze změny (přesný kód ověřit). | ověřit |
 | TC-SEC-08 | User can log out all other sessions | REQ-SEC-07 | N | UI | 3 | Dvě přihlášení, v prvním „Logout all other sessions“. | Druhé už nemá přístup. Zneplatní uložené přihlášení testů, pouštět odděleně. | ověřit |
+| TC-SEC-09 | Another user cannot read my object | REQ-SEC-01 | V | API | 2 | Datová sada 20 typů ([owned-resources.ts](../src/data/owned-resources.ts)): A vytvoří objekt, B čte jeho adresu i podřízené adresy. Nejdřív totéž přečte A (musí dostat 200). | 404 (webhook a skupina uživatele 401), v odpovědi žádný text z dat A. | hotovo |
+| TC-SEC-10 | Another user cannot change my object | REQ-SEC-01 | V | API | 2 | Typy, které jdou měnit: B pošle `PUT`, nahrání souboru, spuštění pravidla nebo webhooku. Potom stejné požadavky pošle A (kromě sdílené skupiny uživatele). | B: 404 / 401. Po každém pokusu jsou data A (i zůstatek a soubor) beze změny. A uspěje. | hotovo |
+| TC-SEC-11 | Another user cannot delete my object | REQ-SEC-01 | V | API | 2 | Typy, které jdou mazat: B pošle `DELETE`, potom A. | B: 404 / 401 a data beze změny. A: 204. | hotovo |
+| TC-SEC-12 | Lists of another user contain none of my data | REQ-SEC-01 | V | API | 2 | A vytvoří po jednom objektu od každého typu, B projde seznamy. A musí svá data v každém seznamu najít. | V seznamech B nic z A. | hotovo |
+| TC-SEC-13 | Search of another user finds none of my data | REQ-SEC-01 | V | API | 2 | Hledání podle popisu, ID účtu a transakce, kategorie, rozpočtu, štítku a názvu účtu. | B: prázdný výsledek. A: najde. | hotovo |
+| TC-SEC-14 | Autocomplete of another user suggests none of my data | REQ-SEC-01 | V | API | 2 | Našeptávače s prefixem dat A. | B: `[]`. A: najde. | hotovo |
+| TC-SEC-15 | Reports and exports of another user contain none of my data | REQ-SEC-01 | V | API | 2 | Přehledy výdajů s ID účtu A, grafy a CSV exporty. | V odpovědi B nic z A ([OQ-12](OPEN_QUESTIONS.md)). | hotovo |
+| TC-SEC-16 | Naming my user group in a request does not open my data | REQ-SEC-01 | V | API | 2 | B přidá `user_group_id` skupiny A k seznamům, hledání a účtu A. | 401, nebo se parametr ignoruje; nic z A. Účet A: 404. | hotovo |
+| TC-SEC-17 | Another user cannot use my account | REQ-SEC-01 | V | API | 2 | Datová sada: výdaj z účtu A a na účet A, příjem na účet A, převod z účtu A a na účet A, přesun vlastní transakce na účet A. | 422 u pole s účtem A; zůstatek a transakce A beze změny. | hotovo |
+| TC-SEC-18 | Another user cannot connect own data to mine | REQ-SEC-01 | V | API | 2 | Datová sada: transakce s rozpočtem, kategorií a účtem za služby A, pokladnička a opakovaná platba na účtu A, příloha, vazba transakcí, pravidlo ve skupině A, účet ve skupině A, předplatné A. | 422 a u A nic nepřibylo; pole `subscription_id` se tiše ignoruje. | hotovo |
+| TC-SEC-19 | Another user cannot move transactions in bulk | REQ-SEC-01 | V | API | 2 | Hromadná úprava z účtu A na účet B a obráceně. | 422, oba zůstatky beze změny. | hotovo |
+| TC-SEC-20 | Extra owner fields in a new object do not give it away | REQ-SEC-01 | V | API | 2 | B vytváří objekty a přidává `user_id`, `user_group_id` uživatele A (v těle i v adrese). | Objekt patří B, A ho nevidí. U transakce cizí `user_group_id` vrací 401. | hotovo |
+| TC-SEC-21 | Extra owner fields in a change do not give the object away | REQ-SEC-01 | V | API | 2 | Totéž při úpravě vlastního objektu B. | Změna se uloží, vlastník zůstává B. U transakce se cizí skupina při úpravě ignoruje. | hotovo |
+| TC-SEC-22 | A regular user cannot administer the installation | REQ-SEC-09 | V | API | 2 | B zkusí vypsat, číst, blokovat a smazat uživatele, udělat ze sebe ownera, založit uživatele a zapnout registraci. | 401; uživatelé i nastavení beze změny. | hotovo |
+| TC-SEC-23 | A damaged or forged token is rejected | REQ-AUTH-03 | V | API | 2 | Datová sada: náhodný text, prázdný, uříznutý, změněný podpis, přepsané číslo uživatele, nepodepsaný (`alg: none`). | 401. | hotovo |
+| TC-SEC-24 | A revoked token stops working | REQ-SEC-08 | V | API | 2 | B založí token, ověří ho, zruší (stejným požadavkem jako stránka profilu) a použije znovu. | Zrušení 204, potom 401; jiný token B funguje. | hotovo |
+| TC-SEC-25 | Another user cannot revoke my token | REQ-SEC-01 | V | API | 2 | A založí token, B ho zkusí zrušit. | 404 a token funguje. | hotovo |
+| TC-SEC-26 | An error answer reveals no internal details | REQ-SEC-10 | S | API | 2 | Datová sada chyb 401, 404, 405, 406, 422 a dvou vyvolaných 500 (F-006, F-007). | Očekávaný kód; v těle žádný zásobník volání, cesta k souboru ani SQL. Platí jen pro uvedené případy. | hotovo |

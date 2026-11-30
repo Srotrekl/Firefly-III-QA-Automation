@@ -23,7 +23,7 @@ Aktuální rozdělení scénářů je v [TRACEABILITY.md](TRACEABILITY.md).
 | třídy ekvivalence | TC-TRX-03 (nula, záporná, text, prázdná) |
 | negativní testy | TC-ACC-01, TC-TRF-02, TC-TRF-04 |
 | stavové přechody | TC-TRX-07 a 08 (vytvořit, upravit, smazat), TC-AUTH-06 |
-| oprávnění | TC-AUTH-01, TC-SEC-01 a 02 |
+| oprávnění | TC-AUTH-01, TC-SEC-01, TC-SEC-09 až 25 |
 | explorativní testování | [SESSION-01](EXPLORATORY/SESSION-01.md), zatím jen zahájeno |
 
 ## Priority
@@ -52,7 +52,8 @@ Výkon, Data Importer, e-maily, mobilní zobrazení, cizí měny nad rámec TC-B
 |---|---|---|
 | Aplikace nemá vlastní zadání, požadavky jsou odvozené | test může potvrdit chybu jako správné chování | zdroj u každého požadavku, nejasnosti v OPEN_QUESTIONS |
 | Explorativní testování proběhlo jen zčásti | mohou chybět scénáře | sezení lze kdykoli dokončit, scénáře doplnit |
-| Pro SEC testy chybí druhý uživatel | nejzávažnější oblast zatím bez testu | vyřešit OQ-01 na začátku fáze 2 |
+| Test oprávnění projde jen proto, že adresa je špatně | falešný pocit bezpečí | nejdřív totéž ověří vlastník (kladná kontrola) |
+| Změny kurzů ruší souběžné požadavky (F-004) | náhodné pády testů | tyto testy běží samostatně |
 | Blokování po neúspěšných přihlášeních | padají nesouvisející testy | TC-AUTH-07 pouštět odděleně |
 | Průvodce překrývá stránky | nestabilní UI testy | vyřešit ve fázi 3 (OQ-02) |
 | Nová verze Firefly III změní texty nebo databázi | testy spadnou | připnutá verze, SQL jen doplňkově |

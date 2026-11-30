@@ -40,9 +40,9 @@ dokumentace nepotvrzuje.
 |---|---|---|---|---|
 | REQ-ACC-01 | Majetkový účet nejde založit bez názvu. | ověřeno v aplikaci (API) | střední | Účet bez názvu by nešel rozeznat. |
 | REQ-ACC-02 | Dva majetkové účty nesmějí mít stejný název. | ověřeno v aplikaci (API) | střední | Duplicity vedou k záměně účtů. |
-| REQ-ACC-03 | IBAN účtu musí být platný a jedinečný (výjimkou je dvojice účtu nákladů a účtu příjmů). | [Docs: účty][d-acc]; ověřeno v aplikaci (API, bez výjimky) | střední | Chybný IBAN kazí párování plateb a import. |
+| REQ-ACC-03 | IBAN účtu musí být platný a jedinečný (výjimkou je dvojice účtu nákladů a účtu příjmů). | [Docs: účty][d-acc]; ověřeno v aplikaci (API) | střední | Chybný IBAN kazí párování plateb a import. |
 | REQ-ACC-04 | Počáteční zůstatek jde uložit jen spolu s datem. | [Docs: účty][d-acc]; ověřeno v aplikaci (API) | střední | Bez data nejde spočítat historický zůstatek. |
-| REQ-ACC-05 | Počáteční zůstatek se započítá od svého data, před tímto datem je zůstatek účtu nulový. | [Docs: účty][d-acc]; ověřeno v aplikaci (API) jen započtení, stav před datem neověřen | vysoká | Přímo určuje zůstatky. |
+| REQ-ACC-05 | Počáteční zůstatek se započítá od svého data, před tímto datem je zůstatek účtu nulový. | [Docs: účty][d-acc]; ověřeno v aplikaci (API) | vysoká | Přímo určuje zůstatky. |
 | REQ-ACC-06 | Existující účet jde upravit, například přejmenovat. | ověřeno v aplikaci (API) | střední | Běžná údržba dat. |
 | REQ-ACC-07 | Smazáním účtu se smažou i jeho transakce a zůstatky protiúčtů se přepočítají. | [Docs: správa účtů][d-acc-how]; ověřeno v aplikaci (API) | vysoká | Nevratná operace, která mění zůstatky jiných účtů. |
 | REQ-ACC-08 | Při mazání účtu s transakcemi jde transakce přesunout na jiný účet. | [Docs: správa účtů][d-acc-how]; nabídka v UI ověřena, přesun neověřen | střední | Jediný způsob, jak o historii nepřijít. |
@@ -71,7 +71,7 @@ dokumentace nepotvrzuje.
 | REQ-TRF-03 | Zdrojový a cílový účet převodu nesmějí být stejné. | ověřeno v aplikaci (API) | vysoká | Nesmyslná operace, která by mohla zkreslit zůstatek. |
 | REQ-TRF-04 | Částka převodu musí být větší než nula. | ověřeno v aplikaci (API) | vysoká | Záporný převod by obrátil směr peněz. |
 | REQ-TRF-05 | Úprava nebo smazání převodu přepočítá oba zůstatky. | ověřeno v aplikaci (API) | vysoká | Chyba by rozhodila dva účty najednou. |
-| REQ-TRF-06 | Všechny části rozděleného převodu mají stejný zdrojový i cílový účet. | [Docs: transakce][d-trx]; neověřeno | nízká | Pokročilá funkce. |
+| REQ-TRF-06 | Všechny části rozděleného převodu mají stejný zdrojový i cílový účet. | [Docs: transakce][d-trx]; ověřeno v aplikaci (API) | nízká | Pokročilá funkce. |
 
 ## BUD – rozpočty
 
@@ -84,7 +84,7 @@ dokumentace nepotvrzuje.
 | REQ-BUD-05 | K rozpočtu jde přiřadit jen výdaj, ne příjem. | [Docs: rozpočty][d-bud]; ověřeno v aplikaci (API, příjem se uloží bez rozpočtu) | střední | Příjem v rozpočtu by zkreslil čerpání. |
 | REQ-BUD-06 | Výdaj, který rozpočet překročí, se přesto uloží. | [Docs: rozpočty][d-bud]; ověřeno v aplikaci (API) | střední | Aplikace eviduje skutečnost, nesmí ji blokovat. |
 | REQ-BUD-07 | Smazáním výdaje se sníží čerpání rozpočtu. | ověřeno v aplikaci (API) | vysoká | Jinak by rozpočet ukazoval útratu, která neexistuje. |
-| REQ-BUD-08 | Do rozpočtu v určité měně se počítá jen hlavní částka transakce v této měně. | [Docs: rozpočty][d-bud]; neověřeno | nízká | Cizí měny nejsou v hlavním rozsahu. |
+| REQ-BUD-08 | Do rozpočtu v určité měně se počítá jen hlavní částka transakce v této měně. | [Docs: rozpočty][d-bud]; ověřeno v aplikaci (API) | nízká | Cizí měny nejsou v hlavním rozsahu. |
 
 ## HIS – historie a vyhledávání
 
@@ -103,13 +103,16 @@ dokumentace nepotvrzuje.
 
 | ID | Požadavek | Zdroj | Priorita | Zdůvodnění priority |
 |---|---|---|---|---|
-| REQ-SEC-01 | Uživatel nevidí ani nezmění data jiného uživatele. | [Docs: bezpečnost][d-sec], [Docs: více uživatelů][d-multi]; neověřeno | vysoká | Únik nebo změna cizích finančních dat je nejhorší možná chyba. |
+| REQ-SEC-01 | Uživatel nevidí ani nezmění data jiného uživatele. | [Docs: bezpečnost][d-sec], [Docs: více uživatelů][d-multi]; ověřeno v aplikaci (API) | vysoká | Únik nebo změna cizích finančních dat je nejhorší možná chyba. |
 | REQ-SEC-02 | Po registraci prvního uživatele je další registrace zablokovaná. | [Docs: bezpečnost][d-sec]; ověřeno v aplikaci (UI) | vysoká | Brání cizím lidem založit si účet. |
-| REQ-SEC-03 | Registraci dalších uživatelů může povolit správce (první uživatel) v nastavení. | [Docs: více uživatelů][d-multi]; neověřeno | střední | Správcovská funkce používaná výjimečně. |
+| REQ-SEC-03 | Registraci dalších uživatelů může povolit správce (první uživatel) v nastavení. | [Docs: více uživatelů][d-multi]; ověřeno v aplikaci (API nastavení; stránka `/settings` neověřena) | střední | Správcovská funkce používaná výjimečně. |
 | REQ-SEC-04 | Obnova hesla neprozradí, jestli účet s daným e-mailem existuje. | [Docs: bezpečnost][d-sec]; neověřeno | střední | Prozrazení účtů usnadňuje cílené útoky. |
 | REQ-SEC-05 | Nepřihlášenému návštěvníkovi aplikace neukáže žádné osobní údaje. | [Docs: bezpečnost][d-sec]; neověřeno (ověřeno jen přesměrování, viz REQ-AUTH-02) | vysoká | Přímý únik osobních údajů. |
 | REQ-SEC-06 | Formuláře jsou chráněné tokenem proti podvrženým požadavkům z jiných stránek (CSRF). | [Docs: bezpečnost][d-sec]; neověřeno | vysoká | Cizí stránka by mohla měnit data přihlášeného uživatele. |
 | REQ-SEC-07 | Uživatel může odhlásit všechna ostatní svá přihlášení. | [Docs: bezpečnost][d-sec]; odkaz v profilu ověřen, funkce neověřena | nízká | Doplňková ochrana. |
+| REQ-SEC-08 | Zrušený osobní token přestane fungovat. | ověřeno v aplikaci (API profilu) | vysoká | Jediný způsob, jak odebrat přístup po úniku tokenu. |
+| REQ-SEC-09 | Správu uživatelů a nastavení instalace smí jen první uživatel (owner). | [Docs: více uživatelů][d-multi]; ověřeno v aplikaci (API) | vysoká | Jinak by kdokoli ovládl celou instalaci. |
+| REQ-SEC-10 | Chybové odpovědi API neobsahují vnitřní podrobnosti (zásobník volání, cesty k souborům, SQL). | požadavek ze zadání fáze 2B | střední | Podrobnosti pomáhají útočníkovi. |
 
 [d-api]: https://github.com/firefly-iii/docs/blob/200f83ba32712609643ac0a4fb4771f8f67c242f/docs/docs/how-to/firefly-iii/features/api.md
 [d-sec]: https://github.com/firefly-iii/docs/blob/200f83ba32712609643ac0a4fb4771f8f67c242f/docs/docs/explanation/more-information/security.md

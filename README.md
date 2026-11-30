@@ -8,8 +8,31 @@ personal finance manager. The application is tested as it is: nothing in it is m
 **Stack:** Playwright + TypeScript, REST API, PostgreSQL, Docker Compose, GitHub Actions.
 The code is written with AI assistance, see [docs/AI_WORKFLOW.md](docs/AI_WORKFLOW.md).
 
-**Current state:** analysis done (requirements, test cases, coverage matrix); automated so far:
-5 smoke tests (API, UI and database). Next: API tests.
+**Current state:** analysis done (requirements, test cases, coverage matrix); all planned API
+scenarios are automated except one that waits for a decision, plus smoke tests for UI and
+database. Next: UI tests.
+
+## Security testing
+
+A finance application must never show or change somebody else's money data, so this is tested
+with the highest priority. The setup creates two users: **A** owns the test data, **B** tries to
+reach it. Security tests are tagged `@security`.
+
+| What | How | Why |
+|---|---|---|
+| Data isolation (IDOR) | B reads, changes and deletes objects of A by their id, for 20 object types and accounts | changing an id in a request is the simplest attack on any API |
+| Lists, search, reports, exports | B must not find anything of A in them | data leaks through side doors more often than through the front door |
+| Using foreign objects | B puts A's account, budget or category into own requests, also in bulk updates | writing can be unprotected even when reading is protected |
+| Mass assignment | extra `user_id` / `user_group_id` fields in requests | a client must not choose who owns the data |
+| Administration | a regular user tries owner-only actions | prevents privilege escalation |
+| Tokens | damaged, forged and revoked tokens | a token is the key to all data |
+| Error answers | no stack trace, file path or SQL in the listed error cases | internal details help an attacker |
+
+Every isolation test first checks that the owner **can** do the same request, so that a refusal
+is not just a wrong address. These tests cover the requests listed in them; they are not a
+security audit and do not prove that the application has no vulnerabilities. Vulnerabilities in
+Firefly III are reported privately according to its
+[security policy](https://github.com/firefly-iii/firefly-iii/security/policy).
 
 ## Versions
 
@@ -35,13 +58,15 @@ npm test
 
 `env:up` creates `docker/.env` from `docker/.env.example` (throw-away values for local testing only)
 and waits until Firefly III is healthy. The application then runs on <http://localhost:8080>,
-the database on port `5433`. The test user and the API token are created automatically.
+the database on port `5433`. Two test users and their API tokens are created automatically.
+If `docker/.env` is older than `docker/.env.example`, delete it and run `env:up` again.
 
 | Command | What it does |
 |---|---|
 | `npm run env:down` | stops the containers and **deletes all test data** |
 | `npm run env:logs` | shows the container logs |
 | `npm run test:smoke` | runs the smoke tests |
+| `npx playwright test --project=api --grep @security` | runs the security tests (the 4 `@exclusive` ones run only with the full suite) |
 | `npm run report` | opens the HTML report |
 | `npm run lint` / `npm run typecheck` | code checks |
 

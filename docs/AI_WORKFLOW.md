@@ -68,3 +68,24 @@ Nálezy zopakovala a popsala AI. Autor je před odesláním do projektu Firefly 
 - Skript `scripts/repro-f001.mjs` je v repu, aby šel nález kdykoli zopakovat.
 - K deadlocku (F-002) se nepřidalo opakování požadavků, aby testy chybu aplikace neschovávaly.
 - TC-ACC-08, TC-TRX-10 a TC-TRF-07 mají po ověření zpřesněné kroky nebo očekávání.
+
+## Fáze 2B
+
+| Kdo | Co |
+|---|---|
+| Autor | zadal fázi 2B a určil pořadí (SEC první) a rozsah bezpečnostních testů |
+| Claude Code (Sonnet) | prozkoumal aplikaci vlastními skripty a čtením jejího kódu; zprovoznil uživatele B; napsal testy AUTH, BUD, HIS a SEC; každý nový scénář rozbil a ověřil, že spadne; zapsal nálezy F-004 až F-009 a otevřené otázky; napsal odpovědi na kontrolní otázky |
+
+Nálezy zopakovala a popsala AI. Autor je před odesláním do projektu Firefly III musí zopakovat sám.
+
+### Rozhodnutí, která udělala AI a autor je může změnit
+
+- Global setup zapíná webhooky (výchozí stav je vypnuto), aby šlo ověřit, že cizí uživatel na ně nedosáhne.
+- Testy se směnnými kurzy běží samostatně v projektu `api-exclusive` kvůli F-004.
+- Testy se seznamy běží uvnitř souboru po jednom kvůli deadlocku (F-002). Opakování požadavků se
+  nepřidalo.
+- Tři adresy, které vracejí 500 (F-008, F-009), nejsou v porovnávacích seznamech.
+- Testy hlídají současné chování tam, kde se liší od obvyklého (401 místo 404, ignorované parametry);
+  viz OQ-12 a OQ-13.
+- Nové požadavky REQ-SEC-08 až 10 a scénáře TC-SEC-09 až 26.
+- Bezpečnostní podrobnosti, které se mají hlásit soukromě, AI do veřejného repa nezapisuje.
