@@ -96,3 +96,15 @@ Review fáze 0 (PR #1). Opravy dělej ve stejné větvi phase-0-environment, pak
 4. README: nahoru odznak stavu CI. Do bloku „Run it“ přidej `npx playwright install chromium` jako krok mezi npm ci a env:up a odstraň samostatnou větu pod ním.
 5. Aktualizuj docs/phase-reports/FAZE-0.md (sekce „Opravy po review“), README „Current state“ (5 smoke testů) a LEARNING.md (vysvětli: co je pg klient, co je kód chyby 42501 a proč ověřujeme kód a ne text).
 6. Z čistého stavu projdi lint, typecheck, npm test, pushni a ověř, že CI je zelené. Nemerguj, zastav se a napiš mi shrnutí.
+
+---
+
+## Doplnění: odpovědi na kontrolní otázky
+
+7. V docs/LEARNING.md vyplň odpovědi na 3 kontrolní otázky fáze 0 těmito texty (místo „_Odpověď:_“):
+
+1. Spuštěná databáze znamená jen to, že kontejner běží, ale uvnitř se ještě může připravovat a dotazy nepřijímá. Zdravá znamená, že healthcheck (příkaz pg_isready) ověřil, že databáze opravdu odpovídá. Kdyby Firefly startoval dřív, spadl by na chybě připojení k databázi.
+
+2. Na prázdné databázi setup zaregistruje testovacího uživatele, dokončí první nastavení (první bankovní účet), uloží přihlášení prohlížeče a v UI vytvoří API token. Při dalším spuštění nic nového nezakládá: přihlásí se a ověří, že uložený token funguje. Nový token vytvoří jen tehdy, když starý neplatí (např. po env:down).
+
+3. Každý test jsme jednou schválně rozbili (změnili očekávanou hodnotu) a ověřili, že spadne. Pak jsme změnu vrátili a test zase prošel. Test, který nikdy nespadne, nic nekontroluje.

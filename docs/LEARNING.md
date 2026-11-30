@@ -98,12 +98,12 @@ Odpověz vlastními slovy.
 
 1. Proč aplikace čeká na „zdravou“ databázi a čím se to liší od „spuštěné“ databáze?
 
-   _Odpověď:_
+   Spuštěná databáze znamená jen to, že kontejner běží, ale uvnitř se ještě může připravovat a dotazy nepřijímá. Zdravá znamená, že healthcheck (příkaz pg_isready) ověřil, že databáze opravdu odpovídá. Kdyby Firefly startoval dřív, spadl by na chybě připojení k databázi.
 
 2. Co udělá global setup na prázdné databázi a co při druhém spuštění?
 
-   _Odpověď:_
+   Na prázdné databázi setup zaregistruje testovacího uživatele, dokončí první nastavení (první bankovní účet), uloží přihlášení prohlížeče a v UI vytvoří API token. Při dalším spuštění nic nového nezakládá: přihlásí se a ověří, že uložený token funguje. Nový token vytvoří jen tehdy, když starý neplatí (např. po env:down).
 
 3. Jak víme, že smoke testy opravdu dokážou odhalit chybu?
 
-   _Odpověď:_
+   Každý test jsme jednou schválně rozbili (změnili očekávanou hodnotu) a ověřili, že spadne. Pak jsme změnu vrátili a test zase prošel. Test, který nikdy nespadne, nic nekontroluje.
