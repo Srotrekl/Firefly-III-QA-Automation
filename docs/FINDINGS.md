@@ -3,17 +3,20 @@
 Sem patří jen věci, které byly zopakované. Podezření a nápady k prověření patří do
 [OPEN_QUESTIONS.md](OPEN_QUESTIONS.md). Do projektu Firefly III zatím nic odesláno nebylo.
 
-| ID | Název | Typ | Závažnost (návrh) |
-|---|---|---|---|
-| F-001 | Hledání účtů bez shody vrací 500, když se současně mažou účty | bug | střední |
-| F-002 | Souběžné zakládání a mazání účtů občas skončí deadlockem (500) | pozorování | nízká |
-| F-003 | Hláška slibuje „menší nebo rovno 10019092020“, ale tato hodnota je odmítnuta | bug | nízká |
-| F-004 | Během změn směnných kurzů ostatní požadavky občas skončí 500 | bug | střední |
-| F-005 | Test nebo spuštění prázdné skupiny pravidel vrací 500 | bug | nízká |
-| F-006 | `GET /api/v1/currencies/{code}/cer` vrací 500 | bug | nízká |
-| F-007 | Našeptávač s neplatnými znaky v dotazu vrací 500 | bug | nízká |
-| F-008 | Pravidla a opakované platby podle měny vracejí 500, jakmile nějaké existují | bug | střední |
-| F-009 | CSV export pokladniček vrací 500, jakmile nějaká existuje | bug | střední |
+Tabulku čte i veřejný dashboard: ke každému nálezu doplň anglický název a ve sloupci „Nahlášeno“
+`ne`, `ano` nebo `opraveno` (s odkazem: `[ano](https://…)`).
+
+| ID | Název | Title (EN) | Typ | Závažnost (návrh) | Nahlášeno |
+|---|---|---|---|---|---|
+| F-001 | Hledání účtů bez shody vrací 500, když se současně mažou účty | Account search with no match returns 500 while accounts are being deleted | bug | střední | ne |
+| F-002 | Souběžné zakládání a mazání účtů občas skončí deadlockem (500) | Concurrent creating and deleting of accounts sometimes ends in a deadlock (500) | pozorování | nízká | ne |
+| F-003 | Hláška slibuje „menší nebo rovno 10019092020“, ale tato hodnota je odmítnuta | Amount limit message says "less than or equal", but the limit value is rejected | bug | nízká | ne |
+| F-004 | Během změn směnných kurzů ostatní požadavky občas skončí 500 | Other requests sometimes fail with 500 while exchange rates are being changed | bug | střední | ne |
+| F-005 | Test nebo spuštění prázdné skupiny pravidel vrací 500 | Testing or triggering an empty rule group returns 500 | bug | nízká | ne |
+| F-006 | `GET /api/v1/currencies/{code}/cer` vrací 500 | `GET /api/v1/currencies/{code}/cer` returns 500 | bug | nízká | ne |
+| F-007 | Našeptávač s neplatnými znaky v dotazu vrací 500 | Autocomplete returns 500 for a query with invalid characters | bug | nízká | ne |
+| F-008 | Pravidla a opakované platby podle měny vracejí 500, jakmile nějaké existují | Rules and recurring transactions by currency return 500 once any exist | bug | střední | ne |
+| F-009 | CSV export pokladniček vrací 500, jakmile nějaká existuje | Piggy bank CSV export returns 500 once a piggy bank exists | bug | střední | ne |
 
 ### F-001 Hledání účtů bez shody vrací 500, když se současně mažou účty
 - **Typ:** bug

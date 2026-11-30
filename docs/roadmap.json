@@ -1,0 +1,44 @@
+[
+  {
+    "phase": 0,
+    "title": "Environment",
+    "summary": "Pinned Docker setup, test users, smoke tests, CI",
+    "status": "done"
+  },
+  {
+    "phase": 1,
+    "title": "Analysis",
+    "summary": "Requirements, strategy, test cases, traceability",
+    "status": "done"
+  },
+  {
+    "phase": 2,
+    "title": "API tests",
+    "summary": "Accounts, transactions, security, budgets, history",
+    "status": "done"
+  },
+  {
+    "phase": 3,
+    "title": "UI tests",
+    "summary": "Page objects and key user flows",
+    "status": "planned"
+  },
+  {
+    "phase": 4,
+    "title": "Database and end-to-end",
+    "summary": "UI to API to SQL checks and data integrity",
+    "status": "planned"
+  },
+  {
+    "phase": 5,
+    "title": "Quality and CI",
+    "summary": "Two browsers, nightly runs, flaky test control",
+    "status": "planned"
+  },
+  {
+    "phase": 6,
+    "title": "Presentation",
+    "summary": "README, findings, AI workflow, interview notes",
+    "status": "planned"
+  }
+]

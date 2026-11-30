@@ -2,9 +2,11 @@
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
 
-const composeFile = path.resolve(__dirname, '../docker/docker-compose.yml');
-
-export function pinnedFireflyVersion(): string {
+// The default path is computed only when no file is given: the dashboard script runs as an ES
+// module, where __dirname does not exist, and passes the file itself.
+export function pinnedFireflyVersion(
+  composeFile = path.resolve(__dirname, '../docker/docker-compose.yml'),
+): string {
   const match = /image:\s*fireflyiii\/core:version-(\d+\.\d+\.\d+)/.exec(
     readFileSync(composeFile, 'utf8'),
   );
