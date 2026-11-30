@@ -8,7 +8,7 @@ Role popisuje [PROJECT_PLAN.md](PROJECT_PLAN.md), sekce 8. Zadání fází jsou 
 |---|---|
 | Autor | dodal plán projektu, pravidla (`CLAUDE.md`) a zadání fáze; během fáze doplnil pravidlo „zastav se po otevření PR“ |
 | Claude Code (Sonnet) | zjistil verze, prošel spuštěnou aplikaci, napsal veškerý kód, konfiguraci a dokumentaci fáze, spustil ověření |
-| Review (Opus) | po otevření PR vzniklo zadání oprav, autor ho vložil do Claude Code |
+| Review (Claude Desktop) | po otevření PR vzniklo zadání oprav, autor ho vložil do Claude Code |
 | Claude Code (Sonnet), opravy | DB smoke testy, anglické názvy testů, `concurrency` v CI, úpravy dokumentace |
 
 ### Rozhodnutí, která udělala AI a autor je může změnit

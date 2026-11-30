@@ -134,7 +134,7 @@ firefly-iii-qa-automation/
 | Prefix | Význam | Příklad |
 |---|---|---|
 | `REQ-` | požadavek | `REQ-TRF-01` Převod mezi vlastními účty změní oba zůstatky |
-| `TC-` | testovací scénář | `TC-TRF-03` Převod s částkou 0 je odmítnut |
+| `TC-` | testovací scénář | `TC-TRF-03` transfer with zero amount is rejected |
 | `F-` | nález | `F-002` Filtr historie nezahrne poslední den |
 
 Název každého automatického testu začíná ID scénáře: `test('TC-TRF-03 transfer with zero amount is rejected', …)`.
