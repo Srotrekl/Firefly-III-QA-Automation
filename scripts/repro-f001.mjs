@@ -2,8 +2,15 @@
 // while other accounts are being deleted. Needs a running environment and .auth/token.json
 // (created by "npm test"). Run: node scripts/repro-f001.mjs
 import { readFileSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
+import dotenv from 'dotenv';
 
-const BASE_URL = 'http://localhost:8080';
+// the address of the application comes from docker/.env, like in the tests
+dotenv.config({ path: fileURLToPath(new URL('../docker/.env', import.meta.url)), quiet: true });
+const BASE_URL = process.env.APP_URL;
+if (!BASE_URL) {
+  throw new Error('Missing APP_URL. Run "npm run env:up" first (it creates docker/.env).');
+}
 const READS = 600;
 const WRITERS = 4;
 
