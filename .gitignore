@@ -5,6 +5,9 @@ node_modules/
 .env
 .auth/
 
+# local notes that must not be published
+private/
+
 # test output
 test-results/
 playwright-report/
