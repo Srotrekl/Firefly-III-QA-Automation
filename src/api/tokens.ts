@@ -35,7 +35,9 @@ export class TokenManager {
 
   async create(name: string): Promise<PersonalToken> {
     const response = await this.web.post(TOKENS, { data: { name }, headers: this.headers() });
-    expect(response.status(), await response.text()).toBe(200);
+    // the text of expect() appears in the report, and a successful answer contains the secret
+    const answer = response.status() === 200 ? 'token created' : await response.text();
+    expect(response.status(), answer).toBe(200);
     const body = (await response.json()) as CreatedToken;
     return { id: body.accessTokenId, secret: body.accessToken };
   }

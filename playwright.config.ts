@@ -9,7 +9,14 @@ export default defineConfig({
   fullyParallel: true,
   forbidOnly: !!process.env.CI,
   retries: 0,
-  reporter: [['list'], ['html', { open: 'never' }]],
+  // the HTML report is published: without this, CI would add the commit author's e-mail and the diff
+  captureGitInfo: { commit: false, diff: false },
+  reporter: [
+    ['list'],
+    ['html', { open: 'never' }],
+    // read by scripts/build-dashboard.ts
+    ['json', { outputFile: 'test-results/results.json' }],
+  ],
   use: {
     baseURL: env.appUrl,
     locale: 'en-US',
