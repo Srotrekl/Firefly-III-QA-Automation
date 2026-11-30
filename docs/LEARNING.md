@@ -1,0 +1,90 @@
+# Pojmy a vysvětlení
+
+## Fáze 0
+
+### Docker
+Program, který spouští aplikace v uzavřených „krabičkách“ (kontejnerech). Kontejner má v sobě vše,
+co aplikace potřebuje, takže běží stejně u tebe i v CI.
+**V kódu:** `image:` v [docker-compose.yml](../docker/docker-compose.yml).
+
+### Docker Compose
+Soubor, který popisuje víc kontejnerů najednou a jak spolu souvisí. U nás je to aplikace a databáze;
+oba spustí jeden příkaz `npm run env:up`.
+**V kódu:** [docker-compose.yml](../docker/docker-compose.yml).
+
+### Volume
+Úložiště mimo kontejner, kde přežijí data i po jeho vypnutí. `npm run env:down` volume smaže,
+takže příště začínáme s prázdnou databází.
+**V kódu:** `volumes:` v [docker-compose.yml](../docker/docker-compose.yml).
+
+### Healthcheck
+Pravidelná otázka „jsi v pořádku?“. Databázi se ptáme, jestli přijímá spojení, aplikace se ptáme na
+adrese `/health`. Teprve „healthy“ znamená, že jde testovat.
+**V kódu:** `healthcheck:` v [docker-compose.yml](../docker/docker-compose.yml).
+
+### Proměnné prostředí a `.env`
+Nastavení (adresa, hesla) je v souboru mimo kód. Skutečný `.env` se do gitu nedává, v repu je jen
+vzor `.env.example` s hodnotami pro zkušební prostředí.
+**V kódu:** [.env.example](../docker/.env.example), [env.ts](../src/env.ts).
+
+### Read-only uživatel databáze
+Účet do databáze, který smí jen číst. Test tak nemůže data omylem změnit.
+**V kódu:** [01-readonly-user.sql](../docker/db-init/01-readonly-user.sql).
+
+### PAT token
+„Personal Access Token“ je dlouhý tajný text, kterým se program prokazuje API místo jména a hesla.
+Kdo ho má, má přístup k datům uživatele, proto je v `.auth/` mimo git.
+**V kódu:** `createPersonalAccessToken` v [global.setup.ts](../tests/setup/global.setup.ts).
+
+### storageState
+Uložené přihlášení z prohlížeče (cookies). UI testy ho načtou a začínají už přihlášené.
+**V kódu:** `storageState` v [global.setup.ts](../tests/setup/global.setup.ts) a
+[playwright.config.ts](../playwright.config.ts).
+
+### Global setup
+Příprava, která proběhne před testy: uživatel, přihlášení, token. Co už existuje, to se znovu nezakládá
+(říká se tomu „idempotentní“).
+**V kódu:** [global.setup.ts](../tests/setup/global.setup.ts), projekt `setup` v
+[playwright.config.ts](../playwright.config.ts).
+
+### Fixture
+Pomůcka, kterou Playwright testu připraví a po testu uklidí. U nás `api` (přihlášený klient)
+a `anonymousApi` (klient bez tokenu).
+**V kódu:** [api.fixtures.ts](../src/fixtures/api.fixtures.ts).
+
+### Smoke test
+Krátká kontrola, že základní věci vůbec fungují. Když spadne, nemá smysl pouštět zbytek.
+**V kódu:** [smoke.api.spec.ts](../tests/api/smoke.api.spec.ts),
+[smoke.ui.spec.ts](../tests/ui/smoke.ui.spec.ts).
+
+### Odpověď 200 a 401
+Čísla, kterými server říká, jak požadavek dopadl. 200 = v pořádku, 401 = nevím, kdo jsi (chybí nebo
+neplatí přihlášení).
+**V kódu:** [smoke.api.spec.ts](../tests/api/smoke.api.spec.ts).
+
+### CI
+„Continuous Integration“: GitHub po každém pull requestu sám na čistém počítači spustí kontroly a testy.
+Zelená znamená, že vše prošlo.
+**V kódu:** [ci.yml](../.github/workflows/ci.yml).
+
+### Lint, typecheck a pre-commit
+Lint hledá podezřelý zápis kódu, typecheck hlídá, že do sebe jednotlivé části pasují. Pre-commit je
+spustí na změněných souborech ještě před uložením do gitu.
+**V kódu:** [eslint.config.mjs](../eslint.config.mjs), [tsconfig.json](../tsconfig.json),
+[pre-commit](../.husky/pre-commit).
+
+## Kontrolní otázky – Fáze 0
+
+Odpověz vlastními slovy.
+
+1. Proč aplikace čeká na „zdravou“ databázi a čím se to liší od „spuštěné“ databáze?
+
+   _Odpověď:_
+
+2. Co udělá global setup na prázdné databázi a co při druhém spuštění?
+
+   _Odpověď:_
+
+3. Jak víme, že smoke testy opravdu dokážou odhalit chybu?
+
+   _Odpověď:_
