@@ -10,7 +10,7 @@ Datum: 2026-11-30 · Větev: `phase-1-analysis` · PR #2
 - [TEST_STRATEGY.md](../TEST_STRATEGY.md) a [TEST_PLAN.md](../TEST_PLAN.md) ve stručné podobě.
 - [Tahák pro explorativní testování](../EXPLORATORY/SESSION-01.md).
 
-Pro fázi 2 je připraveno **56 API scénářů**: 45 ve stavu `připraven`, ostatní ve stavu `ověřit` nebo
+Pro fázi 2 je připraveno **55 API scénářů**: 45 ve stavu `připraven`, ostatní ve stavu `ověřit` nebo
 `čeká OQ-xx`.
 
 ## Co hotové není
@@ -59,8 +59,6 @@ Ve `FINDINGS.md` nález není.
   dokud se neurčí očekávané chování.
 - Požadavky se zdrojem jen „ověřeno v aplikaci“ popisují současné chování. Test podle nich nepozná,
   jestli je to chování zamýšlené.
-- `PROJECT_PLAN.md`, sekce 5, má pořád český příklad názvu testu, pravidlo v `CLAUDE.md` chce angličtinu.
-- `PROJECT_PLAN.md` uvádí jako reviewera Claude (Opus). Review podle autora probíhá v Claude Desktop.
 - `TC-TRF-03` odpovídá příkladu z plánu (nulová částka), zahrnuje i zápornou.
 
 ## 3 kontrolní otázky pro autora

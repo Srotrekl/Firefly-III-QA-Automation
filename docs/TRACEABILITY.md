@@ -11,8 +11,8 @@ automatického testu se doplní poslední sloupec.
 
 | Vrstva | Scénářů |
 |---|---|
-| API | 58 |
-| UI | 13 |
+| API | 57 |
+| UI | 14 |
 | DB | 3 |
 | ručně | 2 |
 | E2E | 2 |
@@ -80,7 +80,7 @@ automatického testu se doplní poslední sloupec.
 | REQ-SEC-03 | střední | TC-SEC-04 (UI) | – |
 | REQ-SEC-04 | střední | TC-SEC-05 (UI) | – |
 | REQ-SEC-05 | vysoká | TC-AUTH-05 (UI), TC-SEC-06 (UI) | – |
-| REQ-SEC-06 | vysoká | TC-SEC-07 (API) | – |
+| REQ-SEC-06 | vysoká | TC-SEC-07 (UI) | – |
 | REQ-SEC-07 | nízká | TC-SEC-08 (UI) | – |
 
 TC-SMK-04 a TC-SMK-05 nejsou navázané na požadavek, ověřují testovací prostředí.

@@ -36,6 +36,8 @@ Spuštění: `npm run env:up`, `npm test`. V CI vždy čistá databáze.
 - každý nový test aspoň jednou spadl na dočasně rozbitém očekávání,
 - z čistého stavu projde lint, typecheck a `npm test`, CI je zelené,
 - scénáře se stavem `ověřit` jsou potvrzené nebo upravené,
+- scénář ve stavu `připraven`, který se při automatizaci chová jinak, než popisuje očekávání, se vrátí
+  do stavu `ověřit` a rozdíl se zapíše do `OPEN_QUESTIONS.md`. Test se nepřizpůsobí aplikaci,
 - nálezy jsou zapsané a matice pokrytí aktualizovaná.
 
 ## Role

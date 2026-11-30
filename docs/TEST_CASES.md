@@ -9,7 +9,8 @@ Nejpodrobnější jsou scénáře pro API, protože se automatizují jako první
 - **Vrstva:** API, UI, DB, E2E (napříč vrstvami), ručně.
 - **Fáze:** kdy se scénář automatizuje (2 API, 3 UI, 4 DB a E2E, – neautomatizuje se).
 - **Stav:**
-  - `připraven` = očekávání je ověřené v aplikaci,
+  - `připraven` = očekávání je ověřené v aplikaci (ověřeno AI ve fázi 1A, důkaz vznikne až
+    automatickým testem),
   - `ověřit` = očekávání stojí jen na dokumentaci nebo je neznámý přesný kód odpovědi; potvrdit při psaní testu,
   - `čeká OQ-xx` = očekávání se musí nejdřív rozhodnout ([OPEN_QUESTIONS.md](OPEN_QUESTIONS.md)),
   - `hotovo` = automatizováno.
@@ -92,7 +93,7 @@ TC-SMK-04 a 05 ověřují testovací prostředí, ne požadavek na aplikaci.
 | TC-TRX-08 | Deleting a withdrawal restores the balance | REQ-TRX-07 | V | API | 2 | A (100), výdaj `30.25`, smazat. | 204, A = 100,00. | připraven |
 | TC-TRX-09 | Future withdrawal does not change the current balance | REQ-TRX-08 | S | API | 2 | A (100), výdaj s datem za 6 měsíců. | 200, `current_balance` = 100,00. | připraven |
 | TC-TRX-10 | Split withdrawal with two source accounts is rejected | REQ-TRX-09 | N | API | 2 | Dělený výdaj, části mají různý zdrojový účet. | 422. | ověřit |
-| TC-TRX-11 | Amount with more decimals than the currency | REQ-TRX-03 | V | API | 2 | Výdaj `0.001`. | Rozhodnout: odmítnout, zaokrouhlit, nebo přijmout. | čeká OQ-04 |
+| TC-TRX-11 | Amount with more decimals than the currency | REQ-TRX-03 | V | API | 2 | Výdaj `0.001`. Uložit 10 výdajů po `0.001` a zkontrolovat, jestli zůstatek klesne o `0.01`. | Rozhodnout: odmítnout, zaokrouhlit, nebo přijmout. | čeká OQ-04 |
 | TC-TRX-12 | Amount above the upper limit | REQ-TRX-03 | V | API | 2 | Výdaj `999999999999`. | Dnes 422; potvrdit hranici a otestovat obě strany. | čeká OQ-05 |
 | TC-TRX-13 | Negative amount typed in the withdrawal form | REQ-TRX-03 | V | UI | 3 | Do pole částky zadat `-5`, odeslat; zkontrolovat pole, hlášku a uloženou částku. | Záporná částka se neuloží; zjistit, jestli ji formulář bez upozornění změní na kladnou. | čeká OQ-10 |
 | TC-TRX-14 | Every transaction is balanced in the database | REQ-TRX-01, REQ-TRX-02 | V | DB | 4 | Pro vlastní transakce sečíst obě strany (SQL). | Součet je 0. | ověřit |
@@ -152,5 +153,5 @@ TC-SMK-04 a 05 ověřují testovací prostředí, ne požadavek na aplikaci.
 | TC-SEC-04 | Owner can enable registration | REQ-SEC-03 | S | UI | 3 | První uživatel povolí registraci v nastavení, ověřit, vrátit zpět. | `/register` ukáže formulář. Mění nastavení pro všechny, pouštět odděleně. | čeká OQ-01 |
 | TC-SEC-05 | Password reset does not reveal whether an account exists | REQ-SEC-04 | S | UI | 3 | Obnova hesla s existujícím a neexistujícím e-mailem. | Stejná odpověď. | ověřit |
 | TC-SEC-06 | Guest pages show no personal data | REQ-SEC-05 | V | UI | 3 | Bez přihlášení projít přihlášení a obnovu hesla. | Žádný e-mail, účet ani částka uživatele. | ověřit |
-| TC-SEC-07 | Form request without a CSRF token is rejected | REQ-SEC-06 | V | API | 2 | S přihlašovací cookie poslat formulářový požadavek bez `_token`. | Odmítnuto, data beze změny (přesný kód ověřit). | ověřit |
+| TC-SEC-07 | Form request without a CSRF token is rejected | REQ-SEC-06 | V | UI | 3 | S přihlašovací cookie poslat formulářový požadavek bez `_token`. | Odmítnuto, data beze změny (přesný kód ověřit). | ověřit |
 | TC-SEC-08 | User can log out all other sessions | REQ-SEC-07 | N | UI | 3 | Dvě přihlášení, v prvním „Logout all other sessions“. | Druhé už nemá přístup. Zneplatní uložené přihlášení testů, pouštět odděleně. | ověřit |

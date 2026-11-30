@@ -36,6 +36,9 @@ v prošlých stránkách neodpovídá. Rozhodnout po explorativním testování.
 ### OQ-04 Smí mít částka víc desetinných míst než měna?
 - Výdaj `0.001` EUR API přijalo a uložilo jako `0.001000000000`. Zobrazený zůstatek účtu se
   nezměnil (`100.00`).
+- **Obava:** uložená částka se v zůstatku neprojevila, zůstatek se tak může rozejít s uloženými
+  transakcemi. **Neověřeno:** může jít jen o zaokrouhlení zobrazeného zůstatku. Rozhodne zkouška
+  s 10 výdaji po `0.001` (TC-TRX-11).
 - **Otázka:** má aplikace takovou částku odmítnout, zaokrouhlit, nebo je to záměr?
 
 ### OQ-05 Jaká je nejvyšší povolená částka?
