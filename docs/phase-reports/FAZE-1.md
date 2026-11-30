@@ -42,7 +42,7 @@ Ve `FINDINGS.md` nález není.
 
 - Nové: `docs/REQUIREMENTS.md`, `docs/TRACEABILITY.md`, `docs/TEST_STRATEGY.md`,
   `docs/EXPLORATORY/SESSION-01.md`, `docs/prompts/FAZE-1A.md`, `docs/prompts/FAZE-1B.md`,
-  `docs/phase-reports/FAZE-1.md`
+  `docs/phase-reports/FAZE-1.md`, `docs/prompts/FAZE-1-REVIEW.md`
 - Změněné: `docs/TEST_CASES.md`, `docs/TEST_PLAN.md`, `docs/OPEN_QUESTIONS.md`, `docs/LEARNING.md`,
   `docs/AI_WORKFLOW.md`, `docs/PROJECT_PLAN.md`, `README.md`
 - Kód testů, Docker ani CI se neměnily.
