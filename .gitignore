@@ -1,0 +1,10 @@
+# dependencies
+node_modules/
+
+# secrets and local environment
+.env
+.auth/
+
+# test output
+test-results/
+playwright-report/

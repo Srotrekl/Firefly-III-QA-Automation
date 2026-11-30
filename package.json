@@ -1,0 +1,43 @@
+{
+  "name": "firefly-iii-qa-automation",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Test automation for Firefly III: Playwright, TypeScript, REST API, PostgreSQL",
+  "license": "MIT",
+  "engines": {
+    "node": ">=24.14.0 <25"
+  },
+  "scripts": {
+    "env:up": "node scripts/ensure-env.mjs && docker compose -f docker/docker-compose.yml up -d --quiet-pull --wait --wait-timeout 600",
+    "env:down": "node scripts/ensure-env.mjs && docker compose -f docker/docker-compose.yml down --volumes --remove-orphans",
+    "env:logs": "node scripts/ensure-env.mjs && docker compose -f docker/docker-compose.yml logs --tail 200",
+    "test": "playwright test",
+    "test:smoke": "playwright test --grep @smoke",
+    "lint": "eslint . --max-warnings=0 && prettier --check .",
+    "typecheck": "tsc --noEmit",
+    "report": "playwright show-report",
+    "prepare": "husky"
+  },
+  "lint-staged": {
+    "*.{ts,mjs}": [
+      "eslint --fix --max-warnings=0",
+      "prettier --write"
+    ],
+    "*.{json,yml,yaml}": "prettier --write"
+  },
+  "devDependencies": {
+    "@eslint/js": "10.0.1",
+    "@playwright/test": "1.65.1",
+    "@types/node": "24.19.4",
+    "dotenv": "18.0.10",
+    "eslint": "10.16.0",
+    "eslint-config-prettier": "10.1.9",
+    "eslint-plugin-playwright": "2.12.2",
+    "husky": "9.1.7",
+    "lint-staged": "17.6.3",
+    "pg": "8.23.1",
+    "prettier": "3.10.1",
+    "typescript": "6.0.3",
+    "typescript-eslint": "8.74.0"
+  }
+}
