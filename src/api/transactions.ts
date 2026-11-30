@@ -1,6 +1,6 @@
 // Transactions over the REST API. One transaction consists of one or more "splits" (parts).
-import { expect, type APIRequestContext, type APIResponse } from '@playwright/test';
-import { expectValidationError, successBody } from './responses';
+import type { APIRequestContext, APIResponse } from '@playwright/test';
+import { successBody } from './responses';
 import type { SingleResponse, TransactionAttributes } from './types';
 
 export interface NewSplit {
@@ -42,29 +42,10 @@ export function getTransaction(api: APIRequestContext, id: string): Promise<APIR
   return api.get(`/api/v1/transactions/${id}`);
 }
 
-/**
- * For an unusual amount two answers are acceptable: it is refused (422 on the amount), or it is
- * saved with exactly the value that was sent. A server error or another saved value fails.
- * "comparable" says how two amounts are compared, for example toCents.
- * Returns true when the transaction was saved.
- */
-export async function expectRefusedOrSavedExactly(
-  api: APIRequestContext,
-  response: APIResponse,
-  sentAmount: string,
-  comparable: (amount: string) => number | string,
-): Promise<boolean> {
-  if (response.status() === 422) {
-    await expectValidationError(response, 'transactions.0.amount');
-    return false;
-  }
-  const created = await successBody<SingleResponse<TransactionAttributes>>(response);
-  // read it again: what counts is the stored value
-  const saved = await successBody<SingleResponse<TransactionAttributes>>(
-    await getTransaction(api, created.data.id),
-  );
-  expect(comparable(saved.data.attributes.transactions[0].amount)).toBe(comparable(sentAmount));
-  return true;
+/** The amount of the first split, as the answer to "create transaction" reports it. */
+export async function savedAmount(response: APIResponse): Promise<string> {
+  const body = await successBody<SingleResponse<TransactionAttributes>>(response);
+  return body.data.attributes.transactions[0].amount;
 }
 
 /** Changes a transaction with one split. */

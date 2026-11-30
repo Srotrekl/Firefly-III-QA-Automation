@@ -20,6 +20,15 @@ export function toCents(amount: string): number {
   return sign === '-' && cents !== 0 ? -cents : cents;
 }
 
+/** The opposite of toCents for positive amounts: 5 gives "0.05", 1001 gives "10.01". */
+export function fromCents(cents: number): string {
+  if (!Number.isSafeInteger(cents) || cents < 0) {
+    throw new Error(`Not a positive whole number of cents: ${cents}`);
+  }
+  const text = String(cents).padStart(3, '0');
+  return `${text.slice(0, -2)}.${text.slice(-2)}`;
+}
+
 /**
  * The same amount written the shortest way: "0.001000000000" and "0.001" both give "0.001".
  * For comparing amounts with more decimals than cents.
