@@ -26,6 +26,8 @@ Nejpodrobnější jsou scénáře pro API, protože se automatizují jako první
 - **Chyby:** ověřovat kód odpovědi a **název chybného pole** v `errors`, ne text hlášky.
 - **Hledání:** každý dotaz omezit na vlastní data (`description_starts:qa-<runId>`).
 - **Duplicity:** při vytváření transakcí posílat `error_if_duplicate_hash: false`.
+- **Úklid:** účty testu se hledají přes `/api/v1/autocomplete/accounts`, ne přes hledání účtů
+  ([F-001](FINDINGS.md)).
 
 | Operace | Volání | Úspěch |
 |---|---|---|
@@ -66,33 +68,33 @@ TC-SMK-04 a 05 ověřují testovací prostředí, ne požadavek na aplikaci.
 
 | ID | Název | REQ | P | Vrstva | Fáze | Kroky | Očekávání | Stav |
 |---|---|---|---|---|---|---|---|---|
-| TC-ACC-01 | Asset account without a name is rejected | REQ-ACC-01 | S | API | 2 | `POST` účet `type: asset`, `account_role: defaultAsset`, bez `name`. | 422, chyba u `name`. | připraven |
-| TC-ACC-02 | Duplicate asset account name is rejected | REQ-ACC-02 | S | API | 2 | Vytvořit účet, vytvořit druhý se stejným názvem. | 422, chyba u `name`. | připraven |
-| TC-ACC-03 | Invalid IBAN is rejected | REQ-ACC-03 | S | API | 2 | Účet s `iban: XX00`. | 422, chyba u `iban`. | připraven |
-| TC-ACC-04 | Duplicate IBAN is rejected | REQ-ACC-03 | S | API | 2 | Dva majetkové účty se stejným platným IBAN. IBAN vygenerovat pro každý běh (s kontrolními číslicemi). | Druhý: 422, chyba u `iban`. | připraven |
-| TC-ACC-05 | Expense and revenue account can share an IBAN | REQ-ACC-03 | S | API | 2 | Účet nákladů a účet příjmů se stejným IBAN. | Oba 200. | ověřit |
-| TC-ACC-06 | Opening balance without a date is rejected | REQ-ACC-04 | S | API | 2 | Účet s `opening_balance: 5` bez data. | 422, chyba u `opening_balance_date`. | připraven |
-| TC-ACC-07 | Opening balance is the account balance | REQ-ACC-05 | V | API | 2 | Účet se zůstatkem `100` a datem v minulosti. | `current_balance` = 100,00. | připraven |
-| TC-ACC-08 | Balance before the opening date is zero | REQ-ACC-05 | V | API | 2 | Jako TC-ACC-07, číst zůstatek ke dni před počátečním datem (ověřit parametr `date`). | 0,00. | ověřit |
-| TC-ACC-09 | Account can be renamed | REQ-ACC-06 | S | API | 2 | `PUT` nový název, potom `GET`. | 200, nový název. | připraven |
-| TC-ACC-10 | Deleting an account removes its transactions and restores the other balance | REQ-ACC-07 | V | API | 2 | Převod 20 z A (100) na B (0), smazat A. | 204; B = 0,00; transakce vrací 404. | připraven |
+| TC-ACC-01 | Asset account without a name is rejected | REQ-ACC-01 | S | API | 2 | `POST` účet `type: asset`, `account_role: defaultAsset`, bez `name`. | 422, chyba u `name`. | hotovo |
+| TC-ACC-02 | Duplicate asset account name is rejected | REQ-ACC-02 | S | API | 2 | Vytvořit účet, vytvořit druhý se stejným názvem. | 422, chyba u `name`. | hotovo |
+| TC-ACC-03 | Invalid IBAN is rejected | REQ-ACC-03 | S | API | 2 | Účet s `iban: XX00`. | 422, chyba u `iban`. | hotovo |
+| TC-ACC-04 | Duplicate IBAN is rejected | REQ-ACC-03 | S | API | 2 | Dva majetkové účty se stejným platným IBAN. IBAN vygenerovat pro každý běh (s kontrolními číslicemi). | Druhý: 422, chyba u `iban`. | hotovo |
+| TC-ACC-05 | Expense and revenue account can share an IBAN | REQ-ACC-03 | S | API | 2 | Účet nákladů a účet příjmů se stejným IBAN. | Oba 200. | hotovo |
+| TC-ACC-06 | Opening balance without a date is rejected | REQ-ACC-04 | S | API | 2 | Účet s `opening_balance: 5` bez data. | 422, chyba u `opening_balance_date`. | hotovo |
+| TC-ACC-07 | Opening balance is the account balance | REQ-ACC-05 | V | API | 2 | Účet se zůstatkem `100` a datem v minulosti. | `current_balance` = 100,00. | hotovo |
+| TC-ACC-08 | Balance before the opening date is zero | REQ-ACC-05 | V | API | 2 | Jako TC-ACC-07, číst zůstatek s parametrem `date`: den před počátečním datem a v den počátečního data. | Před datem 0,00, v den data 100,00. | hotovo |
+| TC-ACC-09 | Account can be renamed | REQ-ACC-06 | S | API | 2 | `PUT` nový název, potom `GET`. | 200, nový název. | hotovo |
+| TC-ACC-10 | Deleting an account removes its transactions and restores the other balance | REQ-ACC-07 | V | API | 2 | Převod 20 z A (100) na B (0), smazat A. | 204; B = 0,00; transakce vrací 404. | hotovo |
 | TC-ACC-11 | Transactions can be moved when an account is deleted | REQ-ACC-08 | S | UI | 3 | Smazat účet s transakcemi, vybrat cílový účet. | Transakce jsou na cílovém účtu, zůstatek sedí. | ověřit |
-| TC-ACC-12 | New destination name creates an expense account | REQ-ACC-09 | N | API | 2 | Výdaj s novým `destination_name`. | Existuje účet nákladů s tímto názvem. | připraven |
+| TC-ACC-12 | New destination name creates an expense account | REQ-ACC-09 | N | API | 2 | Výdaj s novým `destination_name`. | Existuje účet nákladů s tímto názvem. | hotovo |
 
 ## TRX – výdaje a příjmy
 
 | ID | Název | REQ | P | Vrstva | Fáze | Kroky | Očekávání | Stav |
 |---|---|---|---|---|---|---|---|---|
-| TC-TRX-01 | Withdrawal decreases the source balance | REQ-TRX-01 | V | API | 2 | A (100), výdaj `30.25`. | A = 69,75. | připraven |
-| TC-TRX-02 | Deposit increases the destination balance | REQ-TRX-02 | V | API | 2 | A (100), příjem `10`. | A = 110,00. | připraven |
-| TC-TRX-03 | Invalid withdrawal amount is rejected | REQ-TRX-03 | V | API | 2 | Datová sada: `0`, `-5`, `abc`, prázdná. Pro každou výdaj z A. | 422, chyba u `transactions.0.amount`; A beze změny. | připraven |
-| TC-TRX-04 | Withdrawal without a description is rejected | REQ-TRX-04 | S | API | 2 | Prázdné `description`. | 422, chyba u `transactions.0.description`. | připraven |
-| TC-TRX-05 | Withdrawal without a date is rejected | REQ-TRX-04 | S | API | 2 | Prázdné `date`. | 422, chyba u `transactions.0.date`. | připraven |
-| TC-TRX-06 | Smallest amount 0.01 changes the balance exactly | REQ-TRX-05 | V | API | 2 | A (100), výdaj `0.01`. | A = 99,99. | připraven |
-| TC-TRX-07 | Editing the amount recalculates the balance | REQ-TRX-06 | V | API | 2 | A (100), výdaj `30.25`, upravit na `40`. | A = 60,00. | připraven |
-| TC-TRX-08 | Deleting a withdrawal restores the balance | REQ-TRX-07 | V | API | 2 | A (100), výdaj `30.25`, smazat. | 204, A = 100,00. | připraven |
-| TC-TRX-09 | Future withdrawal does not change the current balance | REQ-TRX-08 | S | API | 2 | A (100), výdaj s datem za 6 měsíců. | 200, `current_balance` = 100,00. | připraven |
-| TC-TRX-10 | Split withdrawal with two source accounts is rejected | REQ-TRX-09 | N | API | 2 | Dělený výdaj, části mají různý zdrojový účet. | 422. | ověřit |
+| TC-TRX-01 | Withdrawal decreases the source balance | REQ-TRX-01 | V | API | 2 | A (100), výdaj `30.25`. | A = 69,75. | hotovo |
+| TC-TRX-02 | Deposit increases the destination balance | REQ-TRX-02 | V | API | 2 | A (100), příjem `10`. | A = 110,00. | hotovo |
+| TC-TRX-03 | Invalid withdrawal amount is rejected | REQ-TRX-03 | V | API | 2 | Datová sada: `0`, `-5`, `abc`, prázdná. Pro každou výdaj z A. | 422, chyba u `transactions.0.amount`; A beze změny. | hotovo |
+| TC-TRX-04 | Withdrawal without a description is rejected | REQ-TRX-04 | S | API | 2 | Prázdné `description`. | 422, chyba u `transactions.0.description`. | hotovo |
+| TC-TRX-05 | Withdrawal without a date is rejected | REQ-TRX-04 | S | API | 2 | Prázdné `date`. | 422, chyba u `transactions.0.date`. | hotovo |
+| TC-TRX-06 | Smallest amount 0.01 changes the balance exactly | REQ-TRX-05 | V | API | 2 | A (100), výdaj `0.01`. | A = 99,99. | hotovo |
+| TC-TRX-07 | Editing the amount recalculates the balance | REQ-TRX-06 | V | API | 2 | A (100), výdaj `30.25`, upravit na `40`. | A = 60,00. | hotovo |
+| TC-TRX-08 | Deleting a withdrawal restores the balance | REQ-TRX-07 | V | API | 2 | A (100), výdaj `30.25`, smazat. | 204, A = 100,00. | hotovo |
+| TC-TRX-09 | Future withdrawal does not change the current balance | REQ-TRX-08 | S | API | 2 | A (100), výdaj s datem za 6 měsíců. | 200, `current_balance` = 100,00. | hotovo |
+| TC-TRX-10 | Split withdrawal with two source accounts is rejected | REQ-TRX-09 | N | API | 2 | Dělený výdaj, části mají různý zdrojový účet. | 422, chyba u `transactions.0.source_id`; oba zůstatky beze změny. | hotovo |
 | TC-TRX-11 | Amount with more decimals than the currency | REQ-TRX-03 | V | API | 2 | Výdaj `0.001`. Uložit 10 výdajů po `0.001` a zkontrolovat, jestli zůstatek klesne o `0.01`. | Rozhodnout: odmítnout, zaokrouhlit, nebo přijmout. | čeká OQ-04 |
 | TC-TRX-12 | Amount above the upper limit | REQ-TRX-03 | V | API | 2 | Výdaj `999999999999`. | Dnes 422; potvrdit hranici a otestovat obě strany. | čeká OQ-05 |
 | TC-TRX-13 | Negative amount typed in the withdrawal form | REQ-TRX-03 | V | UI | 3 | Do pole částky zadat `-5`, odeslat; zkontrolovat pole, hlášku a uloženou částku. | Záporná částka se neuloží; zjistit, jestli ji formulář bez upozornění změní na kladnou. | čeká OQ-10 |
@@ -103,13 +105,13 @@ TC-SMK-04 a 05 ověřují testovací prostředí, ne požadavek na aplikaci.
 
 | ID | Název | REQ | P | Vrstva | Fáze | Kroky | Očekávání | Stav |
 |---|---|---|---|---|---|---|---|---|
-| TC-TRF-01 | Transfer moves the same amount between two accounts | REQ-TRF-01 | V | API | 2 | A (100), B (0), převod `20`. | A = 80,00, B = 20,00. | připraven |
-| TC-TRF-02 | Transfer to an expense account is rejected | REQ-TRF-02 | V | API | 2 | Převod z A na účet nákladů. | 422, chyba u `transactions.0.destination_id`. | připraven |
-| TC-TRF-03 | Transfer with zero or negative amount is rejected | REQ-TRF-04 | V | API | 2 | Datová sada: `0`, `-5`. | 422, chyba u `transactions.0.amount`; zůstatky beze změny. | připraven |
-| TC-TRF-04 | Transfer to the same account is rejected | REQ-TRF-03 | V | API | 2 | Zdroj i cíl A. | 422, chyba u `transactions.0.destination_id`; A beze změny. | připraven |
-| TC-TRF-05 | Editing a transfer recalculates both balances | REQ-TRF-05 | V | API | 2 | Převod `20`, upravit na `50`. | A = 50,00, B = 50,00. | připraven |
-| TC-TRF-06 | Deleting a transfer restores both balances | REQ-TRF-05 | V | API | 2 | Převod `20`, smazat. | 204, A = 100,00, B = 0,00. | připraven |
-| TC-TRF-07 | Split transfer with different accounts is rejected | REQ-TRF-06 | N | API | 2 | Dělený převod, části mají různé účty. | 422. | ověřit |
+| TC-TRF-01 | Transfer moves the same amount between two accounts | REQ-TRF-01 | V | API | 2 | A (100), B (0), převod `20`. | A = 80,00, B = 20,00. | hotovo |
+| TC-TRF-02 | Transfer to an expense account is rejected | REQ-TRF-02 | V | API | 2 | Převod z A na účet nákladů. | 422, chyba u `transactions.0.destination_id`. | hotovo |
+| TC-TRF-03 | Transfer with zero or negative amount is rejected | REQ-TRF-04 | V | API | 2 | Datová sada: `0`, `-5`. | 422, chyba u `transactions.0.amount`; zůstatky beze změny. | hotovo |
+| TC-TRF-04 | Transfer to the same account is rejected | REQ-TRF-03 | V | API | 2 | Zdroj i cíl A. | 422, chyba u `transactions.0.destination_id`; A beze změny. | hotovo |
+| TC-TRF-05 | Editing a transfer recalculates both balances | REQ-TRF-05 | V | API | 2 | Převod `20`, upravit na `50`. | A = 50,00, B = 50,00. | hotovo |
+| TC-TRF-06 | Deleting a transfer restores both balances | REQ-TRF-05 | V | API | 2 | Převod `20`, smazat. | 204, A = 100,00, B = 0,00. | hotovo |
+| TC-TRF-07 | Split transfer with different accounts is rejected | REQ-TRF-06 | N | API | 2 | Dělený převod; datová sada: druhá část má jiný zdrojový, nebo jiný cílový účet. | 422, chyba u účtu, který se liší; zůstatky beze změny. | hotovo |
 | TC-TRF-08 | Transfer created in the UI matches API and database | REQ-TRF-01 | V | E2E | 4 | Převod v UI, ověřit oba zůstatky přes API a řádky přes SQL. | Stejná částka na obou stranách, součet 0. | ověřit |
 
 ## BUD – rozpočty

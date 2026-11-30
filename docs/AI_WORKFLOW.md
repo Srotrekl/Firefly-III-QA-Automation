@@ -45,3 +45,20 @@ podle `CLAUDE.md` slučuje autor. Review fáze 1 bylo podle autora hotové a sch
 - Odkazy na dokumentaci vedou na konkrétní commit zdrojových souborů.
 - Priority požadavků a scénářů.
 - Scénáře s nerozhodnutým očekáváním mají stav `čeká OQ-xx` a zatím se neautomatizují.
+
+## Fáze 2A
+
+| Kdo | Co |
+|---|---|
+| Autor | zadal fázi 2A a dovolil jednorázové sloučení PR #2 |
+| Claude Code (Sonnet) | napsal API klienta, pomocníky a 33 API testů; každý scénář rozbil a ověřil, že spadne; našel a zopakoval F-001 a F-002; upravil dokumenty |
+| Review (Claude Desktop) | následuje po otevření PR |
+
+Nálezy zopakovala a popsala AI. Autor je před odesláním do projektu Firefly III musí zopakovat sám.
+
+### Rozhodnutí, která udělala AI a autor je může změnit
+
+- Úklid testů obchází chybné hledání účtů (F-001) přes autocomplete. Očekávání testů se neměnila.
+- Skript `scripts/repro-f001.mjs` je v repu, aby šel nález kdykoli zopakovat.
+- K deadlocku (F-002) se nepřidalo opakování požadavků, aby testy chybu aplikace neschovávaly.
+- TC-ACC-08, TC-TRX-10 a TC-TRF-07 mají po ověření zpřesněné kroky nebo očekávání.

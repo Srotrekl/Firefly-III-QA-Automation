@@ -65,6 +65,9 @@ v prošlých stránkách neodpovídá. Rozhodnout po explorativním testování.
 - Z části: REQ-AUTH-07 (funkce 2FA), REQ-ACC-03 (výjimka pro IBAN), REQ-ACC-05 (zůstatek před datem),
   REQ-ACC-08 (samotný přesun transakcí), REQ-SEC-07 (samotné odhlášení relací).
 - REQ-SEC-01 vyžaduje druhého uživatele (viz OQ-01).
+- **Fáze 2A, ověřeno automatickými testy:** REQ-TRF-06, REQ-ACC-03 (výjimka pro IBAN), REQ-ACC-05
+  (zůstatek před datem). REQ-TRX-09 jen pro výdaj, rozdělený příjem ověřený není. Sloupec „Zdroj“
+  v `REQUIREMENTS.md` to zatím neuvádí.
 
 ### OQ-10 Uloží formulář záporně zadanou částku jako kladnou? (NEOVĚŘENO)
 - **Pozorování z ručního testování** (2026-11-30, formulář „Create new withdrawal“): po dvou odmítnutých

@@ -1,16 +1,70 @@
 # Nálezy
 
 Sem patří jen věci, které byly zopakované. Podezření a nápady k prověření patří do
-[OPEN_QUESTIONS.md](OPEN_QUESTIONS.md).
+[OPEN_QUESTIONS.md](OPEN_QUESTIONS.md). Do projektu Firefly III zatím nic odesláno nebylo.
 
-Zatím žádný nález.
+| ID | Název | Typ | Závažnost (návrh) |
+|---|---|---|---|
+| F-001 | Hledání účtů bez shody vrací 500, když se současně mažou účty | bug | střední |
+| F-002 | Souběžné zakládání a mazání účtů občas skončí deadlockem (500) | pozorování | nízká |
 
-## Šablona
-
-### F-000 Krátký název
-- **Typ:** bug / otázka / pozorování
-- **Verze:**
+### F-001 Hledání účtů bez shody vrací 500, když se současně mažou účty
+- **Typ:** bug
+- **Verze:** Firefly III 6.7.14 (`fireflyiii/core:version-6.7.14`), PostgreSQL 18
 - **Kroky:**
-- **Očekávání:**
-- **Skutečnost:**
-- **Důkaz:** (log, screenshot, response)
+  1. `npm run env:up` a `npm test` (vznikne uživatel a token).
+  2. `node scripts/repro-f001.mjs`. Skript dělá toto: čtyři souběžní klienti stále zakládají majetkový
+     účet s počátečním zůstatkem a hned ho mažou; další klient 600× volá
+     `GET /api/v1/search/accounts?field=name&type=all&query=<text, který nic nenajde>`.
+- **Očekávání:** pokaždé 200 a prázdný seznam.
+- **Skutečnost:** část požadavků skončí **500** s hláškou
+  `Internal Firefly III Exception: Amount is NULL for a transaction in group #0, please investigate.`
+- **Důkaz** (počet odpovědí 500 z 600 požadavků):
+
+  | Běh skriptu | hledání bez shody, bez mazání | hledání bez shody, **s mazáním** | hledání s 1 shodou, s mazáním | autocomplete bez shody, s mazáním |
+  |---|---|---|---|---|
+  | 1 | 0 | 17 | 0 | 0 |
+  | 2 | 0 | 12 | 0 | 0 |
+  | 3 | 0 | 7 | 0 | 0 |
+  | 4 | 0 | 5 | 0 | 0 |
+
+  Výpis zásobníku z logu aplikace (zkráceno):
+  `GroupCollector.php:1000 parseSums()` ← `AccountEnrichment.php:430 collectOpeningBalances()` ←
+  `Api/V1/Controllers/Search/AccountController.php:87 search()`.
+- **Pravděpodobná příčina** (z přečtení kódu, neověřeno úpravou aplikace):
+  `AccountCollection::setAccounts()` přidá filtr na účty jen tehdy, když je seznam neprázdný. Když
+  hledání nic nenajde, načtou se počáteční zůstatky **všech** účtů uživatele, tedy i účtu, který se právě
+  maže a má smazanou jen část záznamů.
+- **Dopad:** hledání účtu, který neexistuje, občas selže, když ve stejnou chvíli jiný požadavek maže účet.
+  Naše testy kvůli tomu padaly v úklidu: 1 ze 40 při `npm test`, 3 až 4 ze 107 při `--repeat-each=3`.
+- **Obejití v testech:** úklid hledá účty přes `/api/v1/autocomplete/accounts`. Očekávání testů se neměnila.
+- **Už nahlášeno?** Hledání textu hlášky v issues `firefly-iii/firefly-iii` stejný problém nenašlo.
+
+**Návrh textu issue** (odesílá autor, po vlastním zopakování):
+
+> **GET /api/v1/search/accounts returns 500 ("Amount is NULL") when nothing matches while accounts are being deleted**
+>
+> Version: 6.7.14 (Docker image), PostgreSQL 18.
+>
+> Steps: while several clients repeatedly create an asset account with an opening balance and delete it,
+> call `GET /api/v1/search/accounts?field=name&type=all&query=<no match>` many times.
+>
+> Expected: 200 with an empty list. Actual: some requests (5 to 17 out of 600 in our runs) return 500
+> `Amount is NULL for a transaction in group #0, please investigate.` Without concurrent deletes, and for
+> queries with a match, we saw no errors.
+>
+> Possible cause: in `AccountEnrichment::collectOpeningBalances()` the collector gets an empty account
+> collection, and `setAccounts()` then applies no account filter, so opening balances of all accounts are
+> read, including ones that are being deleted.
+
+### F-002 Souběžné zakládání a mazání účtů občas skončí deadlockem (500)
+- **Typ:** pozorování (opakované, ale zatím neizolované)
+- **Verze:** Firefly III 6.7.14, PostgreSQL 18
+- **Kroky:** stejné jako u F-001 (čtyři souběžní klienti zakládají a mažou účty).
+- **Očekávání:** každé založení účtu uspěje, nebo vrátí srozumitelnou chybu.
+- **Skutečnost:** `POST /api/v1/accounts` občas vrátí **500** s textem
+  `SQLSTATE[40P01]: Deadlock detected`. Text odpovědi obsahuje podrobnosti z databáze.
+- **Důkaz:** ve třech bězích skriptu se zaznamenáváním chyb zapisovatelů: 0, 2 a 1 výskyt.
+- **Neznáme:** které dva požadavky se zablokují a jestli stačí samotné souběžné zakládání.
+- **Dopad na testy:** při ověření stability (9 kol po 107 testech) se neprojevilo. Může ale způsobit
+  občasný pád testu.
