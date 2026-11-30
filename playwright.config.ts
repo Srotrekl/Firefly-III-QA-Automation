@@ -1,5 +1,5 @@
 import { defineConfig, devices } from '@playwright/test';
-import { userStateFile } from './src/auth-files';
+import { userStateFiles } from './src/auth-files';
 // sets the id of this test run before the workers start
 import './src/data/run-id';
 import { env } from './src/env';
@@ -27,6 +27,7 @@ export default defineConfig({
       name: 'api',
       testDir: './tests/api',
       testMatch: '**/*.api.spec.ts',
+      grepInvert: /@exclusive/,
       dependencies: ['setup'],
     },
     {
@@ -34,13 +35,22 @@ export default defineConfig({
       testDir: './tests/ui',
       testMatch: '**/*.ui.spec.ts',
       dependencies: ['setup'],
-      use: { ...devices['Desktop Chrome'], storageState: userStateFile },
+      use: { ...devices['Desktop Chrome'], storageState: userStateFiles.a },
     },
     {
       name: 'db',
       testDir: './tests/db',
       testMatch: '**/*.db.spec.ts',
       dependencies: ['setup'],
+    },
+    {
+      // tests that disturb others (finding F-004): one at a time, after everything else
+      name: 'api-exclusive',
+      testDir: './tests/api',
+      testMatch: '**/*.api.spec.ts',
+      grep: /@exclusive/,
+      workers: 1,
+      dependencies: ['api', 'ui-chromium', 'db'],
     },
   ],
 });

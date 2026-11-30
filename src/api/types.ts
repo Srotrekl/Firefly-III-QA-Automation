@@ -7,12 +7,17 @@ export interface AboutResponse {
   };
 }
 
+export interface UserAttributes {
+  email: string;
+  /** "owner" for the first user, otherwise empty */
+  role: string | null;
+}
+
 /** GET /api/v1/about/user */
 export interface AboutUserResponse {
   data: {
-    attributes: {
-      email: string;
-    };
+    id: string;
+    attributes: UserAttributes;
   };
 }
 
@@ -38,9 +43,20 @@ export interface AccountAttributes {
 
 export interface TransactionAttributes {
   transactions: {
+    transaction_journal_id: string;
     amount: string;
     description: string;
+    budget_id: string | null;
+    bill_id: string | null;
+    foreign_amount: string | null;
+    foreign_currency_code: string | null;
   }[];
+}
+
+export interface BudgetAttributes {
+  name: string;
+  /** one entry per currency with spending; "sum" is negative */
+  spent: { sum: string; currency_code: string }[];
 }
 
 /** Body of a 422 answer: the names of the refused fields with their messages. */

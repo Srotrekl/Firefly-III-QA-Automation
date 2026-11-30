@@ -1,24 +1,106 @@
-// Global setup: prepares the test user, the logged-in browser session and the API token.
+// Global setup: prepares the two test users, their logged-in browser sessions and API tokens.
+// User A is the owner (the first user). User B is a second user for the security tests.
 // Safe to run again and again: whatever already exists is reused.
 // All page texts were checked in the running application, Firefly III 6.7.14.
-import { expect, test as setup, type APIRequestContext, type Page } from '@playwright/test';
+import {
+  expect,
+  test as setup,
+  type APIRequestContext,
+  type Browser,
+  type Page,
+} from '@playwright/test';
+import { allowWebhooks, setRegistrationClosed } from '../../src/api/configuration';
 import { apiHeaders } from '../../src/api/headers';
 import type { AboutUserResponse } from '../../src/api/types';
-import { readSavedToken, saveToken, userStateFile } from '../../src/auth-files';
+import { listUsers } from '../../src/api/users';
+import { readSavedToken, saveToken, userStateFiles, type UserKey } from '../../src/auth-files';
 import { env } from '../../src/env';
 
-// the token needs the logged-in session from the first step
+// every step needs the one before it
 setup.describe.configure({ mode: 'serial' });
 
-setup('user for testing exists and is logged in', async ({ page }) => {
+setup('user A exists and is logged in', async ({ page }) => {
   // on an empty database Firefly III redirects /login to /register
   await page.goto('/login');
 
   if (new URL(page.url()).pathname === '/register') {
-    await register(page);
+    await register(page, 'a');
   } else {
-    await logIn(page);
+    await logIn(page, 'a');
   }
+  await finishLogin(page, 'a');
+});
+
+setup('API token of user A exists and works', async ({ browser, request }) => {
+  await ensureToken(browser, request, 'a');
+});
+
+setup('user B exists and is logged in', async ({ page, playwright, baseURL }) => {
+  const ownerApi = await playwright.request.newContext({
+    baseURL,
+    extraHTTPHeaders: apiHeaders(readSavedToken('a')),
+  });
+
+  const users = await listUsers(ownerApi);
+  if (users.some((user) => user.email === env.users.b.email)) {
+    await page.goto('/login');
+    await logIn(page, 'b');
+  } else {
+    await registerWhileOwnerAllowsIt(page, ownerApi, 'b');
+  }
+  // also repairs an earlier run that was stopped while the registration was open
+  await setRegistrationClosed(ownerApi, true);
+  await ownerApi.dispose();
+
+  await finishLogin(page, 'b');
+});
+
+setup('API token of user B exists and works', async ({ browser, request }) => {
+  await ensureToken(browser, request, 'b');
+});
+
+setup('webhooks are enabled', async ({ playwright, baseURL }) => {
+  const ownerApi = await playwright.request.newContext({
+    baseURL,
+    extraHTTPHeaders: apiHeaders(readSavedToken('a')),
+  });
+  await allowWebhooks(ownerApi);
+  await ownerApi.dispose();
+});
+
+/** The owner opens the registration only for this one step. */
+async function registerWhileOwnerAllowsIt(
+  page: Page,
+  ownerApi: APIRequestContext,
+  user: UserKey,
+): Promise<void> {
+  await setRegistrationClosed(ownerApi, false);
+  try {
+    await page.goto('/register');
+    await register(page, user);
+    await expect(page).not.toHaveURL(/\/register$/);
+  } finally {
+    await setRegistrationClosed(ownerApi, true);
+  }
+}
+
+async function register(page: Page, user: UserKey): Promise<void> {
+  const { email, password } = env.users[user];
+  await page.getByRole('textbox', { name: 'Email address' }).fill(email);
+  await page.getByRole('textbox', { name: 'Password', exact: true }).fill(password);
+  await page.getByRole('textbox', { name: 'Password (again)' }).fill(password);
+  await page.getByRole('button', { name: 'Register' }).click();
+}
+
+async function logIn(page: Page, user: UserKey): Promise<void> {
+  const { email, password } = env.users[user];
+  await page.getByRole('textbox', { name: 'Email address' }).fill(email);
+  await page.getByRole('textbox', { name: 'Password' }).fill(password);
+  await page.getByRole('button', { name: 'Sign in' }).click();
+}
+
+/** Checks the login, completes the first-time setup if needed and saves the session. */
+async function finishLogin(page: Page, user: UserKey): Promise<void> {
   await expect(
     page,
     'Login failed. If the database holds a different user, run "npm run env:down" and start again.',
@@ -27,46 +109,38 @@ setup('user for testing exists and is logged in', async ({ page }) => {
   // until the first-time setup is finished, "/" redirects to /new-user
   await page.goto('/');
   if (new URL(page.url()).pathname === '/new-user') {
-    await completeFirstTimeSetup(page);
+    await completeFirstTimeSetup(page, user);
   }
   await expect(page.getByRole('link', { name: 'Net worth' })).toBeVisible();
 
-  await page.context().storageState({ path: userStateFile });
-});
-
-setup('API token exists and works', async ({ browser, request }) => {
-  const savedToken = readSavedToken();
-  if (savedToken && (await tokenBelongsToTestUser(request, savedToken))) {
-    return;
-  }
-
-  const context = await browser.newContext({ storageState: userStateFile });
-  const token = await createPersonalAccessToken(await context.newPage());
-  await context.close();
-
-  expect(await tokenBelongsToTestUser(request, token), 'the new token must work').toBe(true);
-  saveToken(token);
-});
-
-async function register(page: Page): Promise<void> {
-  await page.getByRole('textbox', { name: 'Email address' }).fill(env.testUserEmail);
-  await page.getByRole('textbox', { name: 'Password', exact: true }).fill(env.testUserPassword);
-  await page.getByRole('textbox', { name: 'Password (again)' }).fill(env.testUserPassword);
-  await page.getByRole('button', { name: 'Register' }).click();
-}
-
-async function logIn(page: Page): Promise<void> {
-  await page.getByRole('textbox', { name: 'Email address' }).fill(env.testUserEmail);
-  await page.getByRole('textbox', { name: 'Password' }).fill(env.testUserPassword);
-  await page.getByRole('button', { name: 'Sign in' }).click();
+  await page.context().storageState({ path: userStateFiles[user] });
 }
 
 /** Firefly III asks for a first bank account. The default currency (EUR) is kept. */
-async function completeFirstTimeSetup(page: Page): Promise<void> {
-  await page.getByRole('textbox', { name: 'Bank name' }).fill('QA Setup Bank');
+async function completeFirstTimeSetup(page: Page, user: UserKey): Promise<void> {
+  await page.getByRole('textbox', { name: 'Bank name' }).fill(`QA Setup Bank ${user}`);
   // "Balance" is required, but its label is not connected to the field: it is the first number field
   await page.getByRole('spinbutton').first().fill('0');
   await page.getByRole('button', { name: 'Submit' }).click();
+}
+
+/** Reuses the saved token of the user, or creates a new one on the profile page. */
+async function ensureToken(
+  browser: Browser,
+  request: APIRequestContext,
+  user: UserKey,
+): Promise<void> {
+  const savedToken = readSavedToken(user);
+  if (savedToken && (await tokenBelongsTo(request, savedToken, user))) {
+    return;
+  }
+
+  const context = await browser.newContext({ storageState: userStateFiles[user] });
+  const token = await createPersonalAccessToken(await context.newPage());
+  await context.close();
+
+  expect(await tokenBelongsTo(request, token, user), 'the new token must work').toBe(true);
+  saveToken(user, token);
 }
 
 async function createPersonalAccessToken(page: Page): Promise<string> {
@@ -94,7 +168,11 @@ async function createPersonalAccessToken(page: Page): Promise<string> {
   return tokenBox.inputValue();
 }
 
-async function tokenBelongsToTestUser(request: APIRequestContext, token: string): Promise<boolean> {
+async function tokenBelongsTo(
+  request: APIRequestContext,
+  token: string,
+  user: UserKey,
+): Promise<boolean> {
   const response = await request.get('/api/v1/about/user', {
     headers: apiHeaders(token),
     // an invalid token must show up as 401 and not be followed to a login page
@@ -105,5 +183,5 @@ async function tokenBelongsToTestUser(request: APIRequestContext, token: string)
   }
   expect(response.status(), 'unexpected answer while checking the token').toBe(200);
   const body = (await response.json()) as AboutUserResponse;
-  return body.data.attributes.email === env.testUserEmail;
+  return body.data.attributes.email === env.users[user].email;
 }

@@ -18,8 +18,11 @@ function required(name: string): string {
 
 export const env = {
   appUrl: required('APP_URL'),
-  testUserEmail: required('TEST_USER_EMAIL'),
-  testUserPassword: required('TEST_USER_PASSWORD'),
+  /** The test users, see UserKey in auth-files.ts. */
+  users: {
+    a: { email: required('TEST_USER_EMAIL'), password: required('TEST_USER_PASSWORD') },
+    b: { email: required('TEST_USER_B_EMAIL'), password: required('TEST_USER_B_PASSWORD') },
+  },
   /** Read-only database connection used by the tests. */
   db: {
     host: required('DB_TEST_HOST'),
