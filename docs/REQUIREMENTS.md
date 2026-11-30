@@ -1,6 +1,7 @@
 # Požadavky
 
-První verze (fáze 1A). Upraví se po explorativním testování. Platí pro Firefly III 6.7.14.
+První verze (fáze 1A). Explorativní testování bylo ukončeno předčasně a požadavky se po něm neměnily.
+Platí pro Firefly III 6.7.14. Scénáře k požadavkům jsou v [TEST_CASES.md](TEST_CASES.md).
 
 Aplikace nemá vlastní zadání, proto jsou požadavky **odvozené** z oficiální dokumentace a z chování
 spuštěné aplikace.
