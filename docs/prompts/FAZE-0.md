@@ -108,3 +108,13 @@ Review fáze 0 (PR #1). Opravy dělej ve stejné větvi phase-0-environment, pak
 2. Na prázdné databázi setup zaregistruje testovacího uživatele, dokončí první nastavení (první bankovní účet), uloží přihlášení prohlížeče a v UI vytvoří API token. Při dalším spuštění nic nového nezakládá: přihlásí se a ověří, že uložený token funguje. Nový token vytvoří jen tehdy, když starý neplatí (např. po env:down).
 
 3. Každý test jsme jednou schválně rozbili (změnili očekávanou hodnotu) a ověřili, že spadne. Pak jsme změnu vrátili a test zase prošel. Test, který nikdy nespadne, nic nekontroluje.
+
+---
+
+## Doplnění: zpřesnění odpovědí
+
+Odpovědi v LEARNING.md uprav podle tvé tabulky, použij tvé „přesnější věty“:
+1. „Kdyby Firefly startoval dřív, databáze by nemusela být včas připravená a start by mohl selhat.“ (případně doplň, že jeho startovací skript čeká až 60 s)
+2. „Nový token vytvoří jen tehdy, když uložený token chybí nebo neplatí.“
+3. „Každý test jsme schválně rozbili (očekávanou hodnotu, vstup nebo nastavení) a ověřili, že spadne.“
+Commitni, pushni, ověř zelené CI a zastav se.
