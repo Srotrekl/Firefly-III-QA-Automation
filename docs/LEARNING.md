@@ -228,17 +228,23 @@ hlídá samostatný skript.
 
 ## Kontrolní otázky – Fáze 2A
 
-Odpověz vlastními slovy.
+(Odpovědi napsala AI na zadání autora.)
 
 1. Proč si každý test vytváří vlastní účty se zvláštním názvem a po sobě je maže?
 
-   _Odpověď:_
+   Testy běží současně a všechny používají jednoho uživatele. S vlastními účty si navzájem nemění
+   zůstatky. Jméno začíná `qa-<číslo běhu>-<kód testu>-`, takže úklid pozná, co patří právě tomuto
+   testu. Po testu se účty smažou (i s transakcemi), aby v databázi nezůstávaly zbytky.
 
 2. Proč se částky porovnávají v centech a ne jako desetinná čísla?
 
-   _Odpověď:_
+   Počítač ukládá desetinná čísla nepřesně (`0.1 + 0.2` není přesně `0.3`), takže by test mohl spadnout
+   nebo projít omylem. API posílá částky jako text, ten se převede na celé centy (`99.99` je `9999`)
+   a porovnávají se celá čísla. Výjimka je částka menší než cent (`0.001`), ta se porovná jako text.
 
 3. Testy po jednotlivých oblastech prošly, ale všechny dohromady občas spadly. Jak se zjistilo, že
    chyba je v aplikaci, a ne v testu?
 
-   _Odpověď:_
+   V logu aplikace byly chyby 500 na hledání účtů a zachycené pády byly v úklidu, ne v kontrolách
+   testů. Samostatný skript chybu zopakoval bez testů: bez současného mazání účtů žádná chyba, s mazáním
+   ano. Kód aplikace ukázal pravděpodobnou příčinu; tu jsme opravou aplikace neověřovali.

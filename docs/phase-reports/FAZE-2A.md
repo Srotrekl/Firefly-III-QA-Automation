@@ -17,7 +17,8 @@ Datum: 2026-11-30 · Větev: `phase-2a-api`
 - Čtyři scénáře ve stavu `ověřit` (TC-TRX-10, TC-TRF-07, TC-ACC-05, TC-ACC-08) se po vyzkoušení chovaly
   podle očekávání, proto jsou automatizované.
 - Žádný scénář ve stavu `připraven` se nechoval jinak, než popisuje očekávání.
-- Dva nálezy: **F-001** (bug) a **F-002** (pozorování), viz [FINDINGS.md](../FINDINGS.md).
+- Tři nálezy: **F-001** (bug), **F-002** (pozorování) a **F-003** (bug, přibyl po review), viz
+  [FINDINGS.md](../FINDINGS.md).
 
 ## Co hotové není
 
@@ -121,10 +122,31 @@ server hlásil chybu popisu i částky, takže test prošel právem. Rozbití by
 Z čistého stavu po opravách: `lint`, `typecheck`, `npm test` 46 ze 46, API testy `--repeat-each=3`
 125 ze 125. V logu aplikace žádná odpověď 500, v databázi žádná zbylá data.
 
+## Rozhodnutí autora po review
+
+- **F-003** zapsán: hláška „less than or equal 10019092020“ neodpovídá validaci. OQ-05 na něj odkazuje.
+- **TC-TRX-11 a 12 už nepřijímají obě varianty.** Tím nahrazují testy popsané výše, včetně jejich
+  tabulky „Test musí spadnout“ a poznámky o jejich síle.
+  - TC-TRX-11: `0.001` se uloží přesně (podle odpovědi) a po 10 výdajích je zůstatek o 0,01 nižší.
+  - TC-TRX-12: `10019092019.99` se uloží přesně, od `10019092020` výš 422. Hranice je jediná konstanta
+    v `src/data/amount-limit.ts`.
+- TC-TRX-12 tak hlídá současné chování, které je podle F-003 v rozporu s hláškou. Pokud se validace
+  v nové verzi změní, test spadne a je potřeba ho upravit.
+- Odpovědi na kontrolní otázky fáze 2A napsala AI na zadání autora.
+
+| Scénář | Co se rozbilo | Čím spadl |
+|---|---|---|
+| TC-TRX-11 | očekáváno uložení jako `0` | přišlo `0.001` |
+| TC-TRX-11 | očekáván nezměněný zůstatek | čekáno 10000, přišlo 9999 |
+| TC-TRX-12 pod hranicí | očekávána částka o cent jiná | čekáno 1001909201998, přišlo 1001909201999 |
+| TC-TRX-12 pod hranicí | poslána hranice `10019092020` | čekáno 200, přišlo 422 |
+| TC-TRX-12 od hranice (4 ze 4) | poslána částka pod hranicí | čekáno 422, přišlo 200 |
+
 ## Nové a změněné soubory
 
 - Nové: `src/money.ts`, `src/api/accounts.ts`, `src/api/transactions.ts`, `src/api/responses.ts`,
-  `src/data/` (`run-id.ts`, `dates.ts`, `iban.ts`, `test-data.ts`, `invalid-amounts.ts`),
+  `src/data/` (`run-id.ts`, `dates.ts`, `iban.ts`, `test-data.ts`, `invalid-amounts.ts`,
+  `amount-limit.ts`),
   `src/fixtures/data.fixtures.ts`, tři soubory testů v `tests/api/`, `scripts/repro-f001.mjs`,
   `docs/prompts/FAZE-2A.md`, `docs/prompts/FAZE-2A-REVIEW.md`, `docs/phase-reports/FAZE-2A.md`
 - Změněné: `src/api/types.ts`, `playwright.config.ts`, `eslint.config.mjs`, `docs/TEST_CASES.md`,

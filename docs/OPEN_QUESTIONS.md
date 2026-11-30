@@ -81,8 +81,7 @@ v prošlých stránkách neodpovídá. Rozhodnout po explorativním testování.
 - **Hranice:** `10019092019.99` se uloží přesně. `10019092020` a vše vyšší (zkoušeno až po číslo se
   100 číslicemi) vrací 422. Zápis `1e20` je odmítnut jako vědecký zápis. Chyba 500 nenastala.
 - **Rozpor v hlášce:** text říká „less than or equal 10019092020“, ale právě `10019092020` je
-  odmítnuto. V kódu aplikace (`ValidatesAmountsTrait::moreThanLots`) se odmítá i rovná hodnota.
-  Zatím není ve `FINDINGS.md`, o zápisu rozhodne autor.
+  odmítnuto. Zapsáno jako [F-003](FINDINGS.md) (rozhodnutí autora).
 - **Neznáme:** proč právě tato hodnota a jestli stejná hranice platí v UI, u počátečního zůstatku
   a u rozpočtu. Hlídá TC-TRX-12.
 

@@ -7,6 +7,7 @@ Sem patří jen věci, které byly zopakované. Podezření a nápady k prověř
 |---|---|---|---|
 | F-001 | Hledání účtů bez shody vrací 500, když se současně mažou účty | bug | střední |
 | F-002 | Souběžné zakládání a mazání účtů občas skončí deadlockem (500) | pozorování | nízká |
+| F-003 | Hláška slibuje „menší nebo rovno 10019092020“, ale tato hodnota je odmítnuta | bug | nízká |
 
 ### F-001 Hledání účtů bez shody vrací 500, když se současně mažou účty
 - **Typ:** bug
@@ -75,3 +76,57 @@ Sem patří jen věci, které byly zopakované. Podezření a nápady k prověř
 - **Neznáme:** které dva požadavky se zablokují a jestli stačí samotné souběžné zakládání.
 - **Dopad na testy:** při ověření stability (9 kol po 107 testech) se neprojevilo. Může ale způsobit
   občasný pád testu.
+
+### F-003 Hláška slibuje „menší nebo rovno 10019092020“, ale tato hodnota je odmítnuta
+- **Typ:** bug (hláška a validace se liší o jedničku, „off-by-one“)
+- **Závažnost:** nízká (týká se jen extrémně vysoké částky, data se nepoškodí)
+- **Verze:** Firefly III 6.7.14 (`fireflyiii/core:version-6.7.14`), PostgreSQL 18
+- **Kroky:**
+  1. Mít majetkový účet a API token.
+  2. Poslat `POST /api/v1/transactions` s výdajem o částce `10019092020`.
+- **Očekávání:** podle hlášky „must be less than or equal 10019092020“ je tato hodnota povolená a
+  transakce se uloží. (Pokud povolená být nemá, hláška má říkat „less than“.)
+- **Skutečnost:** odpověď **422** s právě touto hláškou. Hodnota o cent nižší se uloží.
+- **Důkaz** (zopakováno dvakrát se stejným výsledkem; hlavičky `Accept`, `Content-Type` a `Authorization`
+  vynechány):
+
+  Request:
+  ```http
+  POST /api/v1/transactions
+  {"error_if_duplicate_hash":false,"transactions":[{"type":"withdrawal","date":"2026-11-15","amount":"10019092020","description":"qa-f003-mx3ix6i8-w","source_id":"97","destination_name":"qa-f003-mx3ix6i8-shop"}]}
+  ```
+  Response:
+  ```http
+  422
+  {"message":"The transaction amount must be less than or equal 10019092020.","errors":{"transactions.0.amount":["The transaction amount must be less than or equal 10019092020."]}}
+  ```
+
+  | Poslaná částka | Odpověď |
+  |---|---|
+  | `10019092019.99` | 200, uloženo `10019092019.990000000000` |
+  | `10019092020` | 422 |
+  | `10019092020.00` | 422 |
+  | `10019092020.01` | 422 |
+
+- **Příčina** (z kódu aplikace, `app/Support/Validation/ValidatesAmountsTrait.php`):
+  `moreThanLots()` vrací `true` i pro hodnotu **rovnou** `BIG_AMOUNT = '10019092020'`.
+- **Ověřeno na nejnovější verzi:** ano (2026-11-30). 6.7.14 je nejnovější stabilní vydání a stejná
+  podmínka je i ve větvi `develop`.
+- **Už nahlášeno?** Dvě hledání v issues `firefly-iii/firefly-iii` nic nenašla.
+- **Test:** TC-TRX-12 hlídá současné chování (od `10019092020` výš odmítnuto). Když se validace opraví
+  tak, že hodnotu přijme, test spadne a upraví se.
+
+**Návrh textu issue** (odesílá autor, po vlastním zopakování):
+
+> **Amount validation message says "less than or equal 10019092020", but that value is rejected**
+>
+> Version: 6.7.14 (Docker image).
+>
+> Steps: `POST /api/v1/transactions` with a withdrawal of amount `10019092020`.
+>
+> Actual: 422 `The transaction amount must be less than or equal 10019092020.`
+> `10019092019.99` is accepted.
+>
+> Expected: either `10019092020` is accepted, or the message says "less than".
+>
+> Cause: `ValidatesAmountsTrait::moreThanLots()` returns true when the value equals `BIG_AMOUNT`.

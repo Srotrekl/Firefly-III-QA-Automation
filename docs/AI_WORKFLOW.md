@@ -54,6 +54,11 @@ podle `CLAUDE.md` slučuje autor. Review fáze 1 bylo podle autora hotové a sch
 | Claude Code (Sonnet) | napsal API klienta, pomocníky a 33 API testů; každý scénář rozbil a ověřil, že spadne; našel a zopakoval F-001 a F-002; upravil dokumenty |
 | Review (Claude Desktop) | po otevření PR vzniklo zadání oprav, autor ho vložil do Claude Code |
 | Claude Code (Sonnet), opravy | TC-TRX-11 a 12, úklid v TC-ACC-01, adresa ve skriptu F-001, ověření nejnovější verze, dokumenty |
+| Autor | rozhodl zapsat F-003 a zpřísnit TC-TRX-11 a 12 podle skutečného chování |
+| Claude Code (Sonnet) | zapsal F-003, zpřísnil testy, upravil popis PR a napsal odpovědi na kontrolní otázky fáze 2A |
+
+**Jednorázová výjimka:** PR #3 sloučil na pokyn autora Claude Code (merge commitem), přestože podle
+`CLAUDE.md` slučuje autor.
 
 Nálezy zopakovala a popsala AI. Autor je před odesláním do projektu Firefly III musí zopakovat sám.
 
