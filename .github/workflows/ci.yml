@@ -9,16 +9,20 @@ on:
 permissions:
   contents: read
 
-# a newer run on the same branch or pull request cancels the older one
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
-  cancel-in-progress: true
+  # A newer run cancels the older one only on pull requests. Runs on main wait for each other:
+  # a cancelled run could interrupt a deployment, and parallel ones would lose history.
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   test:
     name: Lint, typecheck and tests
     runs-on: ubuntu-24.04
     timeout-minutes: 30
+    outputs:
+      # "success" only when there is a tested dashboard with a complete history to deploy
+      pages: ${{ steps.pages.outcome }}
     steps:
       - name: Checkout
         uses: actions/checkout@v7
@@ -32,6 +36,10 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
+      # early, so that the dashboard can be tested even when a later step fails
+      - name: Install browser
+        run: npx playwright install --with-deps chromium
+
       - name: Lint
         run: npm run lint
 
@@ -43,9 +51,6 @@ jobs:
 
       - name: Start Firefly III and wait until it is healthy
         run: docker compose -f docker/docker-compose.yml up -d --quiet-pull --wait --wait-timeout 600
-
-      - name: Install browser
-        run: npx playwright install --with-deps chromium
 
       - name: Run tests
         run: npm test
@@ -62,3 +67,58 @@ jobs:
           path: playwright-report/
           if-no-files-found: ignore
           retention-days: 14
+
+      # The dashboard shows the real state, so it is built also after a failure.
+      - name: Download the history of the published dashboard
+        id: history
+        if: ${{ !cancelled() }}
+        run: npm run dashboard:history
+
+      - name: Build the dashboard
+        id: dashboard
+        if: ${{ !cancelled() }}
+        env:
+          # for a pull request the commit of the branch, not the temporary merge commit
+          DASHBOARD_COMMIT: ${{ github.event.pull_request.head.sha || github.sha }}
+        run: npm run dashboard:build
+
+      - name: Test the dashboard
+        id: dashboard-tests
+        if: ${{ !cancelled() && steps.dashboard.outcome == 'success' }}
+        run: npm run test:dashboard
+
+      - name: Upload the dashboard
+        if: ${{ !cancelled() && steps.dashboard.outcome == 'success' }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: dashboard
+          path: site/
+          retention-days: 14
+
+      # not when the history could not be downloaded: deploying would delete it
+      - name: Prepare the dashboard for GitHub Pages
+        id: pages
+        if: >-
+          ${{ !cancelled() && github.event_name == 'push' && github.ref == 'refs/heads/main' &&
+          steps.history.outcome == 'success' && steps.dashboard-tests.outcome == 'success' }}
+        uses: actions/upload-pages-artifact@v5
+        with:
+          path: site/
+
+  deploy:
+    name: Deploy the dashboard
+    needs: test
+    # also after failed tests: the dashboard then shows the failure
+    if: ${{ !cancelled() && needs.test.outputs.pages == 'success' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v5
