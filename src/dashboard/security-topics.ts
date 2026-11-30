@@ -34,19 +34,21 @@ export const securityTopics: TopicDefinition[] = [
     id: 'tokens',
     title: 'API tokens',
     description:
-      'Requests with a missing, damaged, forged or revoked token are refused, and nobody can ' +
-      'revoke the token of another user.',
+      'Requests with a missing, damaged, forged or revoked token are refused, and a second user ' +
+      'cannot revoke the token of the first one.',
     scenarios: [...scenarios('AUTH', [1, 2]), ...scenarios('SEC', [23, 24, 25])],
   },
   {
     id: 'administration',
     title: 'Administration rights',
-    description: 'A regular user cannot manage users or settings of the installation.',
+    description:
+      'A regular user is refused when trying to list, read, block, delete or create users, to ' +
+      'become the owner or to switch registration on.',
     scenarios: scenarios('SEC', [22]),
   },
   {
     id: 'information-leaks',
-    title: 'Information leaks',
+    title: 'Selected error answers',
     description:
       'A fixed list of error answers is checked for stack traces, file paths and SQL. Other ' +
       'error answers are not covered.',

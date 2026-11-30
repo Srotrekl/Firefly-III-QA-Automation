@@ -1,15 +1,17 @@
 // Charts as inline SVG. The numbers they show are always written next to them as text.
 import { escapeHtml } from './html.ts';
 
-/** A layer of the pyramid: centred, as wide as its share of the largest layer. */
-export function pyramidBar(tests: number, largest: number): string {
+/**
+ * A layer of the pyramid: a centred bar that grows with the number of tests. The scale is
+ * logarithmic, so that a layer with a few tests is still visible next to one with hundreds.
+ */
+export function pyramidBar(id: string, tests: number, largest: number): string {
   if (tests === 0 || largest === 0) {
-    return `<svg class="pyramid-bar" aria-hidden="true"><rect class="bar-empty" x="47%" y="1" width="6%" height="30" rx="4"/></svg>`;
+    return `<svg class="pyramid-bar" aria-hidden="true"><rect class="bar-empty" data-testid="bar-${id}" x="47%" y="1" width="6%" height="30" rx="4"/></svg>`;
   }
-  // every layer gets a small base width, otherwise a layer with a few tests would disappear
-  const base = 3;
-  const width = base + (100 - base) * (tests / largest);
-  return `<svg class="pyramid-bar" aria-hidden="true"><rect class="bar" x="${((100 - width) / 2).toFixed(2)}%" width="${width.toFixed(2)}%" height="32" rx="4"/></svg>`;
+  const smallest = 8;
+  const width = smallest + (100 - smallest) * (Math.log1p(tests) / Math.log1p(largest));
+  return `<svg class="pyramid-bar" aria-hidden="true"><rect class="bar" data-testid="bar-${id}" x="${((100 - width) / 2).toFixed(2)}%" width="${width.toFixed(2)}%" height="32" rx="4"/></svg>`;
 }
 
 /** Progress bar: part of a total. */

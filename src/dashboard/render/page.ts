@@ -6,6 +6,7 @@ import { siteConfig } from '../site-config.ts';
 import { escapeHtml, link, state } from './html.ts';
 import type { IconName } from './html.ts';
 import {
+  aboutSection,
   coverageSection,
   findingsSection,
   kpiSection,
@@ -96,8 +97,8 @@ function header(data: DashboardData): string {
 }
 
 const footer = `<footer class="footer">
-  <p>Author: ${escapeHtml(siteConfig.author)}</p>
-  <p>Built with AI assistance, designed and reviewed by me.</p>
+  <p>Author: ${escapeHtml(siteConfig.author.name)}</p>
+  <p>Built with AI assistance under my direction. Every change was reviewed before merge.</p>
   <p><a href="${siteConfig.repoUrl}">Source code</a> · <a href="${siteConfig.docs.aiWorkflow}">How AI was used (in Czech)</a></p>
 </footer>`;
 
@@ -112,6 +113,7 @@ ${coverageSection(data)}
 ${securitySection(data)}
 ${findingsSection(data)}
 ${trendSection(data)}
+${aboutSection()}
 ${roadmapSection(data)}
 </main>
 ${footer}

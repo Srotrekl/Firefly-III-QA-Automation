@@ -43,15 +43,9 @@ const severities: Record<string, string> = {
   kritická: 'Critical',
 };
 
-const reportStatuses: Record<string, string> = {
-  ne: 'Not reported yet',
-  ano: 'Reported',
-  opraveno: 'Fixed',
-};
-
 /**
  * The summary table of FINDINGS.md. Columns are found by their header, so their order may change.
- * The status cell may be a link to the report: "[ano](https://…)".
+ * A finding is reported when its "Nahlášeno" cell contains the address of the report.
  */
 export function parseFindings(markdown: string): Finding[] {
   const lines = markdown.split('\n');
@@ -81,8 +75,7 @@ export function parseFindings(markdown: string): Finding[] {
     }
     const value = (index: number): string => (index === -1 ? '' : (row[index] ?? ''));
     const english = value(columns.titleEn).replaceAll('`', '');
-    const link = /^\[(.+)\]\((https:\/\/[^)\s]+)\)$/.exec(value(columns.report));
-    const status = (link ? link[1] : value(columns.report)).toLowerCase();
+    const reportUrl = /https:\/\/[^\s)\]>]+/.exec(value(columns.report))?.[0] ?? null;
     const type = value(columns.type).toLowerCase();
     const severity = value(columns.severity).toLowerCase();
     findings.push({
@@ -91,8 +84,8 @@ export function parseFindings(markdown: string): Finding[] {
       titleLanguage: english ? 'en' : 'cs',
       type: findingTypes[type] ?? 'Other',
       severity: severities[severity] ?? 'Not rated',
-      reportStatus: reportStatuses[status] ?? 'Report status unknown',
-      reportUrl: link ? link[2] : null,
+      reportStatus: reportUrl ? 'Reported' : 'Not reported yet',
+      reportUrl,
     });
   }
   return findings;

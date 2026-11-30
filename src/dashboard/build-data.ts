@@ -90,8 +90,8 @@ function layerOf(project: string): LayerId {
 
 // from the top of the pyramid to its base
 const layerLabels: [LayerId, string][] = [
-  ['db', 'Database'],
   ['ui', 'UI'],
+  ['db', 'Database'],
   ['api', 'API'],
   ['other', 'Other'],
 ];

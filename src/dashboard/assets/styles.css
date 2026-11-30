@@ -697,6 +697,23 @@ summary {
   border-style: dashed;
 }
 
+.about {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.about p {
+  max-width: 75ch;
+}
+
+.about-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 24px;
+  font-weight: 600;
+}
+
 .footer {
   margin-top: 56px;
   padding-top: 24px;

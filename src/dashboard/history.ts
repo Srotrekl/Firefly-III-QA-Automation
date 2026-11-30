@@ -2,6 +2,8 @@
 import type { HistoryEntry } from './model.ts';
 
 export const historyLimit = 30;
+/** Fewer runs than this show no chart: a line through one or two points says little. */
+export const trendMinimum = 3;
 
 function isEntry(value: unknown): value is HistoryEntry {
   const entry = value as Partial<HistoryEntry> | null;

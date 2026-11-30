@@ -2,6 +2,7 @@
 import { formatDate, formatDuration, formatPercent, plural, shortCommit } from '../format.ts';
 import type { DashboardData, HistoryEntry, Layer, RoadmapStatus, Tally } from '../model.ts';
 import { isolationTopicId } from '../security-topics.ts';
+import { trendMinimum } from '../history.ts';
 import { siteConfig } from '../site-config.ts';
 import { meter, pyramidBar, sparkline } from './charts.ts';
 import { emptyState, escapeHtml, link, resultState, section, state } from './html.ts';
@@ -40,7 +41,7 @@ function pyramidRow(layer: Layer, largest: number): string {
         )}`;
   return `<li class="pyramid-row" data-testid="layer-${layer.id}">
     <span class="pyramid-name">${escapeHtml(layer.label)}</span>
-    ${pyramidBar(layer.tests, largest)}
+    ${pyramidBar(layer.id, layer.tests, largest)}
     <span class="pyramid-summary">${summary}</span>
   </li>`;
 }
@@ -53,7 +54,7 @@ export function pyramidSection(data: DashboardData): string {
       : `<ol class="pyramid" aria-label="Number of tests and pass rate by layer">
     ${data.layers.map((layer) => pyramidRow(layer, largest)).join('\n')}
   </ol>
-  <p class="note">Bar width follows the number of tests, plus a small minimum so that no layer disappears.</p>`;
+  <p class="note">Bar width grows with the number of tests on a compressed (logarithmic) scale, so that small layers stay visible. The exact numbers are next to the bars.</p>`;
   return section(
     'pyramid',
     'Test pyramid',
@@ -125,7 +126,7 @@ export function securitySection(data: DashboardData): string {
       : `<div class="security">
     <div class="card security-summary">
       <p class="big num" data-testid="isolation-tests">${isolation?.tests ?? 0}</p>
-      <p>data isolation tests: can one user reach the data of another?</p>
+      <p>data isolation tests that try to reach the data of another user</p>
       <p>${resultState(isolation?.result ?? 'no-tests')}</p>
       <p class="muted">All security tests: ${escapeHtml(successText(total))}</p>
     </div>
@@ -195,12 +196,12 @@ export function trendSection(data: DashboardData): string {
   const history = data.history;
   const intro = 'Pass rate and duration of the latest test runs, oldest on the left.';
   const newest = history.at(-1);
-  if (!newest) {
+  if (!newest || history.length < trendMinimum) {
     return section(
       'trend',
       'Trend',
-      intro,
-      `<div class="card">${emptyState('No history yet. The trend starts with the first recorded run.')}</div>`,
+      '',
+      `<p class="muted">Trend appears after ${trendMinimum} runs, now: ${history.length}</p>`,
     );
   }
 
@@ -243,10 +244,6 @@ export function trendSection(data: DashboardData): string {
     </table>
   </details>`;
 
-  const recorded =
-    history.length === 1
-      ? '<p class="note">One run is recorded. The line appears after the second one.</p>'
-      : '';
   return section(
     'trend',
     'Trend',
@@ -255,7 +252,7 @@ export function trendSection(data: DashboardData): string {
     ${trendPanel(
       'Pass rate',
       formatPercent(newest.passRate),
-      lowestRate === null || history.length === 1
+      lowestRate === null
         ? plural(history.length, 'run')
         : `${plural(history.length, 'run')}, lowest ${formatPercent(lowestRate)}`,
       passChart,
@@ -263,12 +260,27 @@ export function trendSection(data: DashboardData): string {
     ${trendPanel(
       'Duration',
       formatDuration(newest.durationMs),
-      history.length === 1
-        ? plural(history.length, 'run')
-        : `${plural(history.length, 'run')}, longest ${formatDuration(Math.max(...durations))}`,
+      `${plural(history.length, 'run')}, longest ${formatDuration(Math.max(...durations))}`,
       durationChart,
     )}
-  </div>${recorded}${table}`,
+  </div>${table}`,
+  );
+}
+
+export function aboutSection(): string {
+  const { about, linkedInUrl, githubUrl } = siteConfig.author;
+  const links = [
+    ['LinkedIn', linkedInUrl],
+    ['GitHub', githubUrl],
+  ]
+    .filter(([, address]) => address)
+    .map(([name, address]) => `<li>${link(address, name)}</li>`)
+    .join('');
+  return section(
+    'about',
+    'About the author',
+    '',
+    `<div class="card about"><p>${escapeHtml(about)}</p><ul class="about-links">${links}</ul></div>`,
   );
 }
 

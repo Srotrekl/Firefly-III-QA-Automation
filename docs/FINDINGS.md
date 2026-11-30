@@ -3,8 +3,9 @@
 Sem patří jen věci, které byly zopakované. Podezření a nápady k prověření patří do
 [OPEN_QUESTIONS.md](OPEN_QUESTIONS.md). Do projektu Firefly III zatím nic odesláno nebylo.
 
-Tabulku čte i veřejný dashboard: ke každému nálezu doplň anglický název a ve sloupci „Nahlášeno“
-`ne`, `ano` nebo `opraveno` (s odkazem: `[ano](https://…)`).
+Tabulku čte i veřejný dashboard: ke každému nálezu doplň anglický název. Ve sloupci „Nahlášeno“ nech
+`ne`; po odeslání tam vlož odkaz na issue (`[#123](https://…)`). Dashboard ukáže „Reported“ jen
+s odkazem.
 
 | ID | Název | Title (EN) | Typ | Závažnost (návrh) | Nahlášeno |
 |---|---|---|---|---|---|
