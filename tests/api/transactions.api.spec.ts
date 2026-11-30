@@ -3,12 +3,14 @@ import { expectValidationError } from '../../src/api/responses';
 import {
   createTransaction,
   deleteTransaction,
+  expectRefusedOrSavedExactly,
   postTransaction,
   putTransaction,
 } from '../../src/api/transactions';
 import { dateFromToday } from '../../src/data/dates';
-import { INVALID_WITHDRAWAL_AMOUNTS } from '../../src/data/invalid-amounts';
+import { INVALID_WITHDRAWAL_AMOUNTS, LARGE_AMOUNTS } from '../../src/data/invalid-amounts';
 import { expect, test } from '../../src/fixtures/data.fixtures';
+import { shortestAmount, toCents } from '../../src/money';
 
 test.describe('Transactions API', { tag: '@regression' }, () => {
   test('TC-TRX-01 Withdrawal decreases the source balance', async ({ api, data }) => {
@@ -134,4 +136,38 @@ test.describe('Transactions API', { tag: '@regression' }, () => {
     expect(await balanceInCents(api, first.id)).toBe(10000);
     expect(await balanceInCents(api, second.id)).toBe(10000);
   });
+
+  test('TC-TRX-11 Amount below one cent is refused or saved exactly', async ({ api, data }) => {
+    // Arrange
+    const account = await data.accountWithBalance('A');
+    const saved: boolean[] = [];
+
+    // Act: ten times a tenth of a cent
+    for (let attempt = 0; attempt < 10; attempt++) {
+      const response = await postTransaction(api, [data.withdrawal(account, '0.001')]);
+      saved.push(await expectRefusedOrSavedExactly(api, response, '0.001', shortestAmount));
+    }
+
+    // Assert: the application behaves the same way every time ...
+    expect(new Set(saved).size).toBe(1);
+    // ... and the balance fits: ten saved withdrawals take exactly one cent, refused ones nothing
+    const centsTaken = saved.filter(Boolean).length / 10;
+    expect(await balanceInCents(api, account.id)).toBe(10000 - centsTaken);
+  });
+
+  for (const amount of LARGE_AMOUNTS) {
+    test(`TC-TRX-12 Very large amount is refused or saved exactly: ${amount}`, async ({
+      api,
+      data,
+    }) => {
+      // Arrange
+      const account = await data.accountWithBalance('A');
+
+      // Act
+      const response = await postTransaction(api, [data.withdrawal(account, amount)]);
+
+      // Assert
+      await expectRefusedOrSavedExactly(api, response, amount, toCents);
+    });
+  }
 });
