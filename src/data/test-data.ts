@@ -1,14 +1,9 @@
 // Creates the data of one test and removes it afterwards.
 import { randomBytes } from 'node:crypto';
-import { expect, type APIRequestContext } from '@playwright/test';
-import {
-  autocompleteAccounts,
-  createAccount,
-  deleteAccount,
-  type Account,
-  type AccountName,
-} from '../api/accounts';
+import { expect, type APIRequestContext, type APIResponse } from '@playwright/test';
+import { autocompleteAccounts, createAccount, deleteAccount, type Account } from '../api/accounts';
 import type { NewSplit } from '../api/transactions';
+import type { AccountAttributes, SingleResponse } from '../api/types';
 import { dateFromToday } from './dates';
 import { runId } from './run-id';
 
@@ -20,10 +15,24 @@ export class TestData {
   /** Every name created by this test starts with this text, e.g. "qa-<runId>-3fa9c1-". */
   readonly prefix = `qa-${runId}-${randomBytes(3).toString('hex')}-`;
 
+  /** Accounts to delete by id, because their name may not start with the prefix. */
+  private readonly accountIdsToDelete: string[] = [];
+
   constructor(private readonly api: APIRequestContext) {}
 
   name(label: string): string {
     return `${this.prefix}${label}`;
+  }
+
+  /**
+   * For a request that is expected to be refused: if an account was created anyway, it is
+   * deleted after the test, using the id from the answer.
+   */
+  async deleteLaterIfCreated(response: APIResponse): Promise<void> {
+    if (response.ok()) {
+      const body = (await response.json()) as SingleResponse<AccountAttributes>;
+      this.accountIdsToDelete.push(body.data.id);
+    }
   }
 
   /** A new asset account without money. */
@@ -91,20 +100,23 @@ export class TestData {
    * transactions.
    */
   async cleanUp(): Promise<void> {
+    for (const id of this.accountIdsToDelete) {
+      await this.remove(id, `account created by a request that should have been refused`);
+    }
     // asset accounts first: their hidden "initial balance" accounts disappear with them
     for (const account of await autocompleteAccounts(this.api, this.prefix)) {
       if (account.type === 'Asset account') {
-        await this.remove(account);
+        await this.remove(account.id, `${account.type} "${account.name}"`);
       }
     }
     for (const account of await autocompleteAccounts(this.api, this.prefix)) {
-      await this.remove(account);
+      await this.remove(account.id, `${account.type} "${account.name}"`);
     }
     expect(await autocompleteAccounts(this.api, this.prefix), 'test data left behind').toEqual([]);
   }
 
-  private async remove(account: AccountName): Promise<void> {
-    const response = await deleteAccount(this.api, account.id);
-    expect(response.status(), `could not delete ${account.type} "${account.name}"`).toBe(204);
+  private async remove(id: string, description: string): Promise<void> {
+    const response = await deleteAccount(this.api, id);
+    expect(response.status(), `could not delete ${description}`).toBe(204);
   }
 }

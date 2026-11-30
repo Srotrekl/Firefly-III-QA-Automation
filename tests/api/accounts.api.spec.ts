@@ -14,9 +14,10 @@ import { DAY_BEFORE_OPENING_DATE, OPENING_DATE } from '../../src/data/test-data'
 import { expect, test } from '../../src/fixtures/data.fixtures';
 
 test.describe('Accounts API', { tag: '@regression' }, () => {
-  test('TC-ACC-01 Asset account without a name is rejected', async ({ api }) => {
+  test('TC-ACC-01 Asset account without a name is rejected', async ({ api, data }) => {
     // Act
     const response = await postAccount(api, { type: 'asset', account_role: 'defaultAsset' });
+    await data.deleteLaterIfCreated(response);
 
     // Assert
     await expectValidationError(response, 'name');
