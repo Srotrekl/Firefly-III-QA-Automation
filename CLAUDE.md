@@ -25,6 +25,7 @@ Plán, struktura a fáze jsou v `docs/PROJECT_PLAN.md`. **Na začátku každé s
 
 ## Pravidla pro testy
 - Název testu začíná ID scénáře: `TC-TRF-03 …`. Každé TC existuje v `docs/TEST_CASES.md`.
+- Názvy testů a `test.step()` jsou anglicky (objevují se v reportu a na dashboardu).
 - 1 test = 1 chování. Struktura Arrange / Act / Assert.
 - Data si test vytvoří sám přes API, po sobě uklidí (fixture teardown). Názvy mají prefix `qa-<runId>-`, aby šly zbytky po spadlém běhu snadno najít.
 - Testy jsou nezávislé a fungují paralelně i v libovolném pořadí.

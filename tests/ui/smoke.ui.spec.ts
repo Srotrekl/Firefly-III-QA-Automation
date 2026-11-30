@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test';
 
 test.describe('UI smoke', { tag: '@smoke' }, () => {
-  test('TC-SMK-03 přihlášený uživatel vidí dashboard', async ({ page }) => {
+  test('TC-SMK-03 Logged-in user sees the dashboard', async ({ page }) => {
     // Act: the browser is already logged in (storageState from the global setup)
     await page.goto('/');
 
