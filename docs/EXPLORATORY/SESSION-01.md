@@ -7,7 +7,11 @@ jestli je to chyba, nech na později.
 
 | Datum | Tester | Verze Firefly III | Prohlížeč | Čas od–do |
 |---|---|---|---|---|
-| | | 6.7.14 | | |
+| | 2026-11-30 | | 6.7.14 | Chrome | od 14:20, ukončeno po několika minutách |
+
+**Stav sezení: ukončeno předčasně.** Proběhla jen příprava a tři pokusy v bloku 3 (částka výdaje).
+U ostatních bloků a u postřehů A–D není zapsaný žádný výsledek. Řádky v tabulce zapsal Claude Code podle zpráv
+a screenshotů od autora; sloupec „Divné?“ autor nevyplnil.
 
 Doporučení: [OPEN_QUESTIONS.md](../OPEN_QUESTIONS.md) a [REQUIREMENTS.md](../REQUIREMENTS.md) si přečti
 **až po sezení**, ať tě předem neovlivní.
@@ -115,9 +119,9 @@ Repo je veřejné: na screenshotu nesmí být heslo ani token.
 
 | Zkusil | Stalo se | Divné? (ano/ne) | Screenshot |
 |---|---|---|---|
-| | | | |
-| | | | |
-| | | | |
+| Výdaj z QA Bank, pole částky prázdné (šedé „0.00“) | Neuloženo, hláška „The transaction amount field is required.“ | | |
+| Výdaj z QA Bank, částka `0` | Hláška, že částka musí být víc než nula | | |
+| Další pokus podle zadání měl být s částkou `-5`; skutečně zadaná hodnota nepotvrzena | „Success! Successfully created new transaction "Test 1"“; v databázi je výdaj 5,00 € | neověřeno ([OQ-10](../OPEN_QUESTIONS.md)) | |
 | | | | |
 | | | | |
 | | | | |

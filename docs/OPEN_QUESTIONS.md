@@ -63,6 +63,17 @@ v prošlých stránkách neodpovídá. Rozhodnout po explorativním testování.
   REQ-ACC-08 (samotný přesun transakcí), REQ-SEC-07 (samotné odhlášení relací).
 - REQ-SEC-01 vyžaduje druhého uživatele (viz OQ-01).
 
+### OQ-10 Uloží formulář záporně zadanou částku jako kladnou? (NEOVĚŘENO)
+- **Pozorování z ručního testování** (2026-11-30, formulář „Create new withdrawal“): po dvou odmítnutých
+  odesláních (prázdná částka, částka `0`) měl následovat pokus s částkou `-5`. Aplikace ohlásila
+  „Success! Successfully created new transaction "Test 1"“.
+- **Zjištěno z logu a databáze:** tři požadavky `POST /api/v1/transactions` s výsledky 422, 422, 200.
+  Uložený výdaj má částku 5,00 € (zdrojový účet −5, cílový +5, což je u výdaje běžné).
+- **Neznáme:** jakou hodnotu autor do pole skutečně zadal. Nejde proto říct, jestli aplikace znaménko
+  odstranila, nebo bylo zadáno `5`. Pokus nebyl zopakován.
+- **Souvislost:** API zápornou částku `-5` odmítá (422, ověřeno ve fázi 1A).
+- **Prověřit:** TC-TRX-13 (UI). Do `FINDINGS.md` až po zopakování.
+
 ## Ověřená fakta (fáze 0)
 
 | Co | Hodnota | Jak ověřeno |
