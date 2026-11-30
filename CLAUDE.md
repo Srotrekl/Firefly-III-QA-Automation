@@ -61,6 +61,8 @@ Plán, struktura a fáze jsou v `docs/PROJECT_PLAN.md`. **Na začátku každé s
 3. Doplň `docs/LEARNING.md`: každý nový pojem (fixture, Page Object, PAT, CI…) vysvětli česky ve 2–3 větách, bez žargonu, s odkazem na místo v kódu.
 4. Doplň `docs/AI_WORKFLOW.md`: co jsi generoval ty a co rozhodl autor.
 5. Otevři PR, do popisu dej odkaz na report. **Nemerguj, merguje autor.**
+6. **ZASTAV SE.** Po otevření PR už nic dalšího nedělej: žádné další úpravy, opravy ani začátek další fáze. Čekej na review. Opravy z review děláš jen podle zadání, které ti autor vloží, a jen do stejné větve.
+7. Do `main` nikdy necommituj ani nepushuj přímo. Všechno jde přes větev a PR.
 
 ## Když si nevíš rady
 Zastav se a napiš autorovi konkrétní otázku s 1 doporučenou variantou. Nehádej.
