@@ -53,6 +53,22 @@ Nejpodrobnější jsou scénáře pro API, protože se automatizují jako první
 
 TC-SMK-04 a 05 ověřují testovací prostředí, ne požadavek na aplikaci.
 
+## DSH – dashboard (náš web, ne Firefly III)
+
+Testují stránku v `site/`, kterou vytváří `scripts/build-dashboard.ts`. Spouštějí se zvlášť
+(`npm run test:dashboard`), do výsledků na dashboardu ani do součtů v matici se nepočítají.
+
+| ID | Název | Kroky | Očekávání | Stav |
+|---|---|---|---|---|
+| TC-DSH-01 | Key figures match data.json | Otevřít sestavený dashboard. | Čtyři hlavní čísla a jejich popisky se shodují s `data.json`; počet karet nálezů také. | hotovo |
+| TC-DSH-02 | No accessibility violations | Nástroj axe zkontroluje stránku ve světlém i tmavém režimu. | 0 porušení. | hotovo |
+| TC-DSH-03 | Missing data shows empty states without console errors | Sestavit dashboard bez všech zdrojů a otevřít ho. | Srozumitelné prázdné stavy, žádná chyba v konzoli. | hotovo |
+| TC-DSH-04 | Nothing overflows on a phone | Šířka 320 a 390 px, otevřená tabulka i nápověda grafu. | Nic nepřetéká a stránka se neposouvá do stran. | hotovo |
+| TC-DSH-05 | Theme follows the system and the choice is remembered | Tmavý systém; potom přepnout tlačítkem a načíst znovu. | Výchozí podle systému, volba vydrží po načtení. | hotovo |
+| TC-DSH-06 | Full report is published only when it is safe | Sestavit z vymyšlených výsledků: zelený běh, spadlý, flaky, neproběhlý, očekávaný pád, spadlý setup, bez výsledků, zelený s tokenem nebo chybou databáze v reportu. | Report je na webu jen u zeleného běhu s neškodným obsahem, jinak stránka s vysvětlením. | hotovo |
+| TC-DSH-07 | Numbers and history come from the run results | Sestavit z vymyšlených výsledků a 30 starších běhů. | Počty po vrstvách a oblastech sedí, setup se nepočítá, historie má nejvýš 30 běhů. | hotovo |
+| TC-DSH-08 | A failed history download stops the deployment | Server odpoví 404 a 500. | 404 = prázdná historie, 500 = chyba, CI pak nenasazuje. | hotovo |
+
 ## AUTH – přihlášení
 
 | ID | Název | REQ | P | Vrstva | Fáze | Kroky | Očekávání | Stav |
