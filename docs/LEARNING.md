@@ -167,3 +167,84 @@ Ověřuje, že aplikace špatný vstup správně odmítne.
    Protože nevím, co jsem do pole skutečně napsal, a pokus jsem nezopakoval. Nález musí
    jít zopakovat a doložit (kroky, verze, důkaz). Do té doby je to jen pozorování
    v OPEN_QUESTIONS.
+
+## Fáze 2A
+
+### API klient
+Sada krátkých funkcí, které posílají požadavky na API („vytvoř účet“, „smaž transakci“). Testy pak
+neřeší adresy a čtou se jako popis kroků.
+**V kódu:** [accounts.ts](../src/api/accounts.ts), [transactions.ts](../src/api/transactions.ts).
+
+### Testovací data a továrna
+Místo ručního chystání účtů v každém testu je jedno místo, které je vyrobí. Každé jméno začíná
+`qa-<číslo běhu>-`, takže se testy nepletou a zbytky jdou najít.
+**V kódu:** [test-data.ts](../src/data/test-data.ts).
+
+### Úklid po testu
+Po testu se smaže vše, co vytvořil, i když spadl. Zajišťuje to fixture: kód za `use(...)` běží vždy.
+**V kódu:** [data.fixtures.ts](../src/fixtures/data.fixtures.ts), `cleanUp` v
+[test-data.ts](../src/data/test-data.ts).
+
+### Parametrizace (datová sada)
+Jeden zapsaný test se spustí pro víc hodnot a každá se v reportu ukáže zvlášť.
+**V kódu:** TC-TRX-03 v [transactions.api.spec.ts](../tests/api/transactions.api.spec.ts),
+[invalid-amounts.ts](../src/data/invalid-amounts.ts).
+
+### Částky v centech
+Počítač desetinná čísla ukládá nepřesně (`0.1 + 0.2` není přesně `0.3`). Proto se částka převede na
+celé centy: `99.99` je `9999`.
+**V kódu:** [money.ts](../src/money.ts).
+
+### Odpověď 422
+Server požadavku rozumí, ale odmítá ho, protože data nejsou v pořádku. V odpovědi je napsané, které
+pole vadí.
+**V kódu:** `expectValidationError` v [responses.ts](../src/api/responses.ts).
+
+### Paralelní běh a opakování
+Testy běží současně (několik „workerů“). `--repeat-each=3` pustí každý třikrát, takže se ukážou chyby,
+které nastanou jen někdy.
+
+### Race condition (souběh)
+Dva požadavky běží zároveň a výsledek záleží na tom, který stihne dřív. U F-001 jeden požadavek maže
+účet a jiný ho v tu chvíli čte napůl smazaný, takže server odpoví chybou 500. Proto se to stane jen
+někdy.
+**V dokumentech:** F-001 ve [FINDINGS.md](FINDINGS.md),
+[repro-f001.mjs](../scripts/repro-f001.mjs).
+
+### Nestabilní (flaky) test
+Test, který nad stejným kódem někdy projde a někdy spadne. Pustit ho znovu nestačí, je potřeba najít
+příčinu: může být v testu, v prostředí nebo v aplikaci.
+
+### test.fail()
+Značka pro test, o kterém víme, že kvůli známé chybě spadne. Report ho počítá jako očekávaný pád, takže
+CI zůstane zelené a chyba je vidět. Když test najednou projde, CI zčervená a upozorní, že chyba zmizela.
+**V projektu:** zatím se nepoužívá. Byla připravená pro částku `0.001`, ale aplikace ji ukládá správně.
+
+### Proč úklid nesmí záviset na hledání, které má chybu
+Úklid běží po každém testu. Když se opírá o funkci s chybou, padají náhodně i testy, které s ní nemají
+nic společného, a po spadlém úklidu zůstanou v databázi zbytky. Proto hledá účty jinou cestou a chybu
+hlídá samostatný skript.
+**V kódu:** `cleanUp` v [test-data.ts](../src/data/test-data.ts).
+
+## Kontrolní otázky – Fáze 2A
+
+(Odpovědi napsala AI na zadání autora.)
+
+1. Proč si každý test vytváří vlastní účty se zvláštním názvem a po sobě je maže?
+
+   Testy běží současně a všechny používají jednoho uživatele. S vlastními účty si navzájem nemění
+   zůstatky. Jméno začíná `qa-<číslo běhu>-<kód testu>-`, takže úklid pozná, co patří právě tomuto
+   testu. Po testu se účty smažou (i s transakcemi), aby v databázi nezůstávaly zbytky.
+
+2. Proč se částky porovnávají v centech a ne jako desetinná čísla?
+
+   Počítač ukládá desetinná čísla nepřesně (`0.1 + 0.2` není přesně `0.3`), takže by test mohl spadnout
+   nebo projít omylem. API posílá částky jako text, ten se převede na celé centy (`99.99` je `9999`)
+   a porovnávají se celá čísla. Výjimka je částka menší než cent (`0.001`), ta se porovná jako text.
+
+3. Testy po jednotlivých oblastech prošly, ale všechny dohromady občas spadly. Jak se zjistilo, že
+   chyba je v aplikaci, a ne v testu?
+
+   V logu aplikace byly chyby 500 na hledání účtů a zachycené pády byly v úklidu, ne v kontrolách
+   testů. Samostatný skript chybu zopakoval bez testů: bez současného mazání účtů žádná chyba, s mazáním
+   ano. Kód aplikace ukázal pravděpodobnou příčinu; tu jsme opravou aplikace neověřovali.

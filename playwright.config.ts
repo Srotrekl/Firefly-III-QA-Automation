@@ -1,5 +1,7 @@
 import { defineConfig, devices } from '@playwright/test';
 import { userStateFile } from './src/auth-files';
+// sets the id of this test run before the workers start
+import './src/data/run-id';
 import { env } from './src/env';
 
 export default defineConfig({

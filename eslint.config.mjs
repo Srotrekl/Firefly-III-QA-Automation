@@ -16,7 +16,7 @@ export default defineConfig(
   },
   {
     files: ['scripts/**/*.mjs'],
-    languageOptions: { globals: { process: 'readonly', URL: 'readonly' } },
+    languageOptions: { globals: { process: 'readonly', URL: 'readonly', fetch: 'readonly' } },
   },
   {
     // enforces the test rules from CLAUDE.md
@@ -27,6 +27,8 @@ export default defineConfig(
       'playwright/no-focused-test': 'error',
       'playwright/no-raw-locators': 'error',
       'playwright/prefer-web-first-assertions': 'error',
+      // helper functions that contain the assertions of a test
+      'playwright/expect-expect': ['error', { assertFunctionNames: ['expectValidationError'] }],
     },
   },
   {
