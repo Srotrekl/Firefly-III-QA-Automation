@@ -1,0 +1,7 @@
+# documentation is written by hand, Prettier must not reflow it
+*.md
+
+package-lock.json
+test-results/
+playwright-report/
+.auth/

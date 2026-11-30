@@ -1,0 +1,65 @@
+# Local test environment: Firefly III (pinned version) + PostgreSQL.
+# Based on the official guide: https://docs.firefly-iii.org/how-to/firefly-iii/installation/docker/
+# All values come from docker/.env (copy of docker/.env.example).
+name: firefly-qa
+
+services:
+  db:
+    image: postgres:18
+    environment:
+      POSTGRES_USER: ${DB_USERNAME:?missing in docker/.env}
+      POSTGRES_PASSWORD: ${DB_PASSWORD:?missing in docker/.env}
+      POSTGRES_DB: ${DB_DATABASE:?missing in docker/.env}
+      # used only by db-init/01-readonly-user.sql
+      DB_READONLY_PASSWORD: ${DB_READONLY_PASSWORD:?missing in docker/.env}
+      TZ: ${TZ}
+    volumes:
+      # PostgreSQL 18 and newer: mount /var/lib/postgresql (older versions use .../data)
+      - db-data:/var/lib/postgresql
+      # scripts in this folder run only once, when the database volume is empty
+      - ./db-init:/docker-entrypoint-initdb.d:ro
+    ports:
+      # only reachable from this computer; 5433 avoids a clash with a locally installed PostgreSQL
+      - '127.0.0.1:${DB_HOST_PORT:-5433}:5432'
+    healthcheck:
+      # -h 127.0.0.1: the temporary server used during first-time init does not listen on TCP,
+      # so the database is reported healthy only after the init scripts have finished
+      test: ['CMD-SHELL', 'pg_isready -h 127.0.0.1 -U "$$POSTGRES_USER" -d "$$POSTGRES_DB"']
+      interval: 5s
+      timeout: 5s
+      retries: 10
+      start_period: 30s
+
+  app:
+    image: fireflyiii/core:version-6.7.14
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      APP_KEY: ${APP_KEY:?missing in docker/.env}
+      APP_URL: ${APP_URL}
+      DB_CONNECTION: pgsql
+      DB_HOST: db
+      DB_PORT: '5432'
+      DB_DATABASE: ${DB_DATABASE}
+      DB_USERNAME: ${DB_USERNAME}
+      DB_PASSWORD: ${DB_PASSWORD}
+      DEFAULT_LANGUAGE: ${DEFAULT_LANGUAGE}
+      TZ: ${TZ}
+      SEND_TELEMETRY: ${SEND_TELEMETRY}
+    volumes:
+      - upload-data:/var/www/html/storage/upload
+    ports:
+      - '127.0.0.1:8080:8080'
+    healthcheck:
+      # /health runs a database query, so "healthy" means the app and its database both work
+      test: ['CMD', 'curl', '--fail', '--silent', 'http://localhost:8080/health']
+      interval: 5s
+      timeout: 5s
+      retries: 5
+      # the first start creates the whole database schema, which takes a while
+      start_period: 300s
+
+volumes:
+  db-data:
+  upload-data:
