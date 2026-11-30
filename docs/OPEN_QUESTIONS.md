@@ -30,20 +30,8 @@ Věci, které nevíme jistě nebo které je potřeba rozhodnout. Ověřeno na Fi
 - Zablokovaná registrace se zobrazí jako chybová stránka s textem „Firefly III broke“, přestože jde
   o očekávané chování.
 
-Body OQ-04 až OQ-08 vznikly při ověřování požadavků (fáze 1A, přes API a UI). Dokumentace na ně
+Body OQ-06 až OQ-08 vznikly při ověřování požadavků (fáze 1A, přes API a UI). Dokumentace na ně
 v prošlých stránkách neodpovídá. Rozhodnout po explorativním testování.
-
-### OQ-04 Smí mít částka víc desetinných míst než měna?
-- Výdaj `0.001` EUR API přijalo a uložilo jako `0.001000000000`. Zobrazený zůstatek účtu se
-  nezměnil (`100.00`).
-- **Obava:** uložená částka se v zůstatku neprojevila, zůstatek se tak může rozejít s uloženými
-  transakcemi. **Neověřeno:** může jít jen o zaokrouhlení zobrazeného zůstatku. Rozhodne zkouška
-  s 10 výdaji po `0.001` (TC-TRX-11).
-- **Otázka:** má aplikace takovou částku odmítnout, zaokrouhlit, nebo je to záměr?
-
-### OQ-05 Jaká je nejvyšší povolená částka?
-- Výdaj `999999999999` API odmítlo: „must be less than or equal 10019092020“.
-- **Neznáme:** proč právě tato hodnota a jestli platí i v UI, u počátečního zůstatku a u rozpočtu.
 
 ### OQ-06 Patří krajní hodnota do výsledku hledání?
 - `amount_more:2` vrátilo i částku `2`, `amount_less:2` také.
@@ -79,6 +67,24 @@ v prošlých stránkách neodpovídá. Rozhodnout po explorativním testování.
   odstranila, nebo bylo zadáno `5`. Pokus nebyl zopakován.
 - **Souvislost:** API zápornou částku `-5` odmítá (422, ověřeno ve fázi 1A).
 - **Prověřit:** TC-TRX-13 (UI). Do `FINDINGS.md` až po zopakování.
+
+## Uzavřené
+
+### OQ-04 Smí mít částka víc desetinných míst než měna? (uzavřeno ve fázi 2A)
+- API přijme `0.001` a uloží přesně `0.001000000000` (stejně v odpovědi po uložení i při čtení).
+- **Obava se nepotvrdila:** zůstatek se počítá z přesných hodnot a jen se zobrazuje zaokrouhlený na
+  2 místa. Po 1 až 5 výdajích po `0.001` ukazuje `100.00`, od šestého `99.99`, po deseti `99.99`.
+- `0`, `0.00` a `0.0000000000001` (13 desetinných míst) odmítne: „must be more than zero“.
+- Požadavek REQ-TRX-03 (částka větší než nula) je splněný, nález z toho není. Hlídá TC-TRX-11.
+
+### OQ-05 Jaká je nejvyšší povolená částka? (uzavřeno ve fázi 2A)
+- **Hranice:** `10019092019.99` se uloží přesně. `10019092020` a vše vyšší (zkoušeno až po číslo se
+  100 číslicemi) vrací 422. Zápis `1e20` je odmítnut jako vědecký zápis. Chyba 500 nenastala.
+- **Rozpor v hlášce:** text říká „less than or equal 10019092020“, ale právě `10019092020` je
+  odmítnuto. V kódu aplikace (`ValidatesAmountsTrait::moreThanLots`) se odmítá i rovná hodnota.
+  Zatím není ve `FINDINGS.md`, o zápisu rozhodne autor.
+- **Neznáme:** proč právě tato hodnota a jestli stejná hranice platí v UI, u počátečního zůstatku
+  a u rozpočtu. Hlídá TC-TRX-12.
 
 ## Ověřená fakta (fáze 0)
 

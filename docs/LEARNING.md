@@ -204,11 +204,27 @@ pole vadí.
 Testy běží současně (několik „workerů“). `--repeat-each=3` pustí každý třikrát, takže se ukážou chyby,
 které nastanou jen někdy.
 
-### Souběh (race condition) a nestabilní test
-Dvě věci se dějí zároveň a výsledek záleží na tom, která stihne dřív. Test pak někdy projde a někdy ne
-(„flaky“). Příčinu je potřeba najít, ne test jen pustit znovu.
+### Race condition (souběh)
+Dva požadavky běží zároveň a výsledek záleží na tom, který stihne dřív. U F-001 jeden požadavek maže
+účet a jiný ho v tu chvíli čte napůl smazaný, takže server odpoví chybou 500. Proto se to stane jen
+někdy.
 **V dokumentech:** F-001 ve [FINDINGS.md](FINDINGS.md),
 [repro-f001.mjs](../scripts/repro-f001.mjs).
+
+### Nestabilní (flaky) test
+Test, který nad stejným kódem někdy projde a někdy spadne. Pustit ho znovu nestačí, je potřeba najít
+příčinu: může být v testu, v prostředí nebo v aplikaci.
+
+### test.fail()
+Značka pro test, o kterém víme, že kvůli známé chybě spadne. Report ho počítá jako očekávaný pád, takže
+CI zůstane zelené a chyba je vidět. Když test najednou projde, CI zčervená a upozorní, že chyba zmizela.
+**V projektu:** zatím se nepoužívá. Byla připravená pro částku `0.001`, ale aplikace ji ukládá správně.
+
+### Proč úklid nesmí záviset na hledání, které má chybu
+Úklid běží po každém testu. Když se opírá o funkci s chybou, padají náhodně i testy, které s ní nemají
+nic společného, a po spadlém úklidu zůstanou v databázi zbytky. Proto hledá účty jinou cestou a chybu
+hlídá samostatný skript.
+**V kódu:** `cleanUp` v [test-data.ts](../src/data/test-data.ts).
 
 ## Kontrolní otázky – Fáze 2A
 

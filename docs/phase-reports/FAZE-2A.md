@@ -5,11 +5,12 @@ Datum: 2026-11-30 · Větev: `phase-2a-api`
 ## Co je hotové
 
 - API klient (`src/api/`), továrna testovacích dat a úklid po testu, převod částek na centy.
-- **28 scénářů automatizováno jako 33 testů** (datové sady TC-TRX-03, TC-TRF-03 a TC-TRF-07).
+- **30 scénářů automatizováno jako 39 testů** (datové sady TC-TRX-03, TC-TRX-12, TC-TRF-03 a
+  TC-TRF-07). TC-TRX-11 a 12 přibyly po review.
 
 | Oblast | Scénáře | Testy | Soubor |
 |---|---|---|---|
-| TRX | TC-TRX-01 až 10 | 13 | `tests/api/transactions.api.spec.ts` |
+| TRX | TC-TRX-01 až 12 | 19 | `tests/api/transactions.api.spec.ts` |
 | TRF | TC-TRF-01 až 07 | 9 | `tests/api/transfers.api.spec.ts` |
 | ACC | TC-ACC-01 až 10 a 12 | 11 | `tests/api/accounts.api.spec.ts` |
 
@@ -20,14 +21,10 @@ Datum: 2026-11-30 · Větev: `phase-2a-api`
 
 ## Co hotové není
 
-| Scénář | Proč |
-|---|---|
-| TC-TRX-11 | čeká na rozhodnutí OQ-04 (částka `0.001`) |
-| TC-TRX-12 | čeká na rozhodnutí OQ-05 (horní hranice částky) |
-
+- Všechny API scénáře oblastí TRX, TRF a ACC jsou automatizované.
 - API scénáře oblastí AUTH, BUD, HIS a SEC (celkem 25) do této části nepatří.
 - Scénáře TRX, TRF a ACC ve vrstvách UI, DB a E2E patří do fází 3 a 4.
-- Výsledek CI v době psaní reportu neexistuje, bude vidět v PR.
+- Výsledek CI po opravách v reportu není, je vidět v PR. Běh před opravami byl zelený.
 
 ## Nález F-001 a stabilita
 
@@ -89,12 +86,47 @@ spadly všechny jejich testy.
 
 Rozbití proběhla před úpravou úklidu. Úprava neměnila žádný test ani jeho očekávání.
 
+## Opravy po review
+
+| Bod | Co se změnilo |
+|---|---|
+| 1 | TC-TRX-11 a TC-TRX-12 automatizovány jako testy skutečného chování; OQ-04 a OQ-05 uzavřeny |
+| 2 | TC-ACC-01 používá fixture `data`; nečekaně vytvořený účet se smaže podle id z odpovědi |
+| 3 | `scripts/repro-f001.mjs` bere adresu z `APP_URL` v `docker/.env` |
+| 4 | k F-001 doplněno „Ověřeno na nejnovější verzi“ |
+| 5 | `TEST_CASES.md`, `TRACEABILITY.md`, `OPEN_QUESTIONS.md`, `LEARNING.md`, `AI_WORKFLOW.md` |
+
+**F-003 nevznikl.** Review počítalo s možností, že se `0.001` uloží jako `0.00`. Neděje se to: ukládá se
+přesně a po deseti výdajích klesne zůstatek o 0,01. TC-TRX-11 proto prochází bez `test.fail()`.
+
+**K rozhodnutí:** hláška u velkých částek říká „less than or equal 10019092020“, ale právě tato hodnota
+je odmítnuta (OQ-05). Doporučení: zapsat jako nález nízké závažnosti.
+
+**Pozor na sílu testů:** TC-TRX-11 a 12 přijímají odmítnutí i přesné uložení. Neohlídají tedy, kdyby se
+hranice změnila; ohlídají chybu 500 a uloženou jinou částku.
+
+Test musí spadnout:
+
+| Scénář | Co se rozbilo | Čím spadl |
+|---|---|---|
+| TC-TRX-11 | očekávána uložená částka `0.002` | přišlo `0.001` |
+| TC-TRX-11 | očekáván nezměněný zůstatek | čekáno 10000, přišlo 9999 |
+| TC-TRX-12 (5 z 5) | platná částka, prázdný popis | chyba byla u popisu, ne u částky |
+| TC-TRX-12 (1 z 5, jen přijatá částka) | porovnání s částkou `1` | čekáno 100, přišlo 1001909201999 |
+| TC-ACC-01 | účet se zadaným názvem bez prefixu | čekáno 422, přišlo 200; účet se po testu smazal |
+
+První pokus o rozbití TC-TRX-12 (prázdný popis u velké částky) spadl jen u přijaté hodnoty: u ostatních
+server hlásil chybu popisu i částky, takže test prošel právem. Rozbití bylo upraveno.
+
+Z čistého stavu po opravách: `lint`, `typecheck`, `npm test` 46 ze 46, API testy `--repeat-each=3`
+125 ze 125. V logu aplikace žádná odpověď 500, v databázi žádná zbylá data.
+
 ## Nové a změněné soubory
 
 - Nové: `src/money.ts`, `src/api/accounts.ts`, `src/api/transactions.ts`, `src/api/responses.ts`,
   `src/data/` (`run-id.ts`, `dates.ts`, `iban.ts`, `test-data.ts`, `invalid-amounts.ts`),
   `src/fixtures/data.fixtures.ts`, tři soubory testů v `tests/api/`, `scripts/repro-f001.mjs`,
-  `docs/prompts/FAZE-2A.md`, `docs/phase-reports/FAZE-2A.md`
+  `docs/prompts/FAZE-2A.md`, `docs/prompts/FAZE-2A-REVIEW.md`, `docs/phase-reports/FAZE-2A.md`
 - Změněné: `src/api/types.ts`, `playwright.config.ts`, `eslint.config.mjs`, `docs/TEST_CASES.md`,
   `docs/TRACEABILITY.md`, `docs/FINDINGS.md`, `docs/OPEN_QUESTIONS.md`, `docs/LEARNING.md`,
   `docs/AI_WORKFLOW.md`, `docs/phase-reports/FAZE-1.md`

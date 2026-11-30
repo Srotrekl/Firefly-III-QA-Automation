@@ -39,6 +39,13 @@ Sem patří jen věci, které byly zopakované. Podezření a nápady k prověř
   Naše testy kvůli tomu padaly v úklidu: 1 ze 40 při `npm test`, 3 až 4 ze 107 při `--repeat-each=3`.
 - **Obejití v testech:** úklid hledá účty přes `/api/v1/autocomplete/accounts`. Očekávání testů se neměnila.
 - **Už nahlášeno?** Hledání textu hlášky v issues `firefly-iii/firefly-iii` stejný problém nenašlo.
+- **Ověřeno na nejnovější verzi:** ano (2026-11-30). 6.7.14 je nejnovější stabilní vydání: GitHub
+  `releases/latest` je `v6.7.14` a na Docker Hub má tag `latest` stejný otisk obrazu jako
+  `version-6.7.14`. Novější jsou jen vývojová sestavení `develop-20261129.2` a `develop-20261130`;
+  jejich poznámky k vydání změny nevypisují. `changelog.md` ve větvi `develop` už má sekci v6.7.15
+  (zatím nevydanou, uvádí jen opravu nastavení notifikací). O hledání účtů ani „Amount is NULL“ tam
+  nic není. Tři dotčené soubory se v `develop` od vydání nezměnily a podmínka v `setAccounts()` tam
+  pořád je. Na vývojovém sestavení jsme chybu nezkoušeli zopakovat.
 
 **Návrh textu issue** (odesílá autor, po vlastním zopakování):
 

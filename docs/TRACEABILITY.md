@@ -6,7 +6,7 @@ automatického testu se doplní poslední sloupec.
 ## Souhrn
 
 - Požadavků: **54**, bez scénáře: **0**
-- Scénářů: **78**, automatizovaných: **33**
+- Scénářů: **78**, automatizovaných: **35**
 - Požadavků s aspoň jedním automatickým testem: **25** z 54
 
 | Vrstva | Scénářů |
@@ -19,9 +19,9 @@ automatického testu se doplní poslední sloupec.
 
 | Stav | Scénářů |
 |---|---|
-| hotovo | 33 |
+| hotovo | 35 |
 | připraven | 27 |
-| čeká na rozhodnutí | 8 |
+| čeká na rozhodnutí | 6 |
 | ověřit | 10 |
 
 ## Matice
@@ -46,7 +46,7 @@ automatického testu se doplní poslední sloupec.
 | REQ-ACC-09 | nízká | TC-ACC-12 (API) | TC-ACC-12: `tests/api/accounts.api.spec.ts` |
 | REQ-TRX-01 | vysoká | TC-TRX-01 (API), TC-TRX-14 (DB), TC-TRX-15 (E2E) | TC-TRX-01: `tests/api/transactions.api.spec.ts` |
 | REQ-TRX-02 | vysoká | TC-TRX-02 (API), TC-TRX-14 (DB) | TC-TRX-02: `tests/api/transactions.api.spec.ts` |
-| REQ-TRX-03 | vysoká | TC-TRX-03 (API), TC-TRX-11 (API), TC-TRX-12 (API), TC-TRX-13 (UI) | TC-TRX-03: `tests/api/transactions.api.spec.ts` |
+| REQ-TRX-03 | vysoká | TC-TRX-03 (API), TC-TRX-11 (API), TC-TRX-12 (API), TC-TRX-13 (UI) | TC-TRX-03: `tests/api/transactions.api.spec.ts`<br>TC-TRX-11: `tests/api/transactions.api.spec.ts`<br>TC-TRX-12: `tests/api/transactions.api.spec.ts` |
 | REQ-TRX-04 | střední | TC-TRX-04 (API), TC-TRX-05 (API) | TC-TRX-04: `tests/api/transactions.api.spec.ts`<br>TC-TRX-05: `tests/api/transactions.api.spec.ts` |
 | REQ-TRX-05 | vysoká | TC-TRX-06 (API) | TC-TRX-06: `tests/api/transactions.api.spec.ts` |
 | REQ-TRX-06 | vysoká | TC-TRX-07 (API) | TC-TRX-07: `tests/api/transactions.api.spec.ts` |
