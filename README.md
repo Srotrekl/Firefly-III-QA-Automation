@@ -86,7 +86,9 @@ by hand. CI builds it after every run, also a failed one, tests it (accessibilit
 width, dark theme) and publishes it from `main` to GitHub Pages.
 
 The full Playwright report is published only when every test passed and an automatic check finds no
-API token or server error in it, because a report contains answers of the application.
+API token, webhook secret or server error in it, because a report can contain answers of the
+application. CI artifacts pass the same check before they are uploaded, and container logs are not
+printed to the public CI log.
 
 ## Documentation
 

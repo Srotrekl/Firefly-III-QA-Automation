@@ -355,7 +355,12 @@ Nástroj od Googlu, který stránku ohodnotí od 0 do 100: rychlost, přístupno
 dohledatelnost ve vyhledávači. Výsledky jsou v [reportu](phase-reports/DASHBOARD-V1.md).
 
 ### Pojistka před zveřejněním reportu
-Playwright report obsahuje odpovědi aplikace, někdy i token nebo podrobnosti chyby. Proto jde na web
-jen ze zeleného běhu a jen když v něm kontrola nic takového nenajde.
+Playwright report může obsahovat odpovědi aplikace, token nebo podrobnosti chyby. Proto jde na web i
+jako artefakt CI jen ze zeleného běhu a jen když v něm kontrola nic takového nenajde.
 **V kódu:** [report-gate.ts](../src/dashboard/report-gate.ts),
 [report-content.ts](../src/dashboard/report-content.ts), TC-DSH-06.
+
+### Logaritmická stupnice
+Stupnice, na které je rozdíl mezi 1 a 2 vidět stejně dobře jako mezi 100 a 200. Pyramida ji používá,
+aby vrstva s jedním testem nezmizela vedle vrstvy se stovkami; přesná čísla jsou vedle pruhů.
+**V kódu:** `pyramidBar` v [charts.ts](../src/dashboard/render/charts.ts).
