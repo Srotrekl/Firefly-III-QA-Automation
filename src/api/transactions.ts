@@ -13,6 +13,14 @@ export interface NewSplit {
   source_name?: string;
   destination_id?: string;
   destination_name?: string;
+  budget_id?: string;
+  category_id?: string;
+  category_name?: string;
+  bill_id?: string;
+  subscription_id?: string;
+  tags?: string[];
+  foreign_amount?: string;
+  foreign_currency_code?: string;
 }
 
 /** "groupTitle" is needed when there is more than one split. */

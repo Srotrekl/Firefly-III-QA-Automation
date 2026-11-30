@@ -14,6 +14,7 @@ Oblasti AUTH, ACC, TRX, TRF, BUD, HIS a SEC.
 | 5 | paralelní běh, 2 prohlížeče, report online, noční běh | – |
 
 Doporučené pořadí ve fázi 2: TRX a TRF, potom ACC, AUTH, BUD, HIS, nakonec SEC (potřebuje OQ-01).
+Ve fázi 2B se na zadání autora začalo oblastí SEC.
 
 ## Prostředí
 
@@ -26,6 +27,12 @@ Doporučené pořadí ve fázi 2: TRX a TRF, potom ACC, AUTH, BUD, HIS, nakonec 
 
 Adresa aplikace `http://localhost:8080`, jazyk `en_US`, časová zóna `Europe/Prague`.
 Spuštění: `npm run env:up`, `npm test`. V CI vždy čistá databáze.
+
+`APP_ENV` a `APP_DEBUG` se nenastavují, platí výchozí produkční hodnoty (`production`, `false`).
+Uživatelé: A (owner) a B, oba zakládá global setup. Ten také zapíná webhooky, aby je šlo testovat.
+
+Testy s `@exclusive` v názvu běží v projektu `api-exclusive`: po jednom a až po všech ostatních
+([F-004](FINDINGS.md)).
 
 ## Vstupní a výstupní kritéria fáze
 

@@ -12,7 +12,7 @@ const INSUFFICIENT_PRIVILEGE = '42501';
 test.describe('DB smoke', { tag: '@smoke' }, () => {
   test('TC-SMK-04 Read-only DB user can read Firefly III data', async ({ db }) => {
     // Act: the accounts were created by the first-time setup
-    const accounts = await findAccountsByUserEmail(db, env.testUserEmail);
+    const accounts = await findAccountsByUserEmail(db, env.users.a.email);
 
     // Assert
     expect(accounts.length).toBeGreaterThanOrEqual(1);

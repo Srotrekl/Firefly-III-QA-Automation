@@ -248,3 +248,72 @@ hlídá samostatný skript.
    V logu aplikace byly chyby 500 na hledání účtů a zachycené pády byly v úklidu, ne v kontrolách
    testů. Samostatný skript chybu zopakoval bez testů: bez současného mazání účtů žádná chyba, s mazáním
    ano. Kód aplikace ukázal pravděpodobnou příčinu; tu jsme opravou aplikace neověřovali.
+
+## Fáze 2B
+
+### Dva uživatelé v testech
+Test oprávnění potřebuje někoho, kdo se k datům **nemá** dostat. Setup proto zakládá uživatele A
+(majitel dat) a B (cizí). Registraci pro B owner na chvíli povolí a hned zase zakáže.
+**V kódu:** [global.setup.ts](../tests/setup/global.setup.ts), `apiB` v
+[api.fixtures.ts](../src/fixtures/api.fixtures.ts).
+
+### IDOR
+Zkratka pro „přístup k cizím datům změnou čísla“. Když si v adrese `/accounts/15` přepíšu 15 na 16 a
+aplikace mi ukáže cizí účet, je to IDOR. Testy proto jako B zkoušejí čísla objektů uživatele A.
+**V kódu:** [security-isolation.api.spec.ts](../tests/api/security-isolation.api.spec.ts).
+
+### Datově řízená matice
+Seznam všech typů objektů je na jednom místě a z něj se samy vyrobí testy „čti, změň, smaž“. Nový typ
+znamená jeden nový řádek seznamu, ne tři nové testy.
+**V kódu:** [owned-resources.ts](../src/data/owned-resources.ts).
+
+### Kladná kontrola
+Odmítnutí samo nic nedokazuje: 404 přijde i na překlep v adrese. Proto test nejdřív (nebo potom) ověří,
+že majiteli stejný požadavek funguje.
+**V kódu:** TC-SEC-09 až 11.
+
+### Mass assignment
+Do požadavku se přidají pole, která tam uživatel nemá co posílat, třeba `user_id` někoho jiného. Špatná
+aplikace je slepě uloží a data přiřadí cizímu účtu. Správná je ignoruje, nebo požadavek odmítne.
+**V kódu:** TC-SEC-20 a 21 v [security-writes.api.spec.ts](../tests/api/security-writes.api.spec.ts).
+
+### Únik informací
+Chybová odpověď má říct, co se nepovedlo, ale ne jak je aplikace uvnitř postavená. Zásobník volání,
+cesty k souborům nebo SQL dotazy pomáhají útočníkovi naplánovat další krok.
+**V kódu:** [leaks.ts](../src/data/leaks.ts), TC-SEC-26.
+
+### Proč 404 místo 403
+403 znamená „existuje to, ale nesmíš“. Tím aplikace prozradí, že číslo patří skutečnému objektu. 404
+(„nenalezeno“) se tváří stejně pro cizí i neexistující objekt, takže se nedá zjistit, co existuje.
+**V kódu:** sloupec `denied` v [owned-resources.ts](../src/data/owned-resources.ts).
+
+### Token (JWT), podpis a zrušení
+Token je klíč k API. Skládá se ze tří částí: typ, obsah (komu patří) a podpis. Kdo obsah přepíše, tomu
+nesedí podpis a server ho odmítne. Zrušený token přestane platit, i když podpis sedí.
+**V kódu:** [forged-tokens.ts](../src/data/forged-tokens.ts), [tokens.ts](../src/api/tokens.ts).
+
+### Testy, které musí běžet samy (`@exclusive`)
+Některá akce v aplikaci naruší požadavky, které běží ve stejnou chvíli (F-004). Takové testy se pustí
+až nakonec a po jednom. Není to opakování po pádu, jen jiné pořadí.
+**V kódu:** projekt `api-exclusive` v [playwright.config.ts](../playwright.config.ts).
+
+## Kontrolní otázky – Fáze 2B
+
+(Odpovědi napsala AI.)
+
+1. Co je IDOR a jak testy poznají, že aplikace je proti němu v pořádku?
+
+   IDOR je přístup k cizím datům tím, že v požadavku změním číslo objektu. Test jako uživatel B pošle
+   požadavek na objekt uživatele A. Musí přijít odmítnutí, v odpovědi nesmí být nic z dat A a data A
+   musí zůstat beze změny. Navíc se ověří, že A stejný požadavek provést může, takže adresa je správná.
+
+2. Proč je lepší cizímu uživateli odpovědět 404 než 403?
+
+   403 potvrzuje, že objekt existuje. Útočník by pak zkoušením čísel zjistil, kolik čeho v aplikaci je.
+   404 vypadá stejně pro cizí i neexistující objekt a nic neprozradí.
+
+3. Testy prošly. Znamená to, že je Firefly III bezpečný?
+
+   Ne. Testy ověřují jen to, co je v nich vyjmenované: přístup mezi dvěma běžnými uživateli přes API,
+   tokeny a několik druhů chyb. Neověřují například přihlašovací stránku, CSRF (to je fáze 3), sdílené
+   skupiny uživatelů ani všechny adresy API.

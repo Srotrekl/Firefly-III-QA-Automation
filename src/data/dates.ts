@@ -10,3 +10,12 @@ export function dateFromToday(days: number): string {
     new Date(Date.now() + days * MILLISECONDS_PER_DAY),
   );
 }
+
+/** The first and the last day of the current month, as YYYY-MM-DD. */
+export function monthOfToday(): { start: string; end: string } {
+  const month = dateFromToday(0).slice(0, 7);
+  const [year, number] = month.split('-').map(Number);
+  // day 0 of the next month is the last day of this one
+  const lastDay = new Date(Date.UTC(year, number, 0)).getUTCDate();
+  return { start: `${month}-01`, end: `${month}-${lastDay}` };
+}

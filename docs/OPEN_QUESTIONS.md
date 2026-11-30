@@ -4,18 +4,6 @@ Věci, které nevíme jistě nebo které je potřeba rozhodnout. Ověřeno na Fi
 
 ## Otevřené
 
-### OQ-01 Jak založit druhého uživatele pro testy oprávnění (SEC)?
-- **Zjištěno:** po registraci prvního uživatele je registrace zablokovaná (single user mode).
-  Stránka `/register` ukáže „Registration is currently not available. If you are the administrator,
-  you can enable this in the administration.“ API `GET /api/v1/configuration/configuration.single_user_mode`
-  vrací `value: true`.
-- **Podle dokumentace** (how-to „multi-user“) může první uživatel („owner“) registrace povolit na
-  stránce `/settings`: odškrtnout „Disable user registration“. Dokument o bezpečnosti uvádí adresu
-  `/settings/configuration`, dokumenty se tedy liší.
-- **Neověřeno:** že tento postup v naší verzi funguje. V kódu aplikace existují i zvací kódy.
-- **Doporučení pro fázi 2:** povolit registraci přes `/settings`, založit uživatele B a registraci
-  zase zakázat.
-
 ### OQ-02 Bude úvodní průvodce (tour) překážet UI testům?
 - Po prvním nastavení se na dashboardu objeví okno průvodce s tlačítkem „Close Tour“ / „Next“.
 - **Ověřeno (fáze 1A):** na dashboardu průvodce překryje stránku a blokuje klikání, dokud se nezavře.
@@ -53,9 +41,10 @@ v prošlých stránkách neodpovídá. Rozhodnout po explorativním testování.
 - Z části: REQ-AUTH-07 (funkce 2FA), REQ-ACC-03 (výjimka pro IBAN), REQ-ACC-05 (zůstatek před datem),
   REQ-ACC-08 (samotný přesun transakcí), REQ-SEC-07 (samotné odhlášení relací).
 - REQ-SEC-01 vyžaduje druhého uživatele (viz OQ-01).
+- **Fáze 2B, ověřeno automatickými testy:** REQ-SEC-01, REQ-BUD-08, REQ-SEC-03 (jen nastavení přes
+  API). Zdroje v `REQUIREMENTS.md` jsou doplněné.
 - **Fáze 2A, ověřeno automatickými testy:** REQ-TRF-06, REQ-ACC-03 (výjimka pro IBAN), REQ-ACC-05
-  (zůstatek před datem). REQ-TRX-09 jen pro výdaj, rozdělený příjem ověřený není. Sloupec „Zdroj“
-  v `REQUIREMENTS.md` to zatím neuvádí.
+  (zůstatek před datem). REQ-TRX-09 jen pro výdaj, rozdělený příjem ověřený není.
 
 ### OQ-10 Uloží formulář záporně zadanou částku jako kladnou? (NEOVĚŘENO)
 - **Pozorování z ručního testování** (2026-11-30, formulář „Create new withdrawal“): po dvou odmítnutých
@@ -68,7 +57,41 @@ v prošlých stránkách neodpovídá. Rozhodnout po explorativním testování.
 - **Souvislost:** API zápornou částku `-5` odmítá (422, ověřeno ve fázi 1A).
 - **Prověřit:** TC-TRX-13 (UI). Do `FINDINGS.md` až po zopakování.
 
+### OQ-11 Má historie účtu jít zobrazit za jediný den?
+- `GET /api/v1/accounts/{id}/transactions?start=2026-11-10&end=2026-11-10` vrací **422** „The start must
+  be a date before end“.
+- REQ-HIS-02 mluví jen o konci **před** začátkem. **Otázka:** je odmítnutí jednoho dne správně?
+- Doporučení: ověřit v UI ve fázi 3, potom případně zapsat jako nález nízké závažnosti.
+
+### OQ-12 Report s neznámým ID účtu ukáže všechny vlastní účty
+- `GET /api/v1/insight/expense/asset?start=…&end=…&accounts[]=999999999` neznámé ID zahodí. Když
+  žádné nezbude, odpoví za **všechny** účty volajícího, stejně jako bez parametru.
+- Cizí data se neukážou (hlídá TC-SEC-15) a cizí ID se chová jako neexistující.
+- **Otázka:** nemá být výsledek prázdný, nebo chyba? Volající může číslo pokládat za údaj o jednom účtu.
+
+### OQ-13 Odmítnutí cizího přístupu nemá všude stejný kód
+- Většina objektů vrací cizímu uživateli **404**.
+- Webhooky, skupiny uživatelů, správa uživatelů a nastavení vracejí **401**, i když je uživatel
+  přihlášený (obvyklé by bylo 403 nebo 404). Webhook vrací 401 i vlastníkovi, když neexistuje.
+- Parametr `user_group_id` s cizí skupinou: některé požadavky ho odmítnou (401), jiné ignorují. Nová
+  transakce ho odmítne, úprava transakce ignoruje.
+- Data se v žádném z případů neukázala ani nezměnila. Testy hlídají současné kódy.
+- **Otázka:** zapsat 401 jako nález nízké závažnosti?
+
+### OQ-14 Formulářový požadavek bez CSRF tokenu vrací 500 (k fázi 3)
+- `POST /oauth/personal-access-tokens` s přihlašovací cookie, bez CSRF tokenu: odmítnuto kódem **500**.
+- Ověřeno jen jednou, vlastním skriptem. Prověřit v TC-SEC-07.
+
 ## Uzavřené
+
+### OQ-01 Jak založit druhého uživatele pro testy oprávnění? (uzavřeno ve fázi 2B)
+- Po registraci prvního uživatele je registrace zablokovaná (`configuration.single_user_mode = true`).
+- **Funguje:** owner (první uživatel) pošle `PUT /api/v1/configuration/configuration.single_user_mode`
+  s `{"value": false}`, uživatel B se zaregistruje na stránce `/register` a owner registraci stejným
+  požadavkem zase zakáže.
+- Global setup to dělá jen tehdy, když B ještě neexistuje (zjistí to přes `GET /api/v1/users`), a pokaždé
+  nakonec zajistí, že je registrace zakázaná. Token B je v `.auth/token-b.json`.
+- **Neověřeno:** zaškrtávátko na stránce `/settings` (UI, TC-SEC-04).
 
 ### OQ-04 Smí mít částka víc desetinných míst než měna? (uzavřeno ve fázi 2A)
 - API přijme `0.001` a uloží přesně `0.001000000000` (stejně v odpovědi po uložení i při čtení).

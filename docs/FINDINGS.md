@@ -8,6 +8,12 @@ Sem patří jen věci, které byly zopakované. Podezření a nápady k prověř
 | F-001 | Hledání účtů bez shody vrací 500, když se současně mažou účty | bug | střední |
 | F-002 | Souběžné zakládání a mazání účtů občas skončí deadlockem (500) | pozorování | nízká |
 | F-003 | Hláška slibuje „menší nebo rovno 10019092020“, ale tato hodnota je odmítnuta | bug | nízká |
+| F-004 | Během změn směnných kurzů ostatní požadavky občas skončí 500 | bug | střední |
+| F-005 | Test nebo spuštění prázdné skupiny pravidel vrací 500 | bug | nízká |
+| F-006 | `GET /api/v1/currencies/{code}/cer` vrací 500 | bug | nízká |
+| F-007 | Našeptávač s neplatnými znaky v dotazu vrací 500 | bug | nízká |
+| F-008 | Pravidla a opakované platby podle měny vracejí 500, jakmile nějaké existují | bug | střední |
+| F-009 | CSV export pokladniček vrací 500, jakmile nějaká existuje | bug | střední |
 
 ### F-001 Hledání účtů bez shody vrací 500, když se současně mažou účty
 - **Typ:** bug
@@ -76,6 +82,12 @@ Sem patří jen věci, které byly zopakované. Podezření a nápady k prověř
 - **Neznáme:** které dva požadavky se zablokují a jestli stačí samotné souběžné zakládání.
 - **Dopad na testy:** při ověření stability (9 kol po 107 testech) se neprojevilo. Může ale způsobit
   občasný pád testu.
+- **Doplněno ve fázi 2B:**
+  - Zopakováno skriptem `scripts/repro-f001.mjs`: po jednom deadlocku ve 2 bězích ze 3.
+  - Nastalo i při samotném testu: souběžné `POST /api/v1/transactions` skončilo deadlockem při
+    `update "transaction_journals" set "completed" = 1`. Testy, které vytvářejí mnoho transakcí
+    (`security-listing.api.spec.ts`), proto běží uvnitř souboru jeden po druhém.
+  - Prostředí běží s výchozím produkčním nastavením (`APP_ENV=production`, `APP_DEBUG=false`).
 
 ### F-003 Hláška slibuje „menší nebo rovno 10019092020“, ale tato hodnota je odmítnuta
 - **Typ:** bug (hláška a validace se liší o jedničku, „off-by-one“)
@@ -130,3 +142,109 @@ Sem patří jen věci, které byly zopakované. Podezření a nápady k prověř
 > Expected: either `10019092020` is accepted, or the message says "less than".
 >
 > Cause: `ValidatesAmountsTrait::moreThanLots()` returns true when the value equals `BIG_AMOUNT`.
+
+## Nálezy z fáze 2B
+
+Pro všechny platí: Firefly III 6.7.14 (`fireflyiii/core:version-6.7.14`), PostgreSQL 18, nejnovější
+stabilní vydání (ověřeno 2026-11-30). Hledání v issues `firefly-iii/firefly-iii` stejné problémy
+nenašlo. Odpovědi 500 mají tvar `{"message":"Internal Firefly III Exception: …","exception":"UndisclosedException"}`,
+níže je jen text za dvojtečkou.
+
+### F-004 Během změn směnných kurzů ostatní požadavky občas skončí 500
+- **Typ:** bug (souběh)
+- **Kroky:** `npm run env:up`, `npm test`, potom `node scripts/repro-f004.mjs`. Čtyři klienti zakládají
+  majetkové účty (400 požadavků), pátý zároveň stále zakládá a maže směnný kurz.
+- **Očekávání:** každé založení účtu vrátí 200.
+- **Skutečnost:** část skončí **500**.
+- **Důkaz** (`POST /api/v1/accounts`, počet odpovědí 500 ze 400):
+
+  | Běh | bez změn kurzů | se změnami kurzů |
+  |---|---|---|
+  | 1 | 0 | 2 |
+  | 2 | 0 | 10 |
+  | 3 | 0 | 2 |
+
+  Text: `FireflyIII\Support\Amount::getPrimaryCurrencyByUserGroup(): Return value must be of type …`.
+  Během testů navíc `Attempt to read property "code" on null` a
+  `file_put_contents(): Failed to open stream: No such file or directory` (i u transakcí).
+- **Pravděpodobná příčina** (z kódu, neověřeno úpravou aplikace):
+  `app/Listeners/Model/CurrencyExchangeRate/ProcessesExchangeRates.php` volá `Cache::clear()`, takže
+  smaže celou souborovou cache, zatímco ji jiné požadavky čtou a zapisují. Řádek je i ve větvi `develop`.
+- **Dopad:** požadavky, které s kurzy nesouvisejí, náhodně selžou, a to i požadavky jiných uživatelů
+  (cache je společná). Pravidla projektu uvádějí vliv mazání cache na ostatní uživatele mezi věcmi,
+  které se nehlásí jako bezpečnostní.
+- **Obejití v testech:** testy, které mění kurzy, běží po jednom a až po ostatních (`@exclusive`).
+
+**Návrh textu issue** (odesílá autor, po vlastním zopakování):
+
+> **Requests fail with 500 while exchange rates are being changed**
+>
+> Version: 6.7.14 (Docker image), PostgreSQL 18, file cache.
+>
+> Steps: several clients create asset accounts (`POST /api/v1/accounts`) while another client repeatedly
+> creates and deletes an exchange rate.
+>
+> Actual: 2 to 10 of 400 account requests return 500
+> (`Amount::getPrimaryCurrencyByUserGroup(): Return value must be of type …`). Without rate changes: none.
+>
+> Possible cause: `ProcessesExchangeRates` calls `Cache::clear()`.
+
+### F-005 Test nebo spuštění prázdné skupiny pravidel vrací 500
+- **Kroky:** založit skupinu pravidel bez pravidel; `GET /api/v1/rule-groups/{id}/test` nebo
+  `POST /api/v1/rule-groups/{id}/trigger`. Nebo `node scripts/repro-500.mjs`.
+- **Očekávání:** prázdný výsledek, nebo 422 s vysvětlením.
+- **Skutečnost:** **500**.
+- **Důkaz:** `200023: No rules in this rule group.`
+
+**Návrh textu issue** (odesílá autor, po vlastním zopakování):
+
+> **Testing or triggering an empty rule group returns 500 instead of an empty result or 422**
+> (`GET /api/v1/rule-groups/{id}/test`, `POST …/trigger`, 6.7.14).
+
+### F-006 `GET /api/v1/currencies/{code}/cer` vrací 500
+- **Kroky:** s platným tokenem `GET /api/v1/currencies/EUR/cer`.
+- **Očekávání:** seznam kurzů, nebo 404.
+- **Skutečnost:** **500**.
+- **Důkaz:** `Method …\TransactionCurrency\ListController::cer does not exist.` Adresa je v
+  `routes/api.php`, obsluha chybí.
+
+**Návrh textu issue** (odesílá autor, po vlastním zopakování):
+
+> **`GET /api/v1/currencies/{code}/cer` returns 500: controller method does not exist** (6.7.14).
+
+### F-007 Našeptávač s neplatnými znaky v dotazu vrací 500
+- **Kroky:** `GET /api/v1/autocomplete/categories?query=%ff%fe` (bajty, které nejsou platné UTF-8).
+- **Očekávání:** prázdný seznam, nebo 422.
+- **Skutečnost:** **500**.
+- **Důkaz:** `PREG_BAD_UTF8_ERROR: Invalid UTF8 character`
+
+**Návrh textu issue** (odesílá autor, po vlastním zopakování):
+
+> **Autocomplete returns 500 for a query with invalid UTF-8** (`?query=%ff%fe`, 6.7.14).
+
+### F-008 Pravidla a opakované platby podle měny vracejí 500, jakmile nějaké existují
+- **Kroky:** mít aspoň jedno pravidlo a `GET /api/v1/currencies/EUR/rules`; mít aspoň jednu opakovanou
+  platbu a `GET /api/v1/currencies/EUR/recurrences`. Nebo `node scripts/repro-500.mjs`.
+- **Očekávání:** 200 se seznamem. Bez pravidel a plateb adresy vracejí 200 a prázdný seznam.
+- **Skutečnost:** **500**.
+- **Důkaz:** `array_any(): Argument #1 ($array) must be of type array, Illuminate\Database\Eloquent\Collection given`
+- **Dopad na testy:** obě adresy nejsou v porovnávacích seznamech TC-SEC-12, protože nejde ověřit, že je
+  vlastník vidí.
+
+**Návrh textu issue** (odesílá autor, po vlastním zopakování):
+
+> **`/api/v1/currencies/{code}/rules` and `/recurrences` return 500 (array_any() receives a
+> Collection)** as soon as the user has at least one rule or recurrence (6.7.14).
+
+### F-009 CSV export pokladniček vrací 500, jakmile nějaká existuje
+- **Kroky:** založit pokladničku (piggy bank), potom
+  `GET /api/v1/data/export/piggy-banks?type=csv`. Nebo `node scripts/repro-500.mjs`.
+- **Očekávání:** CSV s pokladničkou. Bez pokladniček přijde 200 a hlavička CSV.
+- **Skutečnost:** **500**.
+- **Důkaz:** `[b] Piggy bank repetitions are EOL.`
+- **Dopad:** pokladničky nejde přes API exportovat. Export není v porovnávacím seznamu TC-SEC-15.
+
+**Návrh textu issue** (odesílá autor, po vlastním zopakování):
+
+> **Piggy bank CSV export returns 500 "Piggy bank repetitions are EOL"** when the user has a
+> piggy bank (6.7.14).

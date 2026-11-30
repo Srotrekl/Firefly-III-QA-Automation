@@ -5,7 +5,7 @@ import { defineConfig, globalIgnores } from 'eslint/config';
 import tseslint from 'typescript-eslint';
 
 export default defineConfig(
-  globalIgnores(['test-results/', 'playwright-report/', '.auth/']),
+  globalIgnores(['test-results/', 'playwright-report/', '.auth/', 'private/']),
   eslint.configs.recommended,
   {
     files: ['**/*.ts'],
@@ -28,7 +28,19 @@ export default defineConfig(
       'playwright/no-raw-locators': 'error',
       'playwright/prefer-web-first-assertions': 'error',
       // helper functions that contain the assertions of a test
-      'playwright/expect-expect': ['error', { assertFunctionNames: ['expectValidationError'] }],
+      'playwright/expect-expect': [
+        'error',
+        {
+          assertFunctionNames: [
+            'expectValidationError',
+            'expectOwnedByB',
+            // steps of the global setup that fail when something is wrong
+            'finishLogin',
+            'ensureToken',
+            'allowWebhooks',
+          ],
+        },
+      ],
     },
   },
   {
