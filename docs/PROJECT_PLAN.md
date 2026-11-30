@@ -134,10 +134,10 @@ firefly-iii-qa-automation/
 | Prefix | Význam | Příklad |
 |---|---|---|
 | `REQ-` | požadavek | `REQ-TRF-01` Převod mezi vlastními účty změní oba zůstatky |
-| `TC-` | testovací scénář | `TC-TRF-03` Převod s částkou 0 je odmítnut |
+| `TC-` | testovací scénář | `TC-TRF-03` transfer with zero amount is rejected |
 | `F-` | nález | `F-002` Filtr historie nezahrne poslední den |
 
-Název každého automatického testu začíná ID scénáře: `test('TC-TRF-03 převod s nulovou částkou je odmítnut', …)`.
+Název každého automatického testu začíná ID scénáře: `test('TC-TRF-03 transfer with zero amount is rejected', …)`.
 Díky tomu jde z reportu dohledat scénář a z něj požadavek.
 
 Oblasti: `AUTH` přihlášení, `ACC` účty, `TRX` transakce (příjem/výdaj), `TRF` převody, `BUD` rozpočty, `HIS` historie/vyhledávání, `SEC` oprávnění a bezpečnost.
@@ -190,6 +190,6 @@ Každá fáze = 1 větev + 1 Pull Request + 1 report v `docs/phase-reports/`. Da
 |---|---|---|
 | Autor / QA | Štěpán | zadává fáze, testuje ručně, spouští testy, rozumí jim, schvaluje a merguje PR |
 | Implementace | Claude Code (Sonnet) | píše kód a dokumentaci podle CLAUDE.md, na konci fáze napíše report |
-| Review | Claude (Opus) | kontroluje PR a report, vrací opravy jako hotový prompt pro Sonnet |
+| Review | Claude v Claude Desktop | kontroluje PR a report, vrací opravy jako hotový prompt pro Sonnet |
 
-Postup fáze: prompt → Sonnet pracuje ve větvi → report + PR → Štěpán si testy pustí sám → review (Opus) → opravy → Štěpán odpoví na kontrolní otázky v LEARNING.md → merge.
+Postup fáze: prompt → Sonnet pracuje ve větvi → report + PR → Štěpán si testy pustí sám → review (Claude v Claude Desktop) → opravy → Štěpán odpoví na kontrolní otázky v LEARNING.md → merge.

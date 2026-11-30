@@ -107,3 +107,63 @@ Odpověz vlastními slovy.
 3. Jak víme, že smoke testy opravdu dokážou odhalit chybu?
 
    Každý test jsme schválně rozbili (očekávanou hodnotu, vstup nebo nastavení) a ověřili, že spadne. Pak jsme změnu vrátili a test zase prošel. Test, který nikdy nespadne, nic nekontroluje.
+
+## Fáze 1
+
+### Požadavek
+Jedna věta o tom, co má aplikace umět nebo dodržet. Bez požadavku nejde říct, jestli je chování správně.
+**V dokumentech:** [REQUIREMENTS.md](REQUIREMENTS.md), například REQ-TRF-01.
+
+### Testovací scénář (test case)
+Konkrétní postup, jak požadavek ověřit: co udělat, s jakými daty a co se má stát.
+**V dokumentech:** [TEST_CASES.md](TEST_CASES.md), například TC-TRF-01.
+
+### Priorita
+Říká, co testovat dřív. Vysokou má to, kde by chyba poškodila peníze nebo bezpečnost.
+**V dokumentech:** sloupec „Priorita“ v [REQUIREMENTS.md](REQUIREMENTS.md).
+
+### Testovací strategie a testovací plán
+Strategie říká, **jak** testujeme a proč (vrstvy, techniky, rizika). Plán říká, **co, kdy a v jakém
+prostředí**, a kdy je hotovo.
+**V dokumentech:** [TEST_STRATEGY.md](TEST_STRATEGY.md), [TEST_PLAN.md](TEST_PLAN.md).
+
+### Matice pokrytí (traceability)
+Tabulka, která spojuje požadavek, scénář a automatický test. Je z ní vidět, co ještě nikdo netestuje.
+**V dokumentech:** [TRACEABILITY.md](TRACEABILITY.md).
+
+### Explorativní testování
+Zkoušení bez předem napsaných očekávání: podle toho, co uvidíš, vymyslíš další pokus.
+**V dokumentech:** [SESSION-01.md](EXPLORATORY/SESSION-01.md).
+
+### Třídy ekvivalence a hraniční hodnoty
+Vstupy, se kterými se aplikace má chovat stejně, tvoří jednu třídu a stačí z ní jeden zástupce.
+Chyby bývají na hranici, proto se zkouší nejmenší a největší povolená hodnota a těsné okolí.
+**V dokumentech:** TC-TRX-03 a TC-TRX-06 v [TEST_CASES.md](TEST_CASES.md).
+
+### Negativní test
+Ověřuje, že aplikace špatný vstup správně odmítne.
+**V dokumentech:** TC-TRF-04 (převod na stejný účet).
+
+## Kontrolní otázky – Fáze 1
+
+(Vzorové odpovědi napsala AI, autor je přečetl.)
+
+1. Jaký je rozdíl mezi požadavkem a testovacím scénářem a k čemu je matice pokrytí?
+
+   Požadavek říká, CO má aplikace dělat (např. převod nesmí vytvořit ani ztratit peníze).
+   Scénář říká, JAK to ověřím: kroky, data a očekávaný výsledek. Jeden požadavek může mít
+   víc scénářů. Matice pokrytí je spojuje a ukazuje, který požadavek ještě nemá scénář
+   nebo automatický test, takže vidím díry v testování.
+
+2. Proč se u částky zkouší právě `0`, `-5`, text a prázdné pole?
+
+   Každá hodnota zastupuje jednu třídu vstupů (třídy ekvivalence): 0 je hranice mezi
+   povoleným a nepovoleným, -5 je záporné číslo, text není číslo vůbec a prázdné pole
+   chybějící hodnotu. Aplikace se má ke všem chovat stejně a odmítnout je, ale chyba
+   bývá právě na hranici nebo u jednoho typu vstupu.
+
+3. Proč zatím není pozorování s částkou `-5` zapsané jako nález?
+
+   Protože nevím, co jsem do pole skutečně napsal, a pokus jsem nezopakoval. Nález musí
+   jít zopakovat a doložit (kroky, verze, důkaz). Do té doby je to jen pozorování
+   v OPEN_QUESTIONS.

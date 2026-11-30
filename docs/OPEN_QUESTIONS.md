@@ -10,15 +10,17 @@ Věci, které nevíme jistě nebo které je potřeba rozhodnout. Ověřeno na Fi
   you can enable this in the administration.“ API `GET /api/v1/configuration/configuration.single_user_mode`
   vrací `value: true`.
 - **Podle dokumentace** (how-to „multi-user“) může první uživatel („owner“) registrace povolit na
-  stránce `/settings`: odškrtnout „Disable user registration“.
+  stránce `/settings`: odškrtnout „Disable user registration“. Dokument o bezpečnosti uvádí adresu
+  `/settings/configuration`, dokumenty se tedy liší.
 - **Neověřeno:** že tento postup v naší verzi funguje. V kódu aplikace existují i zvací kódy.
 - **Doporučení pro fázi 2:** povolit registraci přes `/settings`, založit uživatele B a registraci
   zase zakázat.
 
 ### OQ-02 Bude úvodní průvodce (tour) překážet UI testům?
 - Po prvním nastavení se na dashboardu objeví okno průvodce s tlačítkem „Close Tour“ / „Next“.
-- Smoke testu nevadí. **Neověřeno:** jestli překryje klikání v dalších UI testech a jestli se po
-  zavření už neukáže. Prověřit ve fázi 3.
+- **Ověřeno (fáze 1A):** na dashboardu průvodce překryje stránku a blokuje klikání, dokud se nezavře.
+  Ukazuje se i na formuláři nové transakce.
+- Smoke testu nevadí. **Neověřeno:** jestli se po zavření už neukáže. Vyřešit ve fázi 3.
 
 ### OQ-03 K prozkoumání ve fázi 1 (zatím to nejsou nálezy)
 - Dokumentace (how-to „API“) popisuje tokeny v „Options > Profile > OAuth“. V aplikaci jsou v nabídce
@@ -27,6 +29,53 @@ Věci, které nevíme jistě nebo které je potřeba rozhodnout. Ověřeno na Fi
   (popisek není s polem propojený). Čtečka obrazovky je nepojmenuje a test je musí hledat podle pořadí.
 - Zablokovaná registrace se zobrazí jako chybová stránka s textem „Firefly III broke“, přestože jde
   o očekávané chování.
+
+Body OQ-04 až OQ-08 vznikly při ověřování požadavků (fáze 1A, přes API a UI). Dokumentace na ně
+v prošlých stránkách neodpovídá. Rozhodnout po explorativním testování.
+
+### OQ-04 Smí mít částka víc desetinných míst než měna?
+- Výdaj `0.001` EUR API přijalo a uložilo jako `0.001000000000`. Zobrazený zůstatek účtu se
+  nezměnil (`100.00`).
+- **Obava:** uložená částka se v zůstatku neprojevila, zůstatek se tak může rozejít s uloženými
+  transakcemi. **Neověřeno:** může jít jen o zaokrouhlení zobrazeného zůstatku. Rozhodne zkouška
+  s 10 výdaji po `0.001` (TC-TRX-11).
+- **Otázka:** má aplikace takovou částku odmítnout, zaokrouhlit, nebo je to záměr?
+
+### OQ-05 Jaká je nejvyšší povolená částka?
+- Výdaj `999999999999` API odmítlo: „must be less than or equal 10019092020“.
+- **Neznáme:** proč právě tato hodnota a jestli platí i v UI, u počátečního zůstatku a u rozpočtu.
+
+### OQ-06 Patří krajní hodnota do výsledku hledání?
+- `amount_more:2` vrátilo i částku `2`, `amount_less:2` také.
+- `date_after:2026-10-01 date_before:2026-10-31` vrátilo transakce z obou krajních dnů.
+- Dokumentace mluví o „bigger than“ a „less than“. **Otázka:** mají být hranice včetně?
+
+### OQ-07 Smí zůstatek majetkového účtu klesnout pod nulu?
+- Výdaj vyšší než zůstatek API přijalo (zůstatek `-890.00`).
+- Požadavek na to zatím není. **Otázka:** má vzniknout, a s jakou prioritou?
+
+### OQ-08 Jaký je přesný limit pokusů o přihlášení?
+- Při zkoušce přišla hláška „Too many login attempts. Please try again in 58 seconds.“ už u třetího
+  špatného pokusu, krátce po úspěšném přihlášení.
+- **Neznáme:** počet pokusů, délku okna a jestli se počítají i úspěšná přihlášení. Může to ovlivnit
+  automatické testy přihlášení.
+
+### OQ-09 Požadavky zatím neověřené v aplikaci
+- Celé: REQ-TRX-09, REQ-TRF-06, REQ-BUD-08, REQ-SEC-01, REQ-SEC-03, REQ-SEC-04, REQ-SEC-05, REQ-SEC-06.
+- Z části: REQ-AUTH-07 (funkce 2FA), REQ-ACC-03 (výjimka pro IBAN), REQ-ACC-05 (zůstatek před datem),
+  REQ-ACC-08 (samotný přesun transakcí), REQ-SEC-07 (samotné odhlášení relací).
+- REQ-SEC-01 vyžaduje druhého uživatele (viz OQ-01).
+
+### OQ-10 Uloží formulář záporně zadanou částku jako kladnou? (NEOVĚŘENO)
+- **Pozorování z ručního testování** (2026-11-30, formulář „Create new withdrawal“): po dvou odmítnutých
+  odesláních (prázdná částka, částka `0`) měl následovat pokus s částkou `-5`. Aplikace ohlásila
+  „Success! Successfully created new transaction "Test 1"“.
+- **Zjištěno z logu a databáze:** tři požadavky `POST /api/v1/transactions` s výsledky 422, 422, 200.
+  Uložený výdaj má částku 5,00 € (zdrojový účet −5, cílový +5, což je u výdaje běžné).
+- **Neznáme:** jakou hodnotu autor do pole skutečně zadal. Nejde proto říct, jestli aplikace znaménko
+  odstranila, nebo bylo zadáno `5`. Pokus nebyl zopakován.
+- **Souvislost:** API zápornou částku `-5` odmítá (422, ověřeno ve fázi 1A).
+- **Prověřit:** TC-TRX-13 (UI). Do `FINDINGS.md` až po zopakování.
 
 ## Ověřená fakta (fáze 0)
 
