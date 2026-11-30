@@ -35,7 +35,10 @@ _Doplní autor po vlastním spuštění testů._
 | Review (Claude Desktop) | posoudil část 1A; review části 1B následuje po otevření PR |
 
 Požadavky a očekávané výsledky ověřovala AI, ne autor. Explorativní testování autorem proběhlo jen
-zčásti.
+zčásti. Vzorové odpovědi na kontrolní otázky v `LEARNING.md` napsala AI, autor je přečetl.
+
+**Jednorázová výjimka:** PR #2 sloučil na výslovný pokyn autora Claude Code (merge commitem), přestože
+podle `CLAUDE.md` slučuje autor. Review fáze 1 bylo podle autora hotové a schválené.
 
 ### Rozhodnutí, která udělala AI a autor je může změnit
 

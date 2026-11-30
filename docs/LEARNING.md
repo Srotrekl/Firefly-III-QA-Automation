@@ -146,16 +146,24 @@ Ověřuje, že aplikace špatný vstup správně odmítne.
 
 ## Kontrolní otázky – Fáze 1
 
-Odpověz vlastními slovy.
+(Vzorové odpovědi napsala AI, autor je přečetl.)
 
 1. Jaký je rozdíl mezi požadavkem a testovacím scénářem a k čemu je matice pokrytí?
 
-   _Odpověď:_
+   Požadavek říká, CO má aplikace dělat (např. převod nesmí vytvořit ani ztratit peníze).
+   Scénář říká, JAK to ověřím: kroky, data a očekávaný výsledek. Jeden požadavek může mít
+   víc scénářů. Matice pokrytí je spojuje a ukazuje, který požadavek ještě nemá scénář
+   nebo automatický test, takže vidím díry v testování.
 
 2. Proč se u částky zkouší právě `0`, `-5`, text a prázdné pole?
 
-   _Odpověď:_
+   Každá hodnota zastupuje jednu třídu vstupů (třídy ekvivalence): 0 je hranice mezi
+   povoleným a nepovoleným, -5 je záporné číslo, text není číslo vůbec a prázdné pole
+   chybějící hodnotu. Aplikace se má ke všem chovat stejně a odmítnout je, ale chyba
+   bývá právě na hranici nebo u jednoho typu vstupu.
 
 3. Proč zatím není pozorování s částkou `-5` zapsané jako nález?
 
-   _Odpověď:_
+   Protože nevím, co jsem do pole skutečně napsal, a pokus jsem nezopakoval. Nález musí
+   jít zopakovat a doložit (kroky, verze, důkaz). Do té doby je to jen pozorování
+   v OPEN_QUESTIONS.
