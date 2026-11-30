@@ -67,3 +67,11 @@ Plán, struktura a fáze jsou v `docs/PROJECT_PLAN.md`. **Na začátku každé s
 
 ## Když si nevíš rady
 Zastav se a napiš autorovi konkrétní otázku s 1 doporučenou variantou. Nehádej.
+
+## Kdy říct autorovi o vyšší effort
+Běžná práce (testy, dokumentace, opravy z review) běží na medium. Když narazíš na jednu z těchto situací, ZASTAV SE a napiš autorovi přesně: „Přepni mě na high effort: <důvod jednou větou>.“ Pokračuj až po jeho potvrzení.
+- test nebo CI padá náhodně a příčina není jasná po prvním pokusu,
+- ladění prostředí: Docker, global setup, CI, Codespaces nepracují podle očekávání,
+- vyhodnocení bezpečnostního nálezu nebo rozhodnutí, jestli něco je bezpečnostní problém,
+- změna architektury frameworku (fixtures, struktura src/, konfigurace Playwright).
+Až je složitá část hotová, napiš: „Můžeš mě vrátit na medium.“
