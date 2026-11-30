@@ -27,6 +27,8 @@ export default defineConfig(
       'playwright/no-focused-test': 'error',
       'playwright/no-raw-locators': 'error',
       'playwright/prefer-web-first-assertions': 'error',
+      // helper functions that contain the assertions of a test
+      'playwright/expect-expect': ['error', { assertFunctionNames: ['expectValidationError'] }],
     },
   },
   {
