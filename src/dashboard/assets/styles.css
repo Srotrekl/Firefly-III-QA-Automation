@@ -533,6 +533,11 @@ tbody tr:last-child > * {
   justify-content: space-between;
 }
 
+.topic-head {
+  flex-direction: column;
+  align-items: flex-start;
+}
+
 .topic p {
   font-size: 0.9rem;
 }
