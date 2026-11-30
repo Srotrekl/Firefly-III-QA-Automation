@@ -34,5 +34,11 @@ export default defineConfig({
       dependencies: ['setup'],
       use: { ...devices['Desktop Chrome'], storageState: userStateFile },
     },
+    {
+      name: 'db',
+      testDir: './tests/db',
+      testMatch: '**/*.db.spec.ts',
+      dependencies: ['setup'],
+    },
   ],
 });
