@@ -1,7 +1,13 @@
 // Creates the data of one test and removes it afterwards.
 import { randomBytes } from 'node:crypto';
 import { expect, type APIRequestContext } from '@playwright/test';
-import { createAccount, deleteAccount, searchAccounts, type Account } from '../api/accounts';
+import {
+  autocompleteAccounts,
+  createAccount,
+  deleteAccount,
+  type Account,
+  type AccountName,
+} from '../api/accounts';
 import type { NewSplit } from '../api/transactions';
 import { dateFromToday } from './dates';
 import { runId } from './run-id';
@@ -86,18 +92,18 @@ export class TestData {
    */
   async cleanUp(): Promise<void> {
     // asset accounts first: their hidden "initial balance" accounts disappear with them
-    for (const account of await searchAccounts(this.api, this.prefix)) {
-      if (account.type === 'asset') {
+    for (const account of await autocompleteAccounts(this.api, this.prefix)) {
+      if (account.type === 'Asset account') {
         await this.remove(account);
       }
     }
-    for (const account of await searchAccounts(this.api, this.prefix)) {
+    for (const account of await autocompleteAccounts(this.api, this.prefix)) {
       await this.remove(account);
     }
-    expect(await searchAccounts(this.api, this.prefix), 'test data left behind').toEqual([]);
+    expect(await autocompleteAccounts(this.api, this.prefix), 'test data left behind').toEqual([]);
   }
 
-  private async remove(account: Account): Promise<void> {
+  private async remove(account: AccountName): Promise<void> {
     const response = await deleteAccount(this.api, account.id);
     expect(response.status(), `could not delete ${account.type} "${account.name}"`).toBe(204);
   }

@@ -64,7 +64,32 @@ export async function balanceInCents(
   return toCents((await readAccount(api, id, date)).current_balance);
 }
 
-/** All accounts of every type whose name contains the text. */
+export interface AccountName {
+  id: string;
+  name: string;
+  /** a readable type: "Asset account", "Expense account", … */
+  type: string;
+}
+
+/**
+ * Active accounts whose name contains the text, without the hidden "initial balance" accounts.
+ * The clean-up uses this instead of searchAccounts, which can answer 500 when nothing matches
+ * while other accounts are being deleted (finding F-001).
+ */
+export async function autocompleteAccounts(
+  api: APIRequestContext,
+  text: string,
+): Promise<AccountName[]> {
+  const response = await api.get('/api/v1/autocomplete/accounts', {
+    params: { query: text, limit: 100 },
+  });
+  return successBody<AccountName[]>(response);
+}
+
+/**
+ * All accounts of every type whose name contains the text.
+ * Expect at least one match, see finding F-001.
+ */
 export async function searchAccounts(api: APIRequestContext, text: string): Promise<Account[]> {
   const response = await api.get('/api/v1/search/accounts', {
     params: { field: 'name', type: 'all', query: text, limit: 100 },
