@@ -1,0 +1,1 @@
+stavěj. Fázi 1B udělej stručně: zaměř se hlavně na TEST_CASES pro API (fáze 2), strategii a plán drž krátké. Pozorování s -5 zapiš jako neověřené. Na konci PR a zastav se, pošlu ti review a pak jdeme rovnou na fázi 2 (API testy).

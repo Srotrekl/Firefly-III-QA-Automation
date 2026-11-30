@@ -25,3 +25,20 @@ Role popisuje [PROJECT_PLAN.md](PROJECT_PLAN.md), sekce 8. Zadání fází jsou 
 ### Co ověřil autor sám
 
 _Doplní autor po vlastním spuštění testů._
+
+## Fáze 1
+
+| Kdo | Co |
+|---|---|
+| Autor | zadal části 1A a 1B; ručně prošel registraci a tři pokusy s částkou výdaje, potom sezení ukončil a určil zaměření na scénáře pro API |
+| Claude Code (Sonnet) | napsal tahák, požadavky, scénáře, matici, strategii a plán; chování aplikace ověřoval vlastními skripty přes API a UI; zapsal poznámky ze sezení podle zpráv a screenshotů autora |
+| Review (Claude Desktop) | posoudil část 1A; review části 1B následuje po otevření PR |
+
+Požadavky a očekávané výsledky ověřovala AI, ne autor. Explorativní testování autorem proběhlo jen
+zčásti.
+
+### Rozhodnutí, která udělala AI a autor je může změnit
+
+- Odkazy na dokumentaci vedou na konkrétní commit zdrojových souborů.
+- Priority požadavků a scénářů.
+- Scénáře s nerozhodnutým očekáváním mají stav `čeká OQ-xx` a zatím se neautomatizují.

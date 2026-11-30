@@ -8,7 +8,8 @@ personal finance manager. The application is tested as it is: nothing in it is m
 **Stack:** Playwright + TypeScript, REST API, PostgreSQL, Docker Compose, GitHub Actions.
 The code is written with AI assistance, see [docs/AI_WORKFLOW.md](docs/AI_WORKFLOW.md).
 
-**Current state:** phase 0 (environment and 5 smoke tests: API, UI and database).
+**Current state:** analysis done (requirements, test cases, coverage matrix); automated so far:
+5 smoke tests (API, UI and database). Next: API tests.
 
 ## Versions
 
