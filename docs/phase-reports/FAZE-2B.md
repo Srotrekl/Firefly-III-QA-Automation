@@ -155,6 +155,7 @@ požadavek cizího uživatele pošle vlastník, takže se data „ukážou“.
 
 - README: doplněno, že webhooky se zapínají jen v lokálním testovacím prostředí.
 - Nový soubor [FAZE-2B-REVIEW.md](../prompts/FAZE-2B-REVIEW.md) se zadáním review.
+- Na pokyn autora přibylo do `CLAUDE.md` pravidlo, kdy si říct o vyšší effort.
 - Testy ani jejich očekávání se neměnily. Z čistého stavu po opravě znovu `lint`, `typecheck` a
   `npm test`.
 - Sloučení PR #4 provede na pokyn autora Claude Code (jednorázová výjimka).
