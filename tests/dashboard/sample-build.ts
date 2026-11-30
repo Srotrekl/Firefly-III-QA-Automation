@@ -82,7 +82,34 @@ function zip(name: string, content: string): Buffer {
   return Buffer.concat([local, Buffer.from(name), data, central, Buffer.from(name), end]);
 }
 
+/** A fully green run with every layer and some security tests. */
+export const greenTests: SampleTest[] = [
+  { project: 'setup', title: 'create users' },
+  { project: 'api', title: 'TC-ACC-01 one' },
+  { project: 'api', title: 'TC-SEC-09 two', tags: ['security'] },
+  { project: 'api-exclusive', title: 'TC-SEC-20 three', tags: ['security'] },
+  { project: 'ui-chromium', title: 'TC-SMK-03 four' },
+  { project: 'db', title: 'TC-SMK-04 five' },
+];
+
+/** A run of the history, older than the invented current run. */
+export function earlierRun(day: number): HistoryEntry {
+  return {
+    id: `old-${day}`,
+    startedAt: new Date(Date.UTC(2025, 0, day)).toISOString(),
+    commit: 'abc1234',
+    url: null,
+    status: 'passed',
+    tests: 5,
+    passed: 5,
+    passRate: 100,
+    durationMs: 1000,
+  };
+}
+
 export interface SampleSources {
+  /** the text of FINDINGS.md */
+  findings?: string;
   /** a step name inside the invented HTML report */
   reportStep?: string;
   /** without tests there is no results file at all */
@@ -127,6 +154,10 @@ export function buildSample(folder: string, sources: SampleSources): SampleDashb
       roadmap: missing,
       compose: missing,
     });
+  }
+
+  if (sources.findings !== undefined) {
+    options.findings = write('findings.md', sources.findings);
   }
 
   execFileSync(

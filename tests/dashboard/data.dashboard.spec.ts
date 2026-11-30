@@ -6,18 +6,8 @@ import type { AddressInfo } from 'node:net';
 import path from 'node:path';
 import { promisify } from 'node:util';
 import { expect, test } from '@playwright/test';
-import type { HistoryEntry } from '../../src/dashboard/model';
-import { buildSample, reportMarker } from './sample-build';
+import { buildSample, earlierRun, greenTests as green, reportMarker } from './sample-build';
 import type { SampleTest } from './sample-build';
-
-const green: SampleTest[] = [
-  { project: 'setup', title: 'create users' },
-  { project: 'api', title: 'TC-ACC-01 one' },
-  { project: 'api', title: 'TC-SEC-09 two', tags: ['security'] },
-  { project: 'api-exclusive', title: 'TC-SEC-20 three', tags: ['security'] },
-  { project: 'ui-chromium', title: 'TC-SMK-03 four' },
-  { project: 'db', title: 'TC-SMK-04 five' },
-];
 
 function withOutcome(outcome: SampleTest['outcome']): SampleTest[] {
   return [...green, { project: 'api', title: 'TC-ACC-02 other', outcome }];
@@ -47,21 +37,6 @@ const blocked: [string, SampleTest[] | undefined][] = [
   ['no results', undefined],
 ];
 
-function oldRun(day: number): HistoryEntry {
-  const date = new Date(Date.UTC(2025, 0, day)).toISOString();
-  return {
-    id: `old-${day}`,
-    startedAt: date,
-    commit: 'abc1234',
-    url: null,
-    status: 'passed',
-    tests: 5,
-    passed: 5,
-    passRate: 100,
-    durationMs: 1000,
-  };
-}
-
 test.describe('Dashboard data', { tag: ['@regression', '@dashboard'] }, () => {
   test('TC-DSH-06 Full report is published for a fully green run', () => {
     const built = buildSample(test.info().outputPath('green'), { tests: green });
@@ -88,6 +63,7 @@ test.describe('Dashboard data', { tag: ['@regression', '@dashboard'] }, () => {
       'an API token',
       `{"accessToken":"eyJ${'a'.repeat(20)}.eyJ${'b'.repeat(20)}.${'c'.repeat(20)}"}`,
     ],
+    ['a webhook secret', '{"data":{"attributes":{"secret":"invented-value"}}}'],
     ['a database error', '{"message":"Internal Firefly III Exception: SQLSTATE[00000]"}'],
   ]) {
     test(`TC-DSH-06 Green report is held back when it contains ${name}`, () => {
@@ -131,7 +107,7 @@ test.describe('Dashboard data', { tag: ['@regression', '@dashboard'] }, () => {
   });
 
   test('TC-DSH-07 History keeps the newest 30 runs including the new one', () => {
-    const history = Array.from({ length: 30 }, (_, index) => oldRun(index + 1));
+    const history = Array.from({ length: 30 }, (_, index) => earlierRun(index + 1));
 
     const { data } = buildSample(test.info().outputPath('history'), { tests: green, history });
 

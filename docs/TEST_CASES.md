@@ -61,13 +61,18 @@ Testují stránku v `site/`, kterou vytváří `scripts/build-dashboard.ts`. Spo
 | ID | Název | Kroky | Očekávání | Stav |
 |---|---|---|---|---|
 | TC-DSH-01 | Key figures match data.json | Otevřít sestavený dashboard. | Čtyři hlavní čísla a jejich popisky se shodují s `data.json`; počet karet nálezů také. | hotovo |
-| TC-DSH-02 | No accessibility violations | Nástroj axe zkontroluje stránku ve světlém i tmavém režimu. | 0 porušení. | hotovo |
+| TC-DSH-02 | No accessibility violations | Nástroj axe zkontroluje stránku ve světlém i tmavém režimu, skutečnou i s vymyšlenou historií (grafy). | 0 porušení. | hotovo |
 | TC-DSH-03 | Missing data shows empty states without console errors | Sestavit dashboard bez všech zdrojů a otevřít ho. | Srozumitelné prázdné stavy, žádná chyba v konzoli. | hotovo |
-| TC-DSH-04 | Nothing overflows on a phone | Šířka 320 a 390 px, otevřená tabulka i nápověda grafu. | Nic nepřetéká a stránka se neposouvá do stran. | hotovo |
+| TC-DSH-04 | Nothing overflows on a phone | Šířka 320 a 390 px, skutečná stránka i s vymyšlenou historií: otevřená tabulka a nápověda grafu. | Nic nepřetéká a stránka se neposouvá do stran. | hotovo |
 | TC-DSH-05 | Theme follows the system and the choice is remembered | Tmavý systém; potom přepnout tlačítkem a načíst znovu. | Výchozí podle systému, volba vydrží po načtení. | hotovo |
-| TC-DSH-06 | Full report is published only when it is safe | Sestavit z vymyšlených výsledků: zelený běh, spadlý, flaky, neproběhlý, očekávaný pád, spadlý setup, bez výsledků, zelený s tokenem nebo chybou databáze v reportu. | Report je na webu jen u zeleného běhu s neškodným obsahem, jinak stránka s vysvětlením. | hotovo |
+| TC-DSH-06 | Full report is published only when it is safe | Sestavit z vymyšlených výsledků: zelený běh, spadlý, flaky, neproběhlý, očekávaný pád, spadlý setup, bez výsledků, zelený s tokenem, klíčem webhooku nebo chybou databáze v reportu. | Report je na webu jen u zeleného běhu s neškodným obsahem, jinak stránka s vysvětlením. | hotovo |
 | TC-DSH-07 | Numbers and history come from the run results | Sestavit z vymyšlených výsledků a 30 starších běhů. | Počty po vrstvách a oblastech sedí, setup se nepočítá, historie má nejvýš 30 běhů. | hotovo |
 | TC-DSH-08 | A failed history download stops the deployment | Server odpoví 404 a 500. | 404 = prázdná historie, 500 = chyba, CI pak nenasazuje. | hotovo |
+| TC-DSH-09 | Pyramid goes from UI over database to API | Sestavit s 1 UI, 2 DB a 20 API testy. | Shora UI, Database, API s počty; pruhy vycentrované a dolů širší. | hotovo |
+| TC-DSH-10 | Trend appears from three runs | Sestavit s 0, 2 a 3 běhy. | Do 3 běhů jen věta „Trend appears after 3 runs, now: N“ bez grafů a tabulky, od 3 běhů grafy. | hotovo |
+| TC-DSH-11 | About the author shows the configured text and links | Otevřít dashboard. | Sekce před roadmapou s textem a odkazy ze `site-config.ts`; prázdný odkaz se neukáže. | hotovo |
+| TC-DSH-12 | A finding is reported only with a link to the report | Sestavit s nálezem bez odkazu a s odkazem. | „Not reported yet“ bez odkazu, „Reported“ jako odkaz. | hotovo |
+| TC-DSH-13 | Artifacts are uploaded only when they pass the content check | Spustit kontrolu nad zeleným, nezeleným a citlivým výstupem a nad chybějící složkou. | Výstupy `report` a `dashboard` jsou správné, vynechaný artefakt se jen oznámí. | hotovo |
 
 ## AUTH – přihlášení
 

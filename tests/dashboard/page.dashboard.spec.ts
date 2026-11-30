@@ -4,7 +4,7 @@ import AxeBuilder from '@axe-core/playwright';
 import { expect, test } from '@playwright/test';
 import type { Page } from '@playwright/test';
 import type { DashboardData } from '../../src/dashboard/model';
-import { buildSample } from './sample-build';
+import { buildSample, earlierRun, greenTests } from './sample-build';
 
 function collectErrors(page: Page): string[] {
   const errors: string[] = [];
@@ -45,6 +45,23 @@ const background = (page: Page): Promise<string> =>
 const light = 'rgb(246, 248, 250)';
 const dark = 'rgb(13, 17, 23)';
 
+/**
+ * The real dashboard of the latest run, and an invented one with enough history for the charts,
+ * which the real one has only after a few runs.
+ */
+const pages: { name: string; address: () => string }[] = [
+  { name: 'latest run', address: () => './' },
+  {
+    name: 'with a trend',
+    address: () =>
+      buildSample(test.info().outputPath('trend'), {
+        documents: true,
+        tests: greenTests,
+        history: [1, 2, 3, 4].map(earlierRun),
+      }).pageUrl,
+  },
+];
+
 test.describe('Dashboard page', { tag: ['@regression', '@dashboard'] }, () => {
   test('TC-DSH-01 Key figures match data.json', async ({ page, request }) => {
     const response = await request.get('data.json');
@@ -66,17 +83,21 @@ test.describe('Dashboard page', { tag: ['@regression', '@dashboard'] }, () => {
     });
   });
 
-  for (const colorScheme of ['light', 'dark'] as const) {
-    test(`TC-DSH-02 No accessibility violations: ${colorScheme} theme`, async ({ page }) => {
-      await page.emulateMedia({ colorScheme, reducedMotion: 'reduce' });
-      await page.goto('./');
-      // closed parts are checked too
-      await openAll(page);
+  for (const { name, address } of pages) {
+    for (const colorScheme of ['light', 'dark'] as const) {
+      test(`TC-DSH-02 No accessibility violations: ${colorScheme} theme, ${name}`, async ({
+        page,
+      }) => {
+        await page.emulateMedia({ colorScheme, reducedMotion: 'reduce' });
+        await page.goto(address());
+        // closed parts are checked too
+        await openAll(page);
 
-      const { violations } = await new AxeBuilder({ page }).analyze();
+        const { violations } = await new AxeBuilder({ page }).analyze();
 
-      expect(violations.map((violation) => `${violation.id}: ${violation.help}`)).toEqual([]);
-    });
+        expect(violations.map((violation) => `${violation.id}: ${violation.help}`)).toEqual([]);
+      });
+    }
   }
 
   test('TC-DSH-03 Missing data shows empty states without console errors', async ({
@@ -97,7 +118,7 @@ test.describe('Dashboard page', { tag: ['@regression', '@dashboard'] }, () => {
       'No coverage data is available.',
       'No security test results are available.',
       'The list of findings is not available.',
-      'No history yet. The trend starts with the first recorded run.',
+      'Trend appears after 3 runs, now: 0',
       'The roadmap is not available.',
     ]) {
       await expect(page.getByText(message)).toBeVisible();
@@ -106,19 +127,21 @@ test.describe('Dashboard page', { tag: ['@regression', '@dashboard'] }, () => {
     expect(errors).toEqual([]);
   });
 
-  for (const width of [320, 390]) {
-    test(`TC-DSH-04 Nothing overflows on a phone: ${width} px`, async ({ page }) => {
-      await page.setViewportSize({ width, height: 800 });
-      await page.emulateMedia({ reducedMotion: 'reduce' });
-      await page.goto('./');
-      await openAll(page);
-      // also with the tooltip of a chart open
-      for (const chart of await page.getByRole('group', { name: /^Pass rate/ }).all()) {
-        await chart.focus();
-      }
+  for (const { name, address } of pages) {
+    for (const width of [320, 390]) {
+      test(`TC-DSH-04 Nothing overflows on a phone: ${width} px, ${name}`, async ({ page }) => {
+        await page.setViewportSize({ width, height: 800 });
+        await page.emulateMedia({ reducedMotion: 'reduce' });
+        await page.goto(address());
+        await openAll(page);
+        // also with the tooltip of a chart open
+        for (const chart of await page.getByRole('group', { name: /^Pass rate/ }).all()) {
+          await chart.focus();
+        }
 
-      expect(await findOverflow(page)).toEqual({ scrolls: 0, outside: [] });
-    });
+        expect(await findOverflow(page)).toEqual({ scrolls: 0, outside: [] });
+      });
+    }
   }
 
   test('TC-DSH-05 Theme follows the system by default', async ({ page }) => {
