@@ -91,7 +91,7 @@ v prošlých stránkách neodpovídá. Rozhodnout po explorativním testování.
 - Co potom vrátit: v [console-reporter.ts](../src/console-reporter.ts) používat `list` i v CI. Zvážit
   i návrat výpisu logů kontejnerů při pádu.
 - Chyba se do té doby hledá spuštěním testů na svém počítači.
-- S-001 nahlášeno: _datum doplní autor_
+- S-001 nahlášeno: 2026-12-01
 
 ## Uzavřené
 
