@@ -7,7 +7,7 @@ import {
   readAccount,
   searchAccounts,
 } from '../../src/api/accounts';
-import { expectValidationError } from '../../src/api/responses';
+import { expectStatus, expectValidationError } from '../../src/api/responses';
 import { createTransaction, getTransaction } from '../../src/api/transactions';
 import { randomIban } from '../../src/data/iban';
 import { DAY_BEFORE_OPENING_DATE, OPENING_DATE } from '../../src/data/test-data';
@@ -77,7 +77,7 @@ test.describe('Accounts API', { tag: '@regression' }, () => {
     });
 
     // Assert
-    expect(response.status(), await response.text()).toBe(200);
+    await expectStatus(response, 200);
   });
 
   test('TC-ACC-06 Opening balance without a date is rejected', async ({ api, data }) => {

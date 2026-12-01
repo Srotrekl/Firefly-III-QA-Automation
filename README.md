@@ -2,6 +2,9 @@
 
 [![CI](https://github.com/Srotrekl/Firefly-III-QA-Automation/actions/workflows/ci.yml/badge.svg)](https://github.com/Srotrekl/Firefly-III-QA-Automation/actions/workflows/ci.yml)
 
+**[Live QA dashboard](https://srotrekl.github.io/Firefly-III-QA-Automation/)**: results of the latest run
+on `main`, coverage by area, security tests, findings and trend.
+
 Test automation practice project for [Firefly III](https://www.firefly-iii.org/), an open-source
 personal finance manager. The application is tested as it is: nothing in it is modified.
 
@@ -69,7 +72,24 @@ The setup also switches webhooks on, only in this local test environment, so tha
 | `npm run test:smoke` | runs the smoke tests |
 | `npx playwright test --project=api --grep @security` | runs the security tests (the 4 `@exclusive` ones run only with the full suite) |
 | `npm run report` | opens the HTML report |
+| `npm run dashboard:build` | builds the dashboard from the latest test run into `site/` |
+| `npm run dashboard:serve` | shows the built dashboard on <http://127.0.0.1:4173> |
+| `npm run test:dashboard` | tests the built dashboard (does not need Firefly III) |
 | `npm run lint` / `npm run typecheck` | code checks |
+
+## Dashboard
+
+[`scripts/build-dashboard.ts`](scripts/build-dashboard.ts) creates a static page from the Playwright
+JSON report, [the traceability matrix](docs/TRACEABILITY.md), [the findings](docs/FINDINGS.md),
+[the roadmap](docs/roadmap.json) and the history of the last 30 runs. No number on the page is typed
+by hand. CI builds it after every run, also a failed one, tests it (accessibility, empty data, phone
+width, dark theme) and publishes it from `main` to GitHub Pages.
+
+The full Playwright report is published only when every test passed and an automatic check finds no
+API token, webhook secret or server error in it, because a report can contain answers of the
+application. CI artifacts pass the same check before they are uploaded, and container logs are not
+printed to the public CI log. For now CI prints only the names of failed tests (a temporary measure,
+see [open questions](docs/OPEN_QUESTIONS.md)).
 
 ## Documentation
 

@@ -1,5 +1,6 @@
 import { defineConfig, devices } from '@playwright/test';
 import { userStateFiles } from './src/auth-files';
+import { consoleReporter } from './src/console-reporter';
 // sets the id of this test run before the workers start
 import './src/data/run-id';
 import { env } from './src/env';
@@ -9,7 +10,14 @@ export default defineConfig({
   fullyParallel: true,
   forbidOnly: !!process.env.CI,
   retries: 0,
-  reporter: [['list'], ['html', { open: 'never' }]],
+  // the HTML report is published: without this, CI would add the commit author's e-mail and the diff
+  captureGitInfo: { commit: false, diff: false },
+  reporter: [
+    consoleReporter(),
+    ['html', { open: 'never' }],
+    // read by scripts/build-dashboard.ts
+    ['json', { outputFile: 'test-results/results.json' }],
+  ],
   use: {
     baseURL: env.appUrl,
     locale: 'en-US',

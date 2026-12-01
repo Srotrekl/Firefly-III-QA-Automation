@@ -5,7 +5,7 @@ import { defineConfig, globalIgnores } from 'eslint/config';
 import tseslint from 'typescript-eslint';
 
 export default defineConfig(
-  globalIgnores(['test-results/', 'playwright-report/', '.auth/', 'private/']),
+  globalIgnores(['test-results/', 'playwright-report/', 'site/', '.auth/', 'private/']),
   eslint.configs.recommended,
   {
     files: ['**/*.ts'],
@@ -17,6 +17,14 @@ export default defineConfig(
   {
     files: ['scripts/**/*.mjs'],
     languageOptions: { globals: { process: 'readonly', URL: 'readonly', fetch: 'readonly' } },
+  },
+  {
+    // scripts that run inside the dashboard page
+    files: ['src/dashboard/assets/*.js'],
+    languageOptions: {
+      sourceType: 'script',
+      globals: { document: 'readonly', window: 'readonly', localStorage: 'readonly' },
+    },
   },
   {
     // enforces the test rules from CLAUDE.md
@@ -33,6 +41,7 @@ export default defineConfig(
         {
           assertFunctionNames: [
             'expectValidationError',
+            'expectStatus',
             'expectOwnedByB',
             // steps of the global setup that fail when something is wrong
             'finishLogin',

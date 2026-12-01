@@ -11,3 +11,6 @@ private/
 # test output
 test-results/
 playwright-report/
+
+# generated dashboard
+site/

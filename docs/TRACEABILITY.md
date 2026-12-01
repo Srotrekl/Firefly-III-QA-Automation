@@ -87,3 +87,9 @@ automatického testu se doplní poslední sloupec.
 | REQ-SEC-10 | střední | TC-SEC-26 (API) | TC-SEC-26: `tests/api/security-access.api.spec.ts` |
 
 TC-SMK-04 a TC-SMK-05 nejsou navázané na požadavek, ověřují testovací prostředí.
+
+TC-DSH-01 až 14 testují [dashboard](TEST_CASES.md), ne Firefly III. Nejsou v matici ani v součtech
+nahoře.
+
+Tuto matici čte i dashboard: požadavek se počítá jako pokrytý, když má v posledním sloupci aspoň
+jeden test.

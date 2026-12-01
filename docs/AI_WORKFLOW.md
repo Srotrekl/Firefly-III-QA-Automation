@@ -2,6 +2,15 @@
 
 Role popisuje [PROJECT_PLAN.md](PROJECT_PLAN.md), sekce 8. Zadání fází jsou v [prompts/](prompts/).
 
+## Co ověřil autor sám
+
+Platí pro celý projekt, zapsáno podle autora 2026-11-30:
+
+- zadával jednotlivé fáze,
+- nechával je revidovat druhým modelem,
+- sám spouštěl testy lokálně,
+- schvaloval každý merge.
+
 ## Fáze 0
 
 | Kdo | Co |
@@ -21,10 +30,6 @@ Role popisuje [PROJECT_PLAN.md](PROJECT_PLAN.md), sekce 8. Zadání fází jsou 
 - V `LICENSE` je jako držitel práv uvedené jméno účtu `Srotrekl`.
 - TC-SMK-05 zapisuje s `WHERE false`, aby test nemohl změnit data ani při chybných právech.
 - Nové proměnné se jmenují `DB_TEST_HOST` a `DB_READONLY_USER`.
-
-### Co ověřil autor sám
-
-_Doplní autor po vlastním spuštění testů._
 
 ## Fáze 1
 
@@ -99,3 +104,40 @@ Nálezy zopakovala a popsala AI. Autor je před odesláním do projektu Firefly 
 
 **Jednorázová výjimka:** PR #4 sloučil na pokyn autora Claude Code (merge commitem), přestože podle
 `CLAUDE.md` slučuje autor.
+
+## Dashboard v1
+
+| Kdo | Co |
+|---|---|
+| Autor | zadal obsah, design, zdroje dat, testy dashboardu a nová pravidla pro merge a self-review; zapnul GitHub Pages; rozhodl, že plný report jde na web jen z úplně zeleného běhu |
+| Claude Code (Sonnet) | upravil `CLAUDE.md` podle zadání, napsal skript, stránku, testy a CI; každý nový test rozbil a ověřil, že spadne; změřil Lighthouse; upozornil, že i zelený report obsahuje token, a doplnil kontrolu obsahu |
+
+### Rozhodnutí, která udělala AI a autor je může změnit
+
+- Vedle pěti zadaných testů přibyly TC-DSH-06 až 08 (zveřejnění reportu, počítání čísel, stažení
+  historie).
+- Před zveřejněním se report ještě kontroluje na token a chybu serveru; z reportu se vypnuly údaje
+  o commitu a diff; vytvoření tokenu už nepíše odpověď serveru do názvu kroku.
+- Rozdělení bezpečnostních testů do témat je v `src/dashboard/security-topics.ts`.
+- Do tabulky v `FINDINGS.md` přibyly anglické názvy a sloupec „Nahlášeno“.
+- V roadmapě jsou fáze 0 až 2 hotové a 3 až 6 plánované (žádná „probíhá“).
+- Testy dashboardu mají vlastní konfiguraci, aby `npm test` zůstal jen testy aplikace.
+- Texty na stránce (popisky, vysvětlení pyramidy a bezpečnostních témat) napsala AI.
+
+### Po review
+
+| Kdo | Co |
+|---|---|
+| Autor | na vyšší effort nechal AI znovu projít zveřejňování reportu, bezpečnostní texty, konfiguraci a CI; zadal body z review, texty „About the author“ a patičky a schválil sloučení po zeleném CI |
+| Claude Code (Sonnet) | provedl opravy a ověření, [zadání](prompts/DASHBOARD-V1-REVIEW.md) |
+
+- Šířka pater pyramidy má logaritmickou stupnici, aby malé vrstvy byly vidět a tvar připomínal pyramidu.
+- Přibyly testy TC-DSH-12 (stav nahlášení) a TC-DSH-13 (kontrola artefaktů).
+- Artefakt s reportem se nahrává jen tehdy, když by report směl na web, tedy ze zeleného běhu.
+
+### Před sloučením
+
+| Kdo | Co |
+|---|---|
+| Autor | dodal adresu LinkedInu, zadal dočasné omezení výpisu v CI, potvrdil, že opravy prošly review, a schválil sloučení |
+| Claude Code (Sonnet) | doplnil odkaz a reporter pro CI (TC-DSH-11, TC-DSH-14), sloučil PR #5 a ověřil živou stránku |
