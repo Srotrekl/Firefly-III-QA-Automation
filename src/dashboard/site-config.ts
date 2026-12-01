@@ -13,7 +13,7 @@ export const siteConfig = {
       'Štěpán Rotrekl, QA tester with 2.5 years of manual testing in automotive (ECU testing), ' +
       'moving into test automation and security testing. Open to QA automation roles.',
     /** an empty address hides the link */
-    linkedInUrl: '',
+    linkedInUrl: 'https://www.linkedin.com/in/%C5%A1t%C4%9Bp%C3%A1n-rotrekl-41ba2b252',
     githubUrl: 'https://github.com/Srotrekl',
   },
   repoUrl,

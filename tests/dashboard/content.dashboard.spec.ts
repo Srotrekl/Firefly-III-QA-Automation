@@ -97,6 +97,11 @@ test.describe('Dashboard content', { tag: ['@regression', '@dashboard'] }, () =>
       .getByRole('link')
       .evaluateAll((links) => links.map((element) => element.getAttribute('href')));
     expect(addresses).toEqual(authorLinks);
+    // written out here, so that a wrong address in the configuration fails the test
+    await expect(about.getByRole('link', { name: 'LinkedIn' })).toHaveAttribute(
+      'href',
+      'https://www.linkedin.com/in/%C5%A1t%C4%9Bp%C3%A1n-rotrekl-41ba2b252',
+    );
     expect(addresses).toContain(siteConfig.author.githubUrl);
     await expect(about).not.toContainText(/<|DOPLŇ/);
     const sections = await page.getByRole('heading', { level: 2 }).allTextContents();
