@@ -23,3 +23,12 @@ Autor schvaluje: po opravách a zeleném CI „schváleno, mergni“. Po merge o
 
 1. Úspěšné odpovědi aplikace nepsat do názvů kroků reportu; do kontroly obsahu přidat klíč webhooku.
 2. Bezpečnostní texty na dashboardu netvrdí víc, než testy ověřují: „Information leaks“ přejmenovat na „Selected error answers“, zpřesnit popisy tokenů a administrace a větu u počtu testů izolace dat.
+
+---
+
+## Doplnění před sloučením (2026-12-01)
+
+LinkedIn: https://www.linkedin.com/in/štěpán-rotrekl-41ba2b252
+V HTML použij adresu s https:// a znaky s diakritikou zakóduj (https://www.linkedin.com/in/%C5%A1t%C4%9Bp%C3%A1n-rotrekl-41ba2b252), test ať ověří, že odkaz na stránce vede přesně na tuto adresu.
+CI: dokud není S-001 vyřešené, vypisuj v logu jen názvy spadlých testů. Zapiš to do OPEN_QUESTIONS jako dočasné opatření s poznámkou, že se po vyřešení S-001 vrátí.
+Opravy z tohoto kola prošly review. Schváleno, mergni.

@@ -134,3 +134,10 @@ Nálezy zopakovala a popsala AI. Autor je před odesláním do projektu Firefly 
 - Šířka pater pyramidy má logaritmickou stupnici, aby malé vrstvy byly vidět a tvar připomínal pyramidu.
 - Přibyly testy TC-DSH-12 (stav nahlášení) a TC-DSH-13 (kontrola artefaktů).
 - Artefakt s reportem se nahrává jen tehdy, když by report směl na web, tedy ze zeleného běhu.
+
+### Před sloučením
+
+| Kdo | Co |
+|---|---|
+| Autor | dodal adresu LinkedInu, zadal dočasné omezení výpisu v CI, potvrdil, že opravy prošly review, a schválil sloučení |
+| Claude Code (Sonnet) | doplnil odkaz a reporter pro CI (TC-DSH-11, TC-DSH-14), sloučil PR #5 a ověřil živou stránku |

@@ -88,7 +88,8 @@ width, dark theme) and publishes it from `main` to GitHub Pages.
 The full Playwright report is published only when every test passed and an automatic check finds no
 API token, webhook secret or server error in it, because a report can contain answers of the
 application. CI artifacts pass the same check before they are uploaded, and container logs are not
-printed to the public CI log.
+printed to the public CI log. For now CI prints only the names of failed tests (a temporary measure,
+see [open questions](docs/OPEN_QUESTIONS.md)).
 
 ## Documentation
 

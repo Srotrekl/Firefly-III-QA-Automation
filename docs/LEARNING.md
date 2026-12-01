@@ -364,3 +364,8 @@ jako artefakt CI jen ze zeleného běhu a jen když v něm kontrola nic takovéh
 Stupnice, na které je rozdíl mezi 1 a 2 vidět stejně dobře jako mezi 100 a 200. Pyramida ji používá,
 aby vrstva s jedním testem nezmizela vedle vrstvy se stovkami; přesná čísla jsou vedle pruhů.
 **V kódu:** `pyramidBar` v [charts.ts](../src/dashboard/render/charts.ts).
+
+### Reporter
+Část Playwrightu, která rozhoduje, co se o běhu testů vypíše nebo uloží. Vlastní reporter v CI vypisuje
+jen názvy spadlých testů, aby se do veřejného logu nedostaly odpovědi aplikace.
+**V kódu:** [ci-reporter.ts](../src/ci-reporter.ts).

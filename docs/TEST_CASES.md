@@ -70,9 +70,10 @@ Testují stránku v `site/`, kterou vytváří `scripts/build-dashboard.ts`. Spo
 | TC-DSH-08 | A failed history download stops the deployment | Server odpoví 404 a 500. | 404 = prázdná historie, 500 = chyba, CI pak nenasazuje. | hotovo |
 | TC-DSH-09 | Pyramid goes from UI over database to API | Sestavit s 1 UI, 2 DB a 20 API testy. | Shora UI, Database, API s počty; pruhy vycentrované a dolů širší. | hotovo |
 | TC-DSH-10 | Trend appears from three runs | Sestavit s 0, 2 a 3 běhy. | Do 3 běhů jen věta „Trend appears after 3 runs, now: N“ bez grafů a tabulky, od 3 běhů grafy. | hotovo |
-| TC-DSH-11 | About the author shows the configured text and links | Otevřít dashboard. | Sekce před roadmapou s textem a odkazy ze `site-config.ts`; prázdný odkaz se neukáže. | hotovo |
+| TC-DSH-11 | About the author shows the configured text and links | Otevřít dashboard. | Sekce před roadmapou s textem a odkazy ze `site-config.ts`; LinkedIn vede přesně na zakódovanou adresu. | hotovo |
 | TC-DSH-12 | A finding is reported only with a link to the report | Sestavit s nálezem bez odkazu a s odkazem. | „Not reported yet“ bez odkazu, „Reported“ jako odkaz. | hotovo |
 | TC-DSH-13 | Artifacts are uploaded only when they pass the content check | Spustit kontrolu nad zeleným, nezeleným a citlivým výstupem a nad chybějící složkou. | Výstupy `report` a `dashboard` jsou správné, vynechaný artefakt se jen oznámí. | hotovo |
+| TC-DSH-14 | CI log names failed tests without their details | Spustit malou sadu s vymyšlenou chybou a výstupem testu, s `CI` a bez něj, a soubor, který nejde načíst. | S `CI` jen názvy spadlých testů a počty, žádný text chyby ani výstup; bez `CI` plný výpis. | hotovo |
 
 ## AUTH – přihlášení
 

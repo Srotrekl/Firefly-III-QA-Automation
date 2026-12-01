@@ -88,7 +88,7 @@ automatického testu se doplní poslední sloupec.
 
 TC-SMK-04 a TC-SMK-05 nejsou navázané na požadavek, ověřují testovací prostředí.
 
-TC-DSH-01 až 08 testují [dashboard](TEST_CASES.md), ne Firefly III. Nejsou v matici ani v součtech
+TC-DSH-01 až 14 testují [dashboard](TEST_CASES.md), ne Firefly III. Nejsou v matici ani v součtech
 nahoře.
 
 Tuto matici čte i dashboard: požadavek se počítá jako pokrytý, když má v posledním sloupci aspoň
