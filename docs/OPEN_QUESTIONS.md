@@ -83,12 +83,15 @@ v prošlých stránkách neodpovídá. Rozhodnout po explorativním testování.
 - Ověřeno jen jednou, vlastním skriptem. Prověřit v TC-SEC-07.
 
 ### OQ-15 Dočasné opatření: v CI se vypisují jen názvy spadlých testů
-- **Dočasné, do vyřešení S-001.** V logu CI není u spadlého testu hláška, výstup testu ani odpověď
+- **Dočasné opatření kvůli S-001.** V logu CI není u spadlého testu hláška, výstup testu ani odpověď
   aplikace, jen jeho název a souhrnné počty. Platí pro `npm test` i testy dashboardu, když je
   nastavená proměnná `CI` ([ci-reporter.ts](../src/ci-reporter.ts), TC-DSH-14).
-- **Po vyřešení S-001 vrátit** běžný výpis: v [console-reporter.ts](../src/console-reporter.ts)
-  používat `list` i v CI. Zvážit i návrat výpisu logů kontejnerů při pádu.
+- **Běžný výpis v CI se vrátí až po opravě S-001 ve vydané verzi Firefly III nebo po souhlasu autora
+  se zveřejněním. Samotné nahlášení nestačí.**
+- Co potom vrátit: v [console-reporter.ts](../src/console-reporter.ts) používat `list` i v CI. Zvážit
+  i návrat výpisu logů kontejnerů při pádu.
 - Chyba se do té doby hledá spuštěním testů na svém počítači.
+- S-001 nahlášeno: _datum doplní autor_
 
 ## Uzavřené
 
