@@ -52,6 +52,7 @@ jobs:
       - name: Start Firefly III and wait until it is healthy
         run: docker compose -f docker/docker-compose.yml up -d --quiet-pull --wait --wait-timeout 600
 
+      # in CI only the names of failed tests are printed (docs/OPEN_QUESTIONS.md)
       - name: Run tests
         run: npm test
 

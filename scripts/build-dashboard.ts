@@ -34,7 +34,9 @@ function source<T>(name: string, read: () => T): T | null {
   try {
     return read();
   } catch (error) {
-    process.stderr.write(`Warning: ${name} is not used: ${(error as Error).message}\n`);
+    // the message can quote the file, which must not get into the public log of CI
+    const reason = process.env.CI ? '' : `: ${(error as Error).message}`;
+    process.stderr.write(`Warning: ${name} is not used${reason}\n`);
     return null;
   }
 }
