@@ -18,6 +18,17 @@ const tokenFiles: Record<UserKey, string> = {
   b: path.join(authDir, 'token-b.json'),
 };
 
+const perWorkerAuthDir = path.join(authDir, 'workers');
+
+/**
+ * This slot's own logged-in session for the given user (see session.fixtures.ts). Keyed by
+ * parallelIndex, not Playwright's workerIndex: workerIndex keeps climbing whenever a worker
+ * restarts after a crash, so a file for it would never have been written.
+ */
+export function workerStateFile(user: UserKey, parallelIndex: number): string {
+  return path.join(perWorkerAuthDir, `user-${user}-${parallelIndex}.json`);
+}
+
 interface TokenFile {
   token: string;
 }

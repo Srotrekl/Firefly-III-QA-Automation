@@ -81,11 +81,11 @@ Testují stránku v `site/`, kterou vytváří `scripts/build-dashboard.ts`. Spo
 |---|---|---|---|---|---|---|---|---|
 | TC-AUTH-01 | API with an invalid token returns 401 | REQ-AUTH-03 | V | API | 2 | `GET /api/v1/accounts` s `Bearer abc.def.ghi`. | 401. | hotovo |
 | TC-AUTH-02 | API without a token cannot create an account | REQ-AUTH-03 | V | API | 2 | `POST /api/v1/accounts` bez tokenu; potom s tokenem hledat účet podle názvu. | 401 a účet neexistuje. | hotovo |
-| TC-AUTH-03 | Wrong password is rejected | REQ-AUTH-01 | V | UI | 3 | Přihlásit se špatným heslem. | Zůstane `/login` s chybovou hláškou. | připraven |
-| TC-AUTH-04 | Valid credentials log the user in | REQ-AUTH-01 | V | UI | 3 | V novém prohlížeči se přihlásit. | Zobrazí se dashboard. | připraven |
+| TC-AUTH-03 | Wrong password is rejected | REQ-AUTH-01 | V | UI | 3 | Přihlásit se špatným heslem. | Zůstane `/login` s chybovou hláškou. Běží v projektu `ui-auth-throttle` spolu s TC-AUTH-07 (viz tam). | hotovo |
+| TC-AUTH-04 | Valid credentials log the user in | REQ-AUTH-01 | V | UI | 3 | V novém prohlížeči se přihlásit. | Zobrazí se dashboard. | hotovo |
 | TC-AUTH-05 | Anonymous visitor is redirected to login | REQ-AUTH-02, REQ-SEC-05 | V | UI | 3 | Bez přihlášení otevřít `/accounts/asset`, `/budgets`, `/profile`. | Přesměrování na `/login`. | připraven |
 | TC-AUTH-06 | Protected page is not accessible after logout | REQ-AUTH-04 | V | UI | 3 | Přihlásit, „Logout“, otevřít `/accounts/asset`. | Přesměrování na `/login`. | připraven |
-| TC-AUTH-07 | Repeated failed logins are throttled | REQ-AUTH-05 | V | UI | 3 | Opakovaně špatné heslo. | Hláška „Too many login attempts“. Pouštět odděleně, blokuje ostatní přihlášení. | čeká OQ-08 |
+| TC-AUTH-07 | Repeated failed logins are throttled | REQ-AUTH-05 | V | UI | 3 | Tři pokusy se špatným heslem. | Třetí pokus: stránka „500 Internal Server Error“ s textem „Too many login attempts.“ ([F-011](FINDINGS.md)). Běží v samostatném projektu `ui-auth-throttle`, který limit před testy i po nich vynuluje (`php artisan cache:clear`), protože blokuje přihlášení všem klientům z tohoto počítače. | hotovo |
 | TC-AUTH-08 | Registration rejects a password shorter than 16 characters | REQ-AUTH-06 | S | ručně | – | Na prázdné databázi registrovat s heslem o 8 znacích. | Registrace neproběhne, hláška o délce. | připraven |
 | TC-AUTH-09 | Two-factor authentication can be enabled | REQ-AUTH-07 | N | ručně | – | V profilu zapnout 2FA a potvrdit kód. | Přihlášení pak vyžaduje kód. | ověřit |
 
@@ -105,6 +105,7 @@ Testují stránku v `site/`, kterou vytváří `scripts/build-dashboard.ts`. Spo
 | TC-ACC-10 | Deleting an account removes its transactions and restores the other balance | REQ-ACC-07 | V | API | 2 | Převod 20 z A (100) na B (0), smazat A. | 204; B = 0,00; transakce vrací 404. | hotovo |
 | TC-ACC-11 | Transactions can be moved when an account is deleted | REQ-ACC-08 | S | UI | 3 | Smazat účet s transakcemi, vybrat cílový účet. | Transakce jsou na cílovém účtu, zůstatek sedí. | ověřit |
 | TC-ACC-12 | New destination name creates an expense account | REQ-ACC-09 | N | API | 2 | Výdaj s novým `destination_name`. | Existuje účet nákladů s tímto názvem. | hotovo |
+| TC-ACC-13 | Asset account with an opening balance can be created in the UI | REQ-ACC-05 | V | UI | 3 | Ve formuláři „New asset account“ vyplnit název a počáteční zůstatek s datem, odeslat. | Hláška o úspěchu; účet přes API má zadaný zůstatek. | hotovo |
 
 ## TRX – výdaje a příjmy
 
@@ -122,9 +123,10 @@ Testují stránku v `site/`, kterou vytváří `scripts/build-dashboard.ts`. Spo
 | TC-TRX-10 | Split withdrawal with two source accounts is rejected | REQ-TRX-09 | N | API | 2 | Dělený výdaj, části mají různý zdrojový účet. | 422, chyba u `transactions.0.source_id`; oba zůstatky beze změny. | hotovo |
 | TC-TRX-11 | Amount below one cent is saved exactly | REQ-TRX-03 | V | API | 2 | Z účtu A (100) uložit 10 výdajů po `0.001`. | Každá odpověď uvádí uloženou částku přesně `0.001`; po 10 výdajích A = 99,99. | hotovo |
 | TC-TRX-12 | Amount limit | REQ-TRX-03 | V | API | 2 | Hodnota cent pod hranicí (`10019092019.99`) a datová sada od hranice výš: `10019092020`, `999999999999.99`, `9999999999999999.99`, `99999999999999999999.99`. | Pod hranicí uložena přesně (v centech). Od hranice 422 u `transactions.0.amount` a zůstatek beze změny. Hranice je v `src/data/amount-limit.ts` ([F-003](FINDINGS.md)). | hotovo |
-| TC-TRX-13 | Negative amount typed in the withdrawal form | REQ-TRX-03 | V | UI | 3 | Do pole částky zadat `-5`, odeslat; zkontrolovat pole, hlášku a uloženou částku. | Záporná částka se neuloží; zjistit, jestli ji formulář bez upozornění změní na kladnou. | čeká OQ-10 |
+| TC-TRX-13 | Negative amount typed in the withdrawal form | REQ-TRX-03 | V | UI | 3 | Do pole částky zadat `-5`, odeslat; zkontrolovat hlášku a uloženou částku přes API. | Formulář bez upozornění uloží kladnou částku `5.00` ([F-010](FINDINGS.md), OQ-10 uzavřena). | hotovo |
 | TC-TRX-14 | Every transaction is balanced in the database | REQ-TRX-01, REQ-TRX-02 | V | DB | 4 | Pro vlastní transakce sečíst obě strany (SQL). | Součet je 0. | ověřit |
 | TC-TRX-15 | Withdrawal created in the UI matches API and database | REQ-TRX-01 | V | E2E | 4 | Vytvořit výdaj v UI, přečíst přes API a SQL. | Stejná částka, účty a popis; zůstatek sedí. | ověřit |
+| TC-TRX-16 | Withdrawal created in the UI decreases the source balance | REQ-TRX-01 | V | UI | 3 | Ve formuláři „New withdrawal“ vybrat zdrojový účet, zadat popis, cíl a částku, odeslat. | Hláška o úspěchu; zůstatek zdroje přes API klesl přesně o částku. | hotovo |
 
 ## TRF – převody
 
@@ -138,6 +140,7 @@ Testují stránku v `site/`, kterou vytváří `scripts/build-dashboard.ts`. Spo
 | TC-TRF-06 | Deleting a transfer restores both balances | REQ-TRF-05 | V | API | 2 | Převod `20`, smazat. | 204, A = 100,00, B = 0,00. | hotovo |
 | TC-TRF-07 | Split transfer with different accounts is rejected | REQ-TRF-06 | N | API | 2 | Dělený převod; datová sada: druhá část má jiný zdrojový, nebo jiný cílový účet. | 422, chyba u účtu, který se liší; zůstatky beze změny. | hotovo |
 | TC-TRF-08 | Transfer created in the UI matches API and database | REQ-TRF-01 | V | E2E | 4 | Převod v UI, ověřit oba zůstatky přes API a řádky přes SQL. | Stejná částka na obou stranách, součet 0. | ověřit |
+| TC-TRF-09 | Transfer created in the UI moves the amount between two accounts | REQ-TRF-01 | V | UI | 3 | Ve formuláři „New transfer“ vybrat zdrojový a cílový účet (oba vlastní), zadat částku, odeslat. | Hláška o úspěchu; přes API zdroj klesl a cíl stoupl o stejnou částku. | hotovo |
 
 ## BUD – rozpočty
 
@@ -169,6 +172,7 @@ Testují stránku v `site/`, kterou vytváří `scripts/build-dashboard.ts`. Spo
 | TC-HIS-09 | Several conditions are combined with AND | REQ-HIS-07 | S | API | 2 | Kategorie + částka, data splňující jen jednu podmínku i obě. | Jen splňující obě. | hotovo |
 | TC-HIS-10 | Search without a match returns an empty result | REQ-HIS-08 | N | API | 2 | Neexistující popis. | 200, prázdný seznam. | hotovo |
 | TC-HIS-11 | Boundary values of date and amount filters | REQ-HIS-04, REQ-HIS-05 | V | API | 2 | Hodnota přesně na hranici `date_before`, `date_after`, `amount_more`, `amount_less`. | Rozhodnout, jestli patří do výsledku. | čeká OQ-06 |
+| TC-HIS-12 | Search in the UI finds a transaction by its description | REQ-HIS-03 | S | UI | 3 | Dva výdaje s různým popisem (vytvořeny přes API), otevřít `/search` s jedinečnou částí popisu jednoho. | Ve výsledcích je jen hledaná transakce. | hotovo |
 
 ## SEC – oprávnění a bezpečnost
 
@@ -200,3 +204,5 @@ Testují stránku v `site/`, kterou vytváří `scripts/build-dashboard.ts`. Spo
 | TC-SEC-24 | A revoked token stops working | REQ-SEC-08 | V | API | 2 | B založí token, ověří ho, zruší (stejným požadavkem jako stránka profilu) a použije znovu. | Zrušení 204, potom 401; jiný token B funguje. | hotovo |
 | TC-SEC-25 | Another user cannot revoke my token | REQ-SEC-01 | V | API | 2 | A založí token, B ho zkusí zrušit. | 404 a token funguje. | hotovo |
 | TC-SEC-26 | An error answer reveals no internal details | REQ-SEC-10 | S | API | 2 | Datová sada chyb 401, 404, 405, 406, 422 a dvou vyvolaných 500 (F-006, F-007). | Očekávaný kód; v těle žádný zásobník volání, cesta k souboru ani SQL. Platí jen pro uvedené případy. | hotovo |
+| TC-SEC-29 | Another user's account list in the UI contains none of my data | REQ-SEC-01 | V | UI | 3 | A vytvoří účet (přes API), B otevře `/accounts/asset`. Nejdřív totéž ověří A (musí účet vidět). | V seznamu B se název účtu A neobjeví. | hotovo |
+| TC-SEC-30 | Direct URL to my account shows "not found" to another user | REQ-SEC-01 | V | UI | 3 | A vytvoří účet (přes API), B otevře `/accounts/show/{id}` s ID účtu A. Nejdřív totéž ověří A (musí účet vidět). | Stránka „404 Page not found“, žádná data A. | hotovo |

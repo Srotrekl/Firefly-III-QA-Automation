@@ -18,6 +18,8 @@ s odkazem.
 | F-007 | Našeptávač s neplatnými znaky v dotazu vrací 500 | Autocomplete returns 500 for a query with invalid characters | bug | nízká | ne |
 | F-008 | Pravidla a opakované platby podle měny vracejí 500, jakmile nějaké existují | Rules and recurring transactions by currency return 500 once any exist | bug | střední | ne |
 | F-009 | CSV export pokladniček vrací 500, jakmile nějaká existuje | Piggy bank CSV export returns 500 once a piggy bank exists | bug | střední | ne |
+| F-010 | Formulář nové transakce tiše uloží zápornou částku jako kladnou | The new-transaction form silently saves a negative amount as positive | bug | nízká | ne |
+| F-011 | Zablokované přihlášení vrací 500 s cestou k souboru místo chybové hlášky | A throttled login returns 500 with a file path instead of a form error | bug | nízká | ne |
 
 ### F-001 Hledání účtů bez shody vrací 500, když se současně mažou účty
 - **Typ:** bug
@@ -252,3 +254,95 @@ níže je jen text za dvojtečkou.
 
 > **Piggy bank CSV export returns 500 "Piggy bank repetitions are EOL"** when the user has a
 > piggy bank (6.7.14).
+
+## Nálezy z fáze 3
+
+### F-010 Formulář nové transakce tiše uloží zápornou částku jako kladnou
+- **Typ:** bug
+- **Verze:** Firefly III 6.7.14 (`fireflyiii/core:version-6.7.14`), PostgreSQL 18
+- **Kroky:**
+  1. Mít majetkový účet a přihlášení v prohlížeči.
+  2. Otevřít `/transactions/create/withdrawal`.
+  3. Vyplnit popis, zdrojový účet (vlastní), cílový účet (nový, libovolný název) a do pole částky
+     zadat `-5`.
+  4. Odeslat formulář (tlačítko „Submit“).
+- **Očekávání:** stejně jako při odeslání stejné hodnoty přímo přes API (ověřeno ve fázi 1A), transakce
+  se odmítne s chybou 422 u pole částky („The amount must be more than zero.“ nebo podobně).
+- **Skutečnost:** formulář pošle `POST /api/v1/transactions` s `"amount":"-5"`, API odpoví **200** a
+  transakce se uloží s částkou `5.000000000000` (zdroj klesne o 5, cíl o 5 stoupne — běžné chování
+  výdaje). Nic neupozorní, že znaménko bylo odstraněno; hláška zní „Success! Successfully created new
+  transaction …“.
+- **Důkaz:** `tests/ui/transactions.ui.spec.ts`, TC-TRX-13. Test pošle `-5`, počká na odpověď
+  `POST /api/v1/transactions`, ověří kód 200 a potom přes `GET /api/v1/transactions/{id}` přečte
+  uloženou částku `5.000000000000`.
+- **Příčina** (pozorování, kód formuláře nebyl čten): rozdíl je jen ve vrstvě UI. Stejná hodnota
+  poslaná ručně na API vrací 422, takže k „opravě“ znaménka dochází v JavaScriptu formuláře dřív, než
+  se požadavek odešle.
+- **Dopad:** uživatel, který omylem napíše zápornou částku (například zkopíruje číslo z výpisu
+  z banky), dostane uloženou transakci s jiným znaménkem, než zadal, beze zprávy o tom. Data zůstanou
+  formálně v pořádku (zůstatky sedí), ale částka neodpovídá zadání uživatele.
+- **Ověřeno na nejnovější verzi:** ano (2026-12-01). 6.7.14 je nejnovější stabilní vydání.
+- **Už nahlášeno?** Hledání v issues `firefly-iii/firefly-iii` nic odpovídajícího nenašlo.
+- **Související:** [OQ-10](OPEN_QUESTIONS.md) (uzavřena tímto nálezem).
+
+**Návrh textu issue** (odesílá autor, po vlastním zopakování):
+
+> **The new-transaction form silently saves a negative amount as positive (6.7.14)**
+>
+> Steps: on `/transactions/create/withdrawal`, fill in a description, an existing source account, a
+> new destination account name, and type `-5` into the amount field. Submit.
+>
+> Actual: the form sends `POST /api/v1/transactions` with `"amount":"-5"`, which the API accepts (200)
+> and stores as `5.000000000000` — the sign is silently dropped. Sending `"amount":"-5"` directly to
+> the API (without the form) is rejected with 422.
+>
+> Expected: either the form rejects the value like the API does, or it visibly corrects it before
+> submitting, instead of silently changing what the user typed.
+
+### F-011 Zablokované přihlášení vrací 500 s cestou k souboru místo chybové hlášky
+- **Typ:** bug
+- **Verze:** Firefly III 6.7.14 (`fireflyiii/core:version-6.7.14`), PostgreSQL 18
+- **Kroky:**
+  1. Otevřít `/login` a odeslat formulář se správným e-mailem a špatným heslem. Zopakovat ještě
+     jednou (jiné špatné heslo).
+  2. Odeslat formulář potřetí (správný e-mail, špatné heslo).
+- **Očekávání:** aplikace po překročení limitu pokusů odpoví srozumitelnou chybou na stránce
+  přihlášení (nebo kódem 429), bez vnitřních podrobností.
+- **Skutečnost:** třetí (a každý další) pokus vrátí **500 Internal Server Error** se stránkou „Whoops!
+  An error occurred.“, textem „Too many login attempts. Please try again in 58 seconds.“ a cestou
+  `This error occurred in file /var/www/html/app/Http/Controllers/Auth/LoginController.php on line
+  108 with code 0.“ Běžná „These credentials do not match our records.“ hláška z prvních dvou pokusů
+  se už nezobrazí.
+- **Důkaz:** `tests/ui/throttle/auth-throttle.ui.spec.ts`, TC-AUTH-07.
+- **Pozorování (neověřeno jistě):** limit se neváže jen na zadaný e-mail. Dva neúspěšné pokusy s
+  **různými** e-maily (vlastníka a druhého uživatele) vedly ke stejnému zablokování třetího pokusu.
+  Pravděpodobně jde o limit podle IP adresy klienta, ne podle účtu — to by vysvětlovalo, proč
+  blokuje i přihlášení jiného uživatele z téhož počítače. Přesný mechanismus nebyl čten v kódu
+  aplikace.
+- **Dopad na testy:** protože všechny testy běží z jednoho počítače, mohl by jeden spadlý pokus o
+  přihlášení zablokovat i `global setup` (přihlašuje uživatele A i B) a další UI testy. Testy, které
+  posílají špatné heslo, proto běží v samostatném projektu `ui-auth-throttle`, úplně na konci a po
+  jednom; před nimi i po nich se limit vynuluje (`php artisan cache:clear` v kontejneru). Ostatní
+  testy se nepřihlašují přes formulář vůbec, používají uložené přihlášení ze setupu.
+- **Ověřeno na nejnovější verzi:** ano (2026-12-01). 6.7.14 je nejnovější stabilní vydání.
+- **Už nahlášeno?** Hledání v issues `firefly-iii/firefly-iii` nic odpovídajícího nenašlo.
+- **Související:** [OQ-08](OPEN_QUESTIONS.md) (uzavřena tímto nálezem).
+
+**Návrh textu issue** (odesílá autor, po vlastním zopakování):
+
+> **A throttled login returns 500 with an internal file path, instead of 429 or a form message (6.7.14)**
+>
+> Steps: on `/login`, submit the form with a correct e-mail and a wrong password twice, then a third
+> time.
+>
+> Actual: the third attempt returns HTTP 500, a "Whoops! An error occurred." page with "Too many
+> login attempts. Please try again in N seconds." and a file path
+> (`app/Http/Controllers/Auth/LoginController.php` line 108). The first two attempts show a normal
+> "These credentials do not match our records." message on the login form instead.
+>
+> Expected: a throttled attempt should not look like an application crash, and should not disclose a
+> server file path. A 429 response, or the same login-form message, would not do either.
+>
+> Observation, not fully verified: two failed attempts with different e-mail addresses (from the same
+> client) were enough to trigger the block on the third attempt, which suggests the limit may be
+> keyed by client address rather than by account.

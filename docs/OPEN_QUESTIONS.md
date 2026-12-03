@@ -4,12 +4,6 @@ Věci, které nevíme jistě nebo které je potřeba rozhodnout. Ověřeno na Fi
 
 ## Otevřené
 
-### OQ-02 Bude úvodní průvodce (tour) překážet UI testům?
-- Po prvním nastavení se na dashboardu objeví okno průvodce s tlačítkem „Close Tour“ / „Next“.
-- **Ověřeno (fáze 1A):** na dashboardu průvodce překryje stránku a blokuje klikání, dokud se nezavře.
-  Ukazuje se i na formuláři nové transakce.
-- Smoke testu nevadí. **Neověřeno:** jestli se po zavření už neukáže. Vyřešit ve fázi 3.
-
 ### OQ-03 K prozkoumání ve fázi 1 (zatím to nejsou nálezy)
 - Dokumentace (how-to „API“) popisuje tokeny v „Options > Profile > OAuth“. V aplikaci jsou v nabídce
   uživatele pod „Remote access and tokens“ (`/profile/oauth`).
@@ -18,7 +12,7 @@ Věci, které nevíme jistě nebo které je potřeba rozhodnout. Ověřeno na Fi
 - Zablokovaná registrace se zobrazí jako chybová stránka s textem „Firefly III broke“, přestože jde
   o očekávané chování.
 
-Body OQ-06 až OQ-08 vznikly při ověřování požadavků (fáze 1A, přes API a UI). Dokumentace na ně
+Body OQ-06 a OQ-07 vznikly při ověřování požadavků (fáze 1A, přes API a UI). Dokumentace na ně
 v prošlých stránkách neodpovídá. Rozhodnout po explorativním testování.
 
 ### OQ-06 Patří krajní hodnota do výsledku hledání?
@@ -30,12 +24,6 @@ v prošlých stránkách neodpovídá. Rozhodnout po explorativním testování.
 - Výdaj vyšší než zůstatek API přijalo (zůstatek `-890.00`).
 - Požadavek na to zatím není. **Otázka:** má vzniknout, a s jakou prioritou?
 
-### OQ-08 Jaký je přesný limit pokusů o přihlášení?
-- Při zkoušce přišla hláška „Too many login attempts. Please try again in 58 seconds.“ už u třetího
-  špatného pokusu, krátce po úspěšném přihlášení.
-- **Neznáme:** počet pokusů, délku okna a jestli se počítají i úspěšná přihlášení. Může to ovlivnit
-  automatické testy přihlášení.
-
 ### OQ-09 Požadavky zatím neověřené v aplikaci
 - Celé: REQ-TRX-09, REQ-TRF-06, REQ-BUD-08, REQ-SEC-01, REQ-SEC-03, REQ-SEC-04, REQ-SEC-05, REQ-SEC-06.
 - Z části: REQ-AUTH-07 (funkce 2FA), REQ-ACC-03 (výjimka pro IBAN), REQ-ACC-05 (zůstatek před datem),
@@ -45,17 +33,6 @@ v prošlých stránkách neodpovídá. Rozhodnout po explorativním testování.
   API). Zdroje v `REQUIREMENTS.md` jsou doplněné.
 - **Fáze 2A, ověřeno automatickými testy:** REQ-TRF-06, REQ-ACC-03 (výjimka pro IBAN), REQ-ACC-05
   (zůstatek před datem). REQ-TRX-09 jen pro výdaj, rozdělený příjem ověřený není.
-
-### OQ-10 Uloží formulář záporně zadanou částku jako kladnou? (NEOVĚŘENO)
-- **Pozorování z ručního testování** (2026-11-30, formulář „Create new withdrawal“): po dvou odmítnutých
-  odesláních (prázdná částka, částka `0`) měl následovat pokus s částkou `-5`. Aplikace ohlásila
-  „Success! Successfully created new transaction "Test 1"“.
-- **Zjištěno z logu a databáze:** tři požadavky `POST /api/v1/transactions` s výsledky 422, 422, 200.
-  Uložený výdaj má částku 5,00 € (zdrojový účet −5, cílový +5, což je u výdaje běžné).
-- **Neznáme:** jakou hodnotu autor do pole skutečně zadal. Nejde proto říct, jestli aplikace znaménko
-  odstranila, nebo bylo zadáno `5`. Pokus nebyl zopakován.
-- **Souvislost:** API zápornou částku `-5` odmítá (422, ověřeno ve fázi 1A).
-- **Prověřit:** TC-TRX-13 (UI). Do `FINDINGS.md` až po zopakování.
 
 ### OQ-11 Má historie účtu jít zobrazit za jediný den?
 - `GET /api/v1/accounts/{id}/transactions?start=2026-11-10&end=2026-11-10` vrací **422** „The start must
@@ -118,6 +95,60 @@ v prošlých stránkách neodpovídá. Rozhodnout po explorativním testování.
   odmítnuto. Zapsáno jako [F-003](FINDINGS.md) (rozhodnutí autora).
 - **Neznáme:** proč právě tato hodnota a jestli stejná hranice platí v UI, u počátečního zůstatku
   a u rozpočtu. Hlídá TC-TRX-12.
+
+### OQ-08 Jaký je přesný limit pokusů o přihlášení? (uzavřeno ve fázi 3)
+- **Ověřeno (fáze 3):** limit je **2 neúspěšné pokusy**; třetí vrací „Too many login attempts“ jako
+  chybovou stránku 500, ne jako hlášku na formuláři (zapsáno jako [F-011](FINDINGS.md)).
+- **Mechanismus ověřen přímo ve zdrojovém kódu** (`app/Http/Controllers/Auth/LoginController.php`,
+  `vendor/laravel/ui/auth-backend/ThrottlesLogins.php` v kontejneru `app`):
+  - `throttleKey()` vrací **jen IP klienta** (`Str::transliterate($request->ip())`) — žádnou
+    kombinaci s e-mailem. Limit je tedy sdílený mezi všemi účty přihlašovanými ze stejného počítače.
+  - `incrementLoginAttempts()` se volá na **začátku** každého pokusu o přihlášení, úspěšného i
+    neúspěšného, ještě před ověřením hesla.
+  - Výchozí hodnoty Laravelu (aplikace je nepřepisuje): **5 pokusů / 1 minuta** (`maxAttempts() = 5`,
+    `decayMinutes() = 1`).
+  - Úspěšné přihlášení svůj vlastní pokus následně smaže (`clearLoginAttempts()` v
+    `sendLoginResponse()`), ale až po zápisu — souběžné pokusy ze stejné IP tedy mezitím čítač
+    navýší, než se stihne smazat.
+- **Dopad na testy:** dřívější architektura (worker-scoped fixtures, každý worker se při startu
+  sám přihlašoval jako A i B) dávala při více workerech snadno přes 5 přihlášení za minutu ze
+  stejné IP a část z nich skončila zablokovaná (stejný symptom jako F-011, jen bez neúspěšného
+  hesla). Opraveno přesunem přihlašování do `tests/ui/sessions/sessions.setup.ts` — přihlašuje
+  sériově, jedno po druhém, a limit vynuluje před každou dávkou 4 přihlášení.
+- **Řešení pro testy se špatným heslem:** TC-AUTH-07 a TC-AUTH-03 běží dál v odděleném, sériovém
+  projektu `ui-auth-throttle`, který limit vynuluje před sebou i po sobě.
+
+### OQ-02 Bude úvodní průvodce (tour) překážet UI testům? (uzavřeno ve fázi 3)
+- Po prvním nastavení se na dashboardu objeví okno průvodce s tlačítkem „Close Tour“.
+- **Příčina zjištěna (fáze 3, z trace tří padajících testů):** tour („Shepherd“) se zobrazuje
+  samostatně pro každou dvojici (route, objectType) a aplikace si pro uživatele pamatuje, že ji už
+  viděl, přes preferenci `shown_demo_<route>_<objectType>` (`RequestInformation::hasSeenDemo()`,
+  `resources/views/layout/v3/session.blade.php`, `config/intro.php` v aplikaci). Architektura
+  `sessions-setup` (OQ-08) dává každému slotu workeru vlastní, čerstvě přihlášenou session —
+  a každá taková session proto tour vidí poprvé na každé stránce, kterou navštíví.
+- **Dva různé projevy, oba v trace potvrzené:**
+  1. Tour se objeví až po úvodní kontrole po `goto()` (časový souboj), takže dialog „Close Tour“
+     leží nad tlačítkem Submit, které test chce kliknout.
+  2. U TC-ACC-13 (`accounts_create_asset`, krok ukotvený na `#ffInput_opening_balance`) se objevilo
+     jen ztmavení celé stránky (`svg.shepherd-modal-overlay-container.shepherd-modal-is-visible`)
+     bez viditelného popup okna a tlačítka „Close Tour“ — Shepherd zřejmě nedokázal popup umístit,
+     ale překryv zůstal a navždy blokoval kliknutí (trace: 30s opakovaných pokusů o klik, pořád
+     stejná chyba „subtree intercepts pointer events“).
+- **Řešení:** `closeTourIfPresent()` (reaktivní zavírání za běhu) nahrazeno předcházením tomu, aby se
+  tour vůbec zobrazila: krok v `tests/setup/global.setup.ts` po přihlášení obou uživatelů nastaví
+  přes `POST /api/v1/preferences` (`src/api/preferences.ts`) `shown_demo_*` na `true` pro každou
+  stránku/objectType, kterou UI testy navštěvují. `tour.ts`'s `expectNoTour()` zůstává jen jako
+  pojistka — pokud by se tour přesto objevila (např. chybějící klíč pro novou stránku), test selže
+  srozumitelnou hláškou místo 30s timeoutu na jiném místě.
+
+### OQ-10 Uloží formulář záporně zadanou částku jako kladnou? (uzavřeno ve fázi 3)
+- **Zopakováno automatickým testem (TC-TRX-13, fáze 3):** do pole částky formuláře „Create new
+  withdrawal“ zadáno přesně `-5`, formulář odeslán.
+- **Potvrzeno:** API dostane `POST /api/v1/transactions` s `"amount":"-5"` a odpoví **200** (ne 422
+  jako při stejné hodnotě poslané přímo přes API, ověřeno ve fázi 1A). Transakce se uloží s částkou
+  `5.000000000000` (zdroj klesne, cíl stoupne o 5) — formulář znaménko tiše odstraní, bez chyby nebo
+  upozornění.
+- Zapsáno jako [F-010](FINDINGS.md).
 
 ## Ověřená fakta (fáze 0)
 

@@ -1,8 +1,9 @@
 // Ready-made API clients for tests. Playwright creates them before a test and closes them after it.
-import { test as base, type APIRequestContext } from '@playwright/test';
+import type { APIRequestContext } from '@playwright/test';
 import { apiHeaders } from '../api/headers';
 import { TokenManager } from '../api/tokens';
 import { readSavedToken, userStateFiles, type UserKey } from '../auth-files';
+import { test as base } from './session.fixtures';
 
 function savedToken(user: UserKey): string {
   const token = readSavedToken(user);

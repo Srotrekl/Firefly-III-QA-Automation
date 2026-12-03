@@ -65,6 +65,14 @@ the database on port `5433`. Two test users and their API tokens are created aut
 If `docker/.env` is older than `docker/.env.example`, delete it and run `env:up` again.
 The setup also switches webhooks on, only in this local test environment, so that they can be tested.
 
+Firefly III also throttles logins (5 per minute per client IP, regardless of account or outcome) —
+intended behavior, not a bug. Since the test run logs several users in from one machine, the UI
+projects clear that counter between batches of logins (`php artisan cache:clear` in the `app`
+container) purely so the test run does not trip it on itself; this is a workaround for the test
+environment only and is never done against a real deployment. The throttle's own behavior is still
+exercised, deliberately without that workaround, by TC-AUTH-07 in the separate `ui-auth-throttle`
+project.
+
 | Command | What it does |
 |---|---|
 | `npm run env:down` | stops the containers and **deletes all test data** |
