@@ -18,7 +18,7 @@ s odkazem.
 | F-007 | Našeptávač s neplatnými znaky v dotazu vrací 500 | Autocomplete returns 500 for a query with invalid characters | bug | nízká | ne |
 | F-008 | Pravidla a opakované platby podle měny vracejí 500, jakmile nějaké existují | Rules and recurring transactions by currency return 500 once any exist | bug | střední | ne |
 | F-009 | CSV export pokladniček vrací 500, jakmile nějaká existuje | Piggy bank CSV export returns 500 once a piggy bank exists | bug | střední | ne |
-| F-010 | Formulář nové transakce tiše uloží zápornou částku jako kladnou | The new-transaction form silently saves a negative amount as positive | bug | nízká | ne |
+| F-010 | Formulář nové transakce odstraní znaménko minus z pole částky za psaní | The new-transaction form strips a leading minus sign from the amount field while typing | pozorování | nízká | ne |
 | F-011 | Zablokované přihlášení vrací 500 s cestou k souboru místo chybové hlášky | A throttled login returns 500 with a file path instead of a form error | bug | nízká | ne |
 
 ### F-001 Hledání účtů bez shody vrací 500, když se současně mažou účty
@@ -257,8 +257,8 @@ níže je jen text za dvojtečkou.
 
 ## Nálezy z fáze 3
 
-### F-010 Formulář nové transakce tiše uloží zápornou částku jako kladnou
-- **Typ:** bug
+### F-010 Formulář nové transakce odstraní znaménko minus z pole částky za psaní (pozorování, ne bug)
+- **Typ:** pozorování
 - **Verze:** Firefly III 6.7.14 (`fireflyiii/core:version-6.7.14`), PostgreSQL 18
 - **Kroky:**
   1. Mít majetkový účet a přihlášení v prohlížeči.
@@ -266,38 +266,25 @@ níže je jen text za dvojtečkou.
   3. Vyplnit popis, zdrojový účet (vlastní), cílový účet (nový, libovolný název) a do pole částky
      zadat `-5`.
   4. Odeslat formulář (tlačítko „Submit“).
-- **Očekávání:** stejně jako při odeslání stejné hodnoty přímo přes API (ověřeno ve fázi 1A), transakce
-  se odmítne s chybou 422 u pole částky („The amount must be more than zero.“ nebo podobně).
-- **Skutečnost:** formulář pošle `POST /api/v1/transactions` s `"amount":"-5"`, API odpoví **200** a
-  transakce se uloží s částkou `5.000000000000` (zdroj klesne o 5, cíl o 5 stoupne — běžné chování
-  výdaje). Nic neupozorní, že znaménko bylo odstraněno; hláška zní „Success! Successfully created new
-  transaction …“.
-- **Důkaz:** `tests/ui/transactions.ui.spec.ts`, TC-TRX-13. Test pošle `-5`, počká na odpověď
-  `POST /api/v1/transactions`, ověří kód 200 a potom přes `GET /api/v1/transactions/{id}` přečte
-  uloženou částku `5.000000000000`.
-- **Příčina** (pozorování, kód formuláře nebyl čten): rozdíl je jen ve vrstvě UI. Stejná hodnota
-  poslaná ručně na API vrací 422, takže k „opravě“ znaménka dochází v JavaScriptu formuláře dřív, než
-  se požadavek odešle.
+- **Očekáváno původně:** stejně jako při odeslání stejné hodnoty přímo přes API (ověřeno ve fázi 1A),
+  transakce se odmítne s chybou 422 u pole částky.
+- **Skutečnost, ověřeno trace z `tests/ui/transactions.ui.spec.ts` (TC-TRX-13):** skutečný požadavek
+  `POST /api/v1/transactions`, který prohlížeč odešle, obsahuje už `"amount":"5"` — **ne** `"-5"`.
+  Znaménko mizí dřív, než se formulář vůbec odešle, zapsáno do stavu formuláře hned při psaní.
+- **Příčina nalezena přímo v kódu aplikace** (`public/build/assets/filter-foreign-currencies-*.js`,
+  handler změny pole částky): `` n.charAt(0)===`-`&&(n=n.substring(1)) `` — kód výslovně zkontroluje, jestli
+  zadaná hodnota začíná znaménkem mínus, a pokud ano, odstraní ho, ještě než hodnotu uloží do modelu
+  formuláře. Pole částky má navíc atribut `min="0"`. Jde tedy o **záměrné** chování formuláře
+  (zabránit zápornému vstupu hned při psaní), ne o neúmyslný vedlejší efekt nebo chybu — požadavek na
+  API se zápornou částkou nikdy neodejde, takže srovnání s přímým voláním API (422) je zavádějící:
+  obě vrstvy zápornou částku odmítají, jen formulář to dělá tišeji a dřív (bez chybové hlášky, prostě
+  přepíše vstup).
 - **Dopad:** uživatel, který omylem napíše zápornou částku (například zkopíruje číslo z výpisu
-  z banky), dostane uloženou transakci s jiným znaménkem, než zadal, beze zprávy o tom. Data zůstanou
-  formálně v pořádku (zůstatky sedí), ale částka neodpovídá zadání uživatele.
-- **Ověřeno na nejnovější verzi:** ano (2026-12-01). 6.7.14 je nejnovější stabilní vydání.
-- **Už nahlášeno?** Hledání v issues `firefly-iii/firefly-iii` nic odpovídajícího nenašlo.
-- **Související:** [OQ-10](OPEN_QUESTIONS.md) (uzavřena tímto nálezem).
-
-**Návrh textu issue** (odesílá autor, po vlastním zopakování):
-
-> **The new-transaction form silently saves a negative amount as positive (6.7.14)**
->
-> Steps: on `/transactions/create/withdrawal`, fill in a description, an existing source account, a
-> new destination account name, and type `-5` into the amount field. Submit.
->
-> Actual: the form sends `POST /api/v1/transactions` with `"amount":"-5"`, which the API accepts (200)
-> and stores as `5.000000000000` — the sign is silently dropped. Sending `"amount":"-5"` directly to
-> the API (without the form) is rejected with 422.
->
-> Expected: either the form rejects the value like the API does, or it visibly corrects it before
-> submitting, instead of silently changing what the user typed.
+  z banky), uvidí v poli hodnotu bez znaménka ihned po napsání, bez jakéhokoliv upozornění, že se
+  vstup změnil. Transakce se pak uloží s kladnou částkou, kterou uživatel nezadal — ne kvůli chybě v
+  uložení, ale protože pole samo odmítlo minus přijmout.
+- **Ověřeno na nejnovější verzi:** ano (2026-12-04). 6.7.14 je nejnovější stabilní vydání.
+- **Související:** [OQ-10](OPEN_QUESTIONS.md) (uzavřena tímto pozorováním).
 
 ### F-011 Zablokované přihlášení vrací 500 s cestou k souboru místo chybové hlášky
 - **Typ:** bug

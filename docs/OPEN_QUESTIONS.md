@@ -97,26 +97,31 @@ v prošlých stránkách neodpovídá. Rozhodnout po explorativním testování.
   a u rozpočtu. Hlídá TC-TRX-12.
 
 ### OQ-08 Jaký je přesný limit pokusů o přihlášení? (uzavřeno ve fázi 3)
-- **Ověřeno (fáze 3):** limit je **2 neúspěšné pokusy**; třetí vrací „Too many login attempts“ jako
-  chybovou stránku 500, ne jako hlášku na formuláři (zapsáno jako [F-011](FINDINGS.md)).
 - **Mechanismus ověřen přímo ve zdrojovém kódu** (`app/Http/Controllers/Auth/LoginController.php`,
   `vendor/laravel/ui/auth-backend/ThrottlesLogins.php` v kontejneru `app`):
   - `throttleKey()` vrací **jen IP klienta** (`Str::transliterate($request->ip())`) — žádnou
     kombinaci s e-mailem. Limit je tedy sdílený mezi všemi účty přihlašovanými ze stejného počítače.
-  - `incrementLoginAttempts()` se volá na **začátku** každého pokusu o přihlášení, úspěšného i
-    neúspěšného, ještě před ověřením hesla.
   - Výchozí hodnoty Laravelu (aplikace je nepřepisuje): **5 pokusů / 1 minuta** (`maxAttempts() = 5`,
     `decayMinutes() = 1`).
+  - `LoginController::login()` volá `incrementLoginAttempts()` **dvakrát** za každý neúspěšný pokus:
+    jednou hned na začátku metody, ještě před ověřením hesla (i u správného hesla), a podruhé po
+    neúspěšném `attemptLogin()`. Proto 2 neúspěšné pokusy = 4 navýšení čítače, a úvodní navýšení
+    třetího pokusu (ještě před ověřením hesla) ho posune na 5 — limit se tedy zdánlivě projeví už po
+    **2 neúspěšných pokusech** (třetí pokus skončí zablokováním), ačkoliv samotné číslo limitu v kódu
+    zůstává 5.
   - Úspěšné přihlášení svůj vlastní pokus následně smaže (`clearLoginAttempts()` v
     `sendLoginResponse()`), ale až po zápisu — souběžné pokusy ze stejné IP tedy mezitím čítač
     navýší, než se stihne smazat.
+- **Ověřeno (fáze 3):** v testu (2 neúspěšné pokusy, pak třetí) třetí pokus vrací „Too many login
+  attempts“ jako chybovou stránku 500, ne jako hlášku na formuláři (zapsáno jako [F-011](FINDINGS.md)).
 - **Dopad na testy:** dřívější architektura (worker-scoped fixtures, každý worker se při startu
-  sám přihlašoval jako A i B) dávala při více workerech snadno přes 5 přihlášení za minutu ze
+  sám přihlašoval jako A i B) dávala při více workerech snadno přes 5 navýšení za minutu ze
   stejné IP a část z nich skončila zablokovaná (stejný symptom jako F-011, jen bez neúspěšného
   hesla). Opraveno přesunem přihlašování do `tests/ui/sessions/sessions.setup.ts` — přihlašuje
   sériově, jedno po druhém, a limit vynuluje před každou dávkou 4 přihlášení.
 - **Řešení pro testy se špatným heslem:** TC-AUTH-07 a TC-AUTH-03 běží dál v odděleném, sériovém
-  projektu `ui-auth-throttle`, který limit vynuluje před sebou i po sobě.
+  projektu `ui-auth-throttle`, který limit vynuluje před každým testem (`beforeEach`), aby test
+  vždy začínal z čistého čítače a nezávisel na tom, co běželo před ním.
 
 ### OQ-02 Bude úvodní průvodce (tour) překážet UI testům? (uzavřeno ve fázi 3)
 - Po prvním nastavení se na dashboardu objeví okno průvodce s tlačítkem „Close Tour“.
@@ -144,11 +149,15 @@ v prošlých stránkách neodpovídá. Rozhodnout po explorativním testování.
 ### OQ-10 Uloží formulář záporně zadanou částku jako kladnou? (uzavřeno ve fázi 3)
 - **Zopakováno automatickým testem (TC-TRX-13, fáze 3):** do pole částky formuláře „Create new
   withdrawal“ zadáno přesně `-5`, formulář odeslán.
-- **Potvrzeno:** API dostane `POST /api/v1/transactions` s `"amount":"-5"` a odpoví **200** (ne 422
-  jako při stejné hodnotě poslané přímo přes API, ověřeno ve fázi 1A). Transakce se uloží s částkou
-  `5.000000000000` (zdroj klesne, cíl stoupne o 5) — formulář znaménko tiše odstraní, bez chyby nebo
-  upozornění.
-- Zapsáno jako [F-010](FINDINGS.md).
+- **Potvrzeno z trace (skutečné tělo požadavku, ne jen předpoklad):** požadavek, který prohlížeč
+  skutečně odešle na `POST /api/v1/transactions`, obsahuje už `"amount":"5"` — formulář znaménko
+  odstraní **dřív**, než se požadavek sestaví, ne až po odpovědi API. API samotné zápornou částku
+  nikdy neuvidí, takže srovnání s přímým voláním API (422, ověřeno ve fázi 1A) je zavádějící — obě
+  vrstvy zápornou částku odmítají, jen formulář jinak a dřív.
+- **Příčina ověřena v kódu aplikace** (`public/build/assets/filter-foreign-currencies-*.js`):
+  `` n.charAt(0)===`-`&&(n=n.substring(1)) `` v handleru změny pole částky výslovně odstraní úvodní
+  mínus. Jde o záměrné chování formuláře, ne o chybu — zapsáno jako pozorování
+  [F-010](FINDINGS.md), ne jako bug.
 
 ## Ověřená fakta (fáze 0)
 

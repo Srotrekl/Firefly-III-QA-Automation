@@ -91,12 +91,12 @@ hláškou mířící na chybějící klíč, místo 30s timeoutu jinde ve formul
 
 `env:down` → `env:up`, potom (bez `.auth/`, úplně čerstvé):
 
-| Běh | Výsledek |
-|---|---|
-| `lint`, `typecheck` | bez chyb |
-| `npx playwright test --project=ui-chromium --project=ui-auth-throttle --repeat-each=5` (1. běh, čerstvé prostředí) | 219 z 219 |
-| `npx playwright test --project=ui-chromium --project=ui-auth-throttle --repeat-each=5` (2. běh) | 219 z 219 |
-| `npm test` (celá sada, výchozí nastavení jako v CI) | 211 z 211 |
+| Běh | Projekty (včetně závislostí) | Výsledek |
+|---|---|---|
+| `lint`, `typecheck` | – | bez chyb |
+| `npx playwright test --project=ui-chromium --project=ui-auth-throttle --repeat-each=5` (1. běh, čerstvé prostředí, bez `.auth/`) | `setup`, `sessions-setup`, `api`, `ui-chromium`, `ui-auth-throttle-setup`, `ui-auth-throttle`, `ui-auth-throttle-teardown` | 219 z 219 |
+| `npx playwright test --project=ui-chromium --project=ui-auth-throttle --repeat-each=5` (2. běh, stejné `.auth/` znovu použité) | tytéž | 219 z 219 |
+| `npm test` (bez argumentů, výchozí nastavení jako v CI) | všech 9 projektů: `setup`, `sessions-setup`, `api`, `ui-chromium`, `db`, `api-exclusive`, `ui-auth-throttle-setup`, `ui-auth-throttle`, `ui-auth-throttle-teardown` | 211 z 211 |
 
 Dřívější experiment (tabulka výše) proběhl ještě před opravou tour a je zdokumentovaný jako důkaz
 příčiny, ne jako finální stav.
@@ -120,8 +120,14 @@ vs. 11 UI) tenhle poměr silně zkresluje opačným směrem a nepoužívá se tu
 
 | ID | Co | Typ |
 |---|---|---|
-| F-010 | Formulář nové transakce tiše uloží zápornou částku jako kladnou | bug |
+| F-010 | Formulář nové transakce odstraní znaménko minus z pole částky za psaní | pozorování |
 | F-011 | Zablokované přihlášení vrací 500 s cestou k souboru místo chybové hlášky | bug |
+
+F-010 byl ve zprávě po prvním vyšetřování (TC-TRX-13 obdrží 200 a uloženou kladnou částku) nejdřív
+zapsán jako bug s předpokladem, že formulář posílá API zápornou hodnotu, kterou si API samo "opraví".
+Trace skutečného požadavku to vyvrátil: tělo, které prohlížeč odešle, obsahuje už `"amount":"5"`.
+Příčina je v JS formuláře (`n.charAt(0)==='-'&&(n=n.substring(1))` v handleru pole částky) — znaménko
+minus se odstraní záměrně, hned při psaní, dřív než se o API vůbec uvažuje. Přeřazeno na pozorování.
 
 Podrobnosti ve [FINDINGS.md](../FINDINGS.md). Nic nebylo odesláno. Žádný nález z vyšetřování
 souběhu/tour se do FINDINGS nezapsal — jde o zatížení/chování testovacího prostředí a časování vlastní

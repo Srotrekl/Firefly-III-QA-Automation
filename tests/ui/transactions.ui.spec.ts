@@ -29,7 +29,8 @@ test.describe('Transactions', { tag: ['@regression'] }, () => {
   });
 
   test('TC-TRX-13 Negative amount typed in the withdrawal form', async ({ page, api, data }) => {
-    // Arrange: finding F-010, see docs/FINDINGS.md and OQ-10
+    // Arrange: the amount field strips a leading "-" itself while typing (F-010, OQ-10) — a
+    // deliberate field behaviour, confirmed in the application's own JS, not a bug
     const source = await data.accountWithBalance('source', '100');
     const description = data.name('negative');
     const newTransaction = new NewTransactionPage(page);
@@ -42,9 +43,10 @@ test.describe('Transactions', { tag: ['@regression'] }, () => {
     await newTransaction.fillAmount('-5');
     const status = await newTransaction.submit();
 
-    // Assert: the form saves the amount as positive, without any error or warning (F-010).
-    // Found through the search, by the transaction's own unique description: not the page's own
-    // flash message or redirect URL, both subject to the same cross-talk (session.fixtures.ts).
+    // Assert: the field already strips the "-" while typing, so the transaction is saved as
+    // positive with no error (F-010). Found through the search, by the transaction's own unique
+    // description: not the page's own flash message or redirect URL, both subject to the same
+    // cross-talk (session.fixtures.ts).
     expect(status).toBe(200);
     expect(await balanceInCents(api, source.id)).toBe(9500);
     const response = await api.get('/api/v1/search/transactions', {

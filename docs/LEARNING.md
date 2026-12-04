@@ -389,14 +389,21 @@ závislostí) × 1. Žádný test se nevynechává, jen se neopakuje to, co bě�
 **Ověřeno:** `npx playwright test --project=<jméno> --list` ukáže přesný rozpad po souborech.
 
 ### Login throttle Firefly III je záměrné chování, testy ho obcházejí
-Firefly III po pár pokusech o přihlášení ze stejné IP (bez ohledu na účet a bez ohledu na úspěch)
-na minutu zablokuje další přihlášení (`ThrottlesLogins`, Laravel). To je žádoucí ochrana proti
-hádání hesla, ne chyba. Testovací běh ale ze stejného počítače loguje desítky uživatelů najednou,
-takže by na vlastní IP limit snadno narazil. `php artisan cache:clear` mezi dávkami přihlášení
+Firefly III po pár pokusech o přihlášení ze stejné IP (bez ohledu na účet) na minutu zablokuje další
+přihlášení (`ThrottlesLogins`, Laravel) — to je žádoucí ochrana proti hádání hesla, ne chyba. Limit v
+kódu je 5 navýšení čítače za minutu, ale `LoginController::login()` navyšuje čítač **dvakrát** za
+každý neúspěšný pokus (jednou hned na začátku, před ověřením hesla, podruhé po neúspěšném pokusu) —
+proto se zablokování zdánlivě projeví už po 2 neúspěšných pokusech (třetí pokus skončí zablokováním).
+Úspěšné přihlášení svůj čítač smaže (`clearLoginAttempts()`), ale až po zápisu, takže souběžné pokusy
+ze stejné IP ho mezitím stihnou navýšit. Podrobný mechanismus v [OQ-08](OPEN_QUESTIONS.md).
+
+Testovací běh ale ze stejného počítače loguje desítky uživatelů najednou, takže by na vlastní limit
+snadno narazil. `php artisan cache:clear` mezi dávkami přihlášení
 ([sessions.setup.ts](../tests/ui/sessions/sessions.setup.ts)) je **jen pomůcka testovacího
 prostředí** — maže čítač, aby test prostředí neblokovalo sám sobě. V produkci se takhle throttle
-nikdy nemaže; limit samotný testuje samostatně `ui-auth-throttle` (TC-AUTH-07), ten se cache:clear
-nedotýká předem schválně, aby limit zažil naostro.
+nikdy nemaže. Limit samotný testuje `ui-auth-throttle` (TC-AUTH-07): ten si limit vynuluje
+(`beforeEach`) před **každým** testem v souboru, aby start byl vždy stejný a nezávisel na tom, co
+běželo předtím — chování throttlu samotného to neobchází, jen zajišťuje spolehlivý výchozí stav.
 **V kódu:** [docker.ts](../src/docker.ts), [sessions.setup.ts](../tests/ui/sessions/sessions.setup.ts),
 TC-AUTH-07 v [auth-throttle.ui.spec.ts](../tests/ui/throttle/auth-throttle.ui.spec.ts).
 
@@ -450,46 +457,17 @@ nutnosti cokoliv v aplikaci měnit.
 
 ## Kontrolní otázky – Fáze 3
 
-(Odpovědi napsala AI.)
+Odpověz vlastními slovy.
 
 1. `browser.newContext()` v Playwright Test zdědí `storageState` z nastavení projektu, pokud ho
    výslovně nepřepíšeš. Proč to může být nebezpečné právě v testu, který si myslí, že dostává čistou,
    nepřihlášenou session?
 
-   Protože test o tom nemusí vůbec vědět. `browser.newContext()` vypadá jako obecné API, které vytvoří
-   prázdný prohlížeč bez jakéhokoliv stavu — tak se chová v samostatném Playwright API i v dokumentaci
-   k „obyčejnému“ Playwrightu. V Playwright Test ale `browser` pochází z fixture, která je svázaná s
-   právě běžícím projektem, a `newContext()` k výchozím hodnotám potichu přidá `use` nastavení toho
-   projektu, včetně `storageState`. Test, co má ověřit čerstvé, nepřihlášené chování (třeba přihlašovací
-   formulář), tak dostane kontext, který je už přihlášený jako uživatel z `storageState` projektu — bez
-   chyby, beze změny v kódu testu, jen podle toho, který projekt test spustil. Jediná obrana je zadat
-   `storageState: { cookies: [], origins: [] }` výslovně, kdykoliv test čistou session skutečně
-   potřebuje.
-
-2. Login throttle Firefly III počítá do limitu i úspěšná přihlášení a váže ho jen na IP adresu
-   klienta, ne na konkrétní účet. Jaký je rozdíl mezi tím a limitem vázaným na kombinaci účet+IP, a
-   proč na to testovací architektura (sériové přihlašování, vynulování limitu) musela brát ohled?
-
-   Limit podle účtu+IP by blokoval jen opakované pokusy o ten samý účet ze stejného místa — běžný
-   uživatel, co se dvakrát přihlásí správně za sebou, by na něj nikdy nenarazil, protože se počítá jen
-   k jednomu konkrétnímu páru. Limit jen podle IP ale sdílí jedno počítadlo mezi úplně všemi účty a
-   všemi pokusy (úspěšnými i neúspěšnými) z daného místa. To znamená, že testovací běh, který ze
-   stejného počítače přihlašuje dva uživatele napříč mnoha souběžnými workery, nemůže počítat s tím, že
-   „úspěšné přihlášení se nepočítá“ nebo že „každý účet má svůj vlastní limit“ — reálně sdílí jedno
-   společné počítadlo s limitem 5 za minutu úplně se vším ostatním, co se z tohoto počítače zrovna
-   přihlašuje. Proto musí testy přihlašovat sériově (ne víc najednou) a limit si mezi dávkami sami
-   nulovat, jinak by test běh zablokoval sám sebe, i když každé jednotlivé přihlášení bylo v pořádku.
+2. Login throttle Firefly III váže limit jen na IP adresu klienta, ne na konkrétní účet, a jeden
+   neúspěšný pokus navýší čítač dvakrát (OQ-08). Jaký je rozdíl mezi tím a limitem vázaným na
+   kombinaci účet+IP, a proč na to testovací architektura (sériové přihlašování, vynulování limitu)
+   musela brát ohled?
 
 3. Oprava úvodní tour nezavírá dialog za běhu, ale předem nastaví serverovou preferenci
    (`shown_demo_*`) přes API. Proč je tohle spolehlivější než zkoušet dialog zavírat čím dál
    důmyslněji (znovu před klikem, kontrola překryvu místo tlačítka, …)?
-
-   Protože reaktivní zavírání vždy závisí na tom, že test uhodne všechny způsoby, jakými se widget může
-   objevit, a na to, že widget nabízí spolehlivý způsob, jak ho zavřít. V tomto případě ani jedno
-   neplatilo: tour se někdy objevila až po kontrole, a v jednom případě se objevil jen ztmavovací
-   překryv úplně bez viditelného tlačítka — ten by žádné „zavři, pokud je vidět tlačítko“ řešení nikdy
-   nenašlo, protože tlačítko tam nebylo. Nastavení preference předem obchází celý tenhle problém: tour
-   se vůbec nespustí, takže test nemusí nic hádat ani na nic reagovat. Je to navíc řešení přes běžné,
-   zdokumentované rozhraní aplikace (`POST /api/v1/preferences`) — ne obcházení ani zásah do aplikace
-   samotné, jen použití stejné cesty, jakou by preferenci nastavil normální uživatel kliknutím na „Close
-   Tour“.
