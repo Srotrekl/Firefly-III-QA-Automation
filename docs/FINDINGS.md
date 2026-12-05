@@ -339,6 +339,8 @@ níže je jen text za dvojtečkou.
 
 ### F-012 Přihlášení se zablokuje už po 2 neúspěšných pokusech, ne po zdokumentovaných 5
 - **Typ:** bug
+- **Severity:** nízká (zvažováno i „střední“ po úvaze o DoS, vráceno zpět — zdůvodnění viz
+  „Posouzení severity“ níže)
 - **Verze:** Firefly III 6.7.14 (`fireflyiii/core:version-6.7.14`), PostgreSQL 18
 - **Kroky:**
   1. Otevřít `/login` a odeslat formulář se správným e-mailem a špatným heslem. Zopakovat ještě
@@ -373,14 +375,61 @@ níže je jen text za dvojtečkou.
   která se v originále nikdy nesejdou (originál increment na začátku vůbec nemá). Hodnota
   `maxAttempts()=5` zůstává nedotčená a nikde se nezdvojnásobuje úmyslně vedle ní, takže efektivní
   limit (2 neúspěšné pokusy) neodpovídá deklarovanému (5) nikde v kódu ani v uživatelské zprávě.
+- **Throttle key je ověřeně jen IP adresa klienta, ne účet** (doklad, ne odhad):
+  `app/Http/Controllers/Auth/LoginController.php:286-289` (verze 6.7.14):
+  ```php
+  protected function throttleKey(Request $request): string
+  {
+      return Str::transliterate($request->ip());
+  }
+  ```
+  Tohle je **přepsaná** metoda — výchozí implementace ve standardním Laravel traitu
+  `vendor/laravel/ui/auth-backend/ThrottlesLogins.php:90-93` je `username|ip`, ne jen `ip`:
+  ```php
+  protected function throttleKey(Request $request)
+  {
+      return Str::transliterate(Str::lower($request->input($this->username())).'|'.$request->ip());
+  }
+  ```
+  Firefly III tedy záměrně odstraňuje uživatelské jméno z klíče a klíčuje jen podle IP — to je
+  potvrzeno přímo v kódu, ne odvozeno z pozorování se dvěma e-maily. `LoginController` používá oba
+  traity (`use AuthenticatesUsers; use ThrottlesLogins;`, řádky 62-63) a nepřepisuje `maxAttempts()`
+  ani `decayMinutes()` — ty tedy zůstávají na výchozích hodnotách z traitu
+  (`vendor/laravel/ui/auth-backend/ThrottlesLogins.php:110-113` → `maxAttempts()=5`,
+  řádky 120-123 → `decayMinutes()=1`, obojí ověřeno `grep` přímo v běžícím kontejneru, ne odhadem).
 - **Dopad:** uživatel má ve skutečnosti méně pokusů o zadání hesla, než kolik by odpovídalo nastavení
   `maxAttempts()=5` v knihovně, kterou aplikace používá — citelnější omezení, než autor pravděpodobně
   zamýšlel, bez odpovídajícího zdokumentovaného chování.
+- **Posouzení severity (přírůstkový dopad chyby, ne DoS obecně):** DoS na přihlášení ze sdílené IP
+  (viz throttle key výše) existuje **i bez tohoto bugu** — s nepřepisovaným `maxAttempts()=5` by stačilo
+  5 neúspěšných pokusů ze stejné IP a efekt by byl stejný (zablokování přihlášení všem na té IP na
+  `decayMinutes()=1` minutu). Tento nález tu věc nezpůsobuje, jen ji **zrychluje** (5 → 2 pokusy) a navíc
+  matoucí pro legitimního uživatele, který si jen dvakrát spletl heslo a čeká ještě 3 pokusy, které
+  dokumentace/knihovna slibuje. Bez silnějšího argumentu než zrychlení existujícího chování nejde o
+  kvalitativně nový bezpečnostní problém, proto zůstává severity **nízká**; DoS na sdílené IP je uveden
+  jako kontext/vysvětlení dopadu, ne jako důvod ke zvýšení.
 - **Důkaz:** `tests/ui/throttle/auth-throttle.ui.spec.ts`, TC-AUTH-10 (nový test, viz níže) — ověřuje
   přesně, že 2. pokus (špatné heslo) ještě projde normálně a 3. pokus (i se správným heslem) je už
   zablokovaný stránkou 500.
-- **Ověřeno na nejnovější verzi:** ano (2026-12-04). 6.7.14 je nejnovější stabilní vydání.
-- **Už nahlášeno?** Hledání v issues `firefly-iii/firefly-iii` nic odpovídajícího nenašlo.
+- **Ověřeno na nejnovější verzi:** ano (2026-12-05). 6.7.14 je nejnovější stabilní vydání a shipnutý
+  soubor je byte-identický s aktuálním `main` upstream repozitáře k tomuto datu (`diff` proti
+  `app/Http/Controllers/Auth/LoginController.php` staženém přes GitHub API, žádný rozdíl). Bug tedy
+  **není opraven** ani na nejnovějším `main` (poslední commit dotýkající se souboru:
+  `1b0d38daa6`, 2026-09-18 „Fix phpstan issue.“ — nic, co by se týkalo dvojitého inkrementu).
+  Dvojité volání `incrementLoginAttempts()` zavedl commit `7945066fde2d1c45b7457748d54d9bf5789c0e13`
+  (2026-07-01, „Check locked out status before validation, not after.“) — do té doby metoda
+  `login()` volala throttle-kontrolu jinak a tento bug neměla. `throttleKey()` override přibyl později,
+  v commitu `3cc6dfe9205528e71babcb139a159bf0d13477ab` (2026-09-18, „Clean up login attempt routine.“).
+- **Už nahlášeno?** Upstream nenahlášeno k 2026-12-05.
+  - **Issues** (`gh search issues --repo firefly-iii/firefly-iii`, otevřené i zavřené) podle: „login
+    throttle“, „too many login attempts“, „incrementLoginAttempts“, „maxAttempts login“, „login
+    lockout“, „5 login attempts“, „brute force login“, „account lockout“, „login attempts blocked“ —
+    žádný odpovídající issue nenalezen.
+  - **Discussions** (`gh api graphql`, `search(type: DISCUSSION)` nad `firefly-iii/firefly-iii`) podle:
+    „login throttle“, „too many login attempts“, „incrementLoginAttempts“, „login lockout“,
+    „throttleKey“, „5 attempts“, „throttled“, „blocked after“, „rate limit login“, „sleep login“ —
+    nalezené diskuze se týkají jiných témat (reset hesla bez e-mailu, zapomenuté heslo, zablokovaný
+    administrátor jiným způsobem, délka hesla) — žádná odpovídá tomuto dvojitému inkrementu.
 - **Související:** [F-011](FINDINGS.md), [OQ-08](OPEN_QUESTIONS.md).
 
 **Návrh textu issue** (odesílá autor, po vlastním zopakování):
@@ -399,6 +448,13 @@ níže je jen text za dvojtečkou.
 >
 > Expected: `ThrottlesLogins::maxAttempts()` returns 5 and is not overridden, so the lockout should
 > only trigger after 5 failed attempts, not 2.
+>
+> Impact: `throttleKey()` is keyed only by client IP, not by account (an explicit override of the
+> trait's own `username|ip` default — see `ThrottlesLogins::throttleKey()`), so a lockout from this
+> bug affects every user logging in from that IP, not just the one making the failed attempts. That
+> IP-wide lockout already exists without this bug, at the documented 5 attempts; this bug only halves
+> how many attempts it takes to trigger it (5 → 2) and is confusing for a legitimate user who expects
+> 5 tries, not 2.
 >
 > Suggested fix: remove the `incrementLoginAttempts()` call at the top of `login()` (before
 > `hasTooManyLoginAttempts()` is checked) and keep only the one after a failed `attemptLogin()`,
