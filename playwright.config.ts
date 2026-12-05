@@ -55,6 +55,9 @@ export default defineConfig({
       testMatch: '**/*.ui.spec.ts',
       // these run alone, in the ui-auth-throttle project below (finding F-011)
       testIgnore: '**/throttle/**',
+      // "@exclusive" tests (e.g. TC-SEC-04, which toggles the application-wide single_user_mode
+      // setting) run alone, in ui-chromium-exclusive below, for the same reason as F-004
+      grepInvert: /@exclusive/,
       // "api" is also a dependency, not just "setup"/"sessions-setup": with neither depending on the
       // other, Playwright ran both at once, and the application's PHP-FPM pool (capped at 20 worker
       // processes, not ours to raise) could not keep up with both sets of requests together — a
@@ -63,6 +66,18 @@ export default defineConfig({
       // the default for a test that does not import src/fixtures/session.fixtures.ts (directly or
       // through data.fixtures.ts / ui.fixtures.ts): those get a session of their own per worker
       // instead, so that concurrent workers never share one Laravel session (see that file)
+      use: { ...devices['Desktop Chrome'], storageState: userStateFiles.a },
+    },
+    {
+      // UI tests that disturb others by changing application-wide configuration (e.g.
+      // single_user_mode): one at a time, after everything else that could read or rely on it
+      name: 'ui-chromium-exclusive',
+      testDir: './tests/ui',
+      testMatch: '**/*.ui.spec.ts',
+      testIgnore: '**/throttle/**',
+      grep: /@exclusive/,
+      workers: 1,
+      dependencies: ['setup', 'sessions-setup', 'api', 'ui-chromium'],
       use: { ...devices['Desktop Chrome'], storageState: userStateFiles.a },
     },
     {
@@ -78,7 +93,7 @@ export default defineConfig({
       testMatch: '**/*.api.spec.ts',
       grep: /@exclusive/,
       workers: 1,
-      dependencies: ['api', 'ui-chromium', 'db'],
+      dependencies: ['api', 'ui-chromium', 'ui-chromium-exclusive', 'db'],
     },
     {
       // resets the login throttle (finding F-011) before the throttle tests run
@@ -101,7 +116,14 @@ export default defineConfig({
       testMatch: '**/*.ui.spec.ts',
       workers: 1,
       fullyParallel: false,
-      dependencies: ['ui-auth-throttle-setup', 'api', 'ui-chromium', 'db', 'api-exclusive'],
+      dependencies: [
+        'ui-auth-throttle-setup',
+        'api',
+        'ui-chromium',
+        'ui-chromium-exclusive',
+        'db',
+        'api-exclusive',
+      ],
       use: { ...devices['Desktop Chrome'] },
     },
   ],

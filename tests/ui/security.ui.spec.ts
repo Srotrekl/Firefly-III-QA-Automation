@@ -56,7 +56,7 @@ test.describe('Registration and guest pages', { tag: ['@regression', '@security'
   // project's own logged-in storageState
   test.use({ storageState: { cookies: [], origins: [] } });
 
-  test('TC-SEC-04 Owner can enable registration', async ({ page, api }) => {
+  test('TC-SEC-04 Owner can enable registration @exclusive', async ({ page, api }) => {
     // Arrange
     const register = new RegisterPage(page);
     expect(await isRegistrationClosed(api), 'registration was already open').toBe(true);
