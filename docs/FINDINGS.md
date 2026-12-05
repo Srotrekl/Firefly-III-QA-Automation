@@ -20,7 +20,7 @@ s odkazem.
 | F-009 | CSV export pokladniček vrací 500, jakmile nějaká existuje | Piggy bank CSV export returns 500 once a piggy bank exists | bug | střední | ne |
 | F-010 | Formulář nové transakce odstraní znaménko minus z pole částky za psaní | The new-transaction form strips a leading minus sign from the amount field while typing | pozorování | nízká | ne |
 | F-011 | Zablokované přihlášení vrací 500 s cestou k souboru místo chybové hlášky | A throttled login returns 500 with a file path instead of a form error | bug | nízká | ne |
-| F-012 | Přihlášení se zablokuje už po 2 neúspěšných pokusech, ne po zdokumentovaných 5 | Login locks out after 2 failed attempts, not the documented 5 | bug | nízká | ne |
+| F-012 | Přihlášení se zablokuje už po 2 neúspěšných pokusech, ne po zdokumentovaných 5 | Login locks out after 2 failed attempts, not the documented 5 | bug | střední | ne |
 
 ### F-001 Hledání účtů bez shody vrací 500, když se současně mažou účty
 - **Typ:** bug
@@ -339,6 +339,7 @@ níže je jen text za dvojtečkou.
 
 ### F-012 Přihlášení se zablokuje už po 2 neúspěšných pokusech, ne po zdokumentovaných 5
 - **Typ:** bug
+- **Severity:** střední (zvýšeno z původního návrhu „nízká“ po doplnění dopadu, viz níže)
 - **Verze:** Firefly III 6.7.14 (`fireflyiii/core:version-6.7.14`), PostgreSQL 18
 - **Kroky:**
   1. Otevřít `/login` a odeslat formulář se správným e-mailem a špatným heslem. Zopakovat ještě
@@ -376,11 +377,23 @@ níže je jen text za dvojtečkou.
 - **Dopad:** uživatel má ve skutečnosti méně pokusů o zadání hesla, než kolik by odpovídalo nastavení
   `maxAttempts()=5` v knihovně, kterou aplikace používá — citelnější omezení, než autor pravděpodobně
   zamýšlel, bez odpovídajícího zdokumentovaného chování.
+  - **Bezpečnostní dopad (DoS na přihlášení):** klíč limitu je jen IP adresa klienta, ne účet
+    (`throttleKey()`, viz F-011/OQ-08) — zablokování tedy postihne **všechny** uživatele přihlašující
+    se ze stejné IP (společná síť, NAT, firma, veřejné Wi-Fi), ne jen útočníkův vlastní pokus. Protože
+    dvojitý inkrement snižuje efektivní limit z 5 na 2 neúspěšné pokusy, stačí útočníkovi/kolegovi ze
+    stejné sítě **poloviční počet pokusů**, než aplikace deklaruje, aby na minutu zablokoval
+    přihlášení všem na té IP — tedy snadněji dostupný DoS na přihlašování, než by odpovídalo
+    zdokumentovanému (nezměněnému) nastavení knihovny. Proto severity **střední**, ne nízká: nejde jen
+    o matoucí chybovou hlášku, ale o reálně snazší způsob, jak komukoliv na sdílené síti znepřístupnit
+    přihlášení.
 - **Důkaz:** `tests/ui/throttle/auth-throttle.ui.spec.ts`, TC-AUTH-10 (nový test, viz níže) — ověřuje
   přesně, že 2. pokus (špatné heslo) ještě projde normálně a 3. pokus (i se správným heslem) je už
   zablokovaný stránkou 500.
 - **Ověřeno na nejnovější verzi:** ano (2026-12-04). 6.7.14 je nejnovější stabilní vydání.
-- **Už nahlášeno?** Hledání v issues `firefly-iii/firefly-iii` nic odpovídajícího nenašlo.
+- **Už nahlášeno?** Upstream nenahlášeno k 2026-12-05. Hledáno (`gh search issues --repo
+  firefly-iii/firefly-iii`, otevřené i zavřené) podle: „login throttle“, „too many login attempts“,
+  „incrementLoginAttempts“, „maxAttempts login“, „login lockout“, „5 login attempts“, „brute force
+  login“, „account lockout“, „login attempts blocked“ — žádný odpovídající issue nenalezen.
 - **Související:** [F-011](FINDINGS.md), [OQ-08](OPEN_QUESTIONS.md).
 
 **Návrh textu issue** (odesílá autor, po vlastním zopakování):
@@ -399,6 +412,11 @@ níže je jen text za dvojtečkou.
 >
 > Expected: `ThrottlesLogins::maxAttempts()` returns 5 and is not overridden, so the lockout should
 > only trigger after 5 failed attempts, not 2.
+>
+> Impact: `throttleKey()` is keyed only by client IP, not by account, so this lockout affects every
+> user logging in from that IP, not just the one making the failed attempts. Halving the effective
+> attempt count makes it correspondingly easier for anyone sharing an IP with a target (same office,
+> NAT, public network) to lock out everyone's login on that network for a minute.
 >
 > Suggested fix: remove the `incrementLoginAttempts()` call at the top of `login()` (before
 > `hasTooManyLoginAttempts()` is checked) and keep only the one after a failed `attemptLogin()`,
