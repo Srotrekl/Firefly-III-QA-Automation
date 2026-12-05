@@ -8,6 +8,7 @@
 // up their flash messages (session.fixtures.ts explains why each worker gets its own session
 // instead). A test checks success through the API instead (the transaction it created exists).
 import { expect, type Locator, type Page } from '@playwright/test';
+import type { SingleResponse, TransactionAttributes } from '../api/types';
 import { expectNoTour } from './tour';
 
 export type TransactionType = 'withdrawal' | 'deposit' | 'transfer';
@@ -62,11 +63,48 @@ export class NewTransactionPage {
 
   /** The status of the transactions API call the form itself makes: 200 on success, 422 on a refusal. */
   async submit(): Promise<number> {
-    const response = this.page.waitForResponse(
-      (candidate) =>
-        candidate.url().includes('/api/v1/transactions') && candidate.request().method() === 'POST',
-    );
-    await this.page.getByRole('button', { name: 'Submit' }).click();
-    return (await response).status();
+    const { status } = await this.submitAndGetId();
+    return status;
+  }
+
+  /**
+   * Like submit(), but also returns the id of the created transaction group (for a DB/E2E test).
+   * The form navigates away on its own right after this response arrives; by the time any
+   * after-the-fact read of the response (waitForResponse, or even the "response" event's own
+   * candidate.json(), which is itself an async CDP round trip) gets to the body, the page has often
+   * already moved past that navigation and the body is gone ("No resource with given identifier
+   * found"). Routing the request instead lets this read the raw body synchronously, inside the
+   * handler that is itself responsible for letting the response continue to the page.
+   *
+   * This only observes: route.fetch() makes the real request (no mocking), and route.fulfill()
+   * is given the real response object with no field of it overridden, so status, headers and body
+   * all reach the page exactly as the server sent them — the handler is read-only, not a stand-in.
+   * The route pattern matches "/api/v1/transactions" requests of any method, because Playwright's
+   * route glob cannot filter by method on its own; the GET the page itself makes to load this form
+   * is matched too, which is why the method is checked and anything that is not this POST is sent
+   * on unchanged via route.fallback() without being touched here at all.
+   */
+  async submitAndGetId(): Promise<{ status: number; id: string }> {
+    const captured: { status: number; body: SingleResponse<TransactionAttributes> | null }[] = [];
+    await this.page.route('**/api/v1/transactions', async (route) => {
+      if (route.request().method() !== 'POST') {
+        await route.fallback();
+        return;
+      }
+      const response = await route.fetch();
+      const status = response.status();
+      const body =
+        status === 200 ? ((await response.json()) as SingleResponse<TransactionAttributes>) : null;
+      captured.push({ status, body });
+      await route.fulfill({ response });
+    });
+    try {
+      await this.page.getByRole('button', { name: 'Submit' }).click();
+      await expect(() => expect(captured).toHaveLength(1)).toPass({ timeout: 10_000 });
+    } finally {
+      await this.page.unroute('**/api/v1/transactions');
+    }
+    const { status, body } = captured[0];
+    return { status, id: body?.data.id ?? '' };
   }
 }

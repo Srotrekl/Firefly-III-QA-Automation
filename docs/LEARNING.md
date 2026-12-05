@@ -499,3 +499,59 @@ Odpověz vlastními slovy.
 3. `TestData.cleanUp()` maže účty podle prefixu jména, ne podle seznamu vytvořených id. Proč tohle
    fungovalo bez úpravy i pro TC-ACC-11, který účet (zdrojový) smaže sám uprostřed testu, dřív než by
    to udělal `cleanUp()`?
+
+## Fáze 4
+
+### Double-entry bookkeeping (podvojné účetnictví)
+Každá transakce ve Firefly III je ve skutečnosti dva řádky v tabulce `transactions`: minus na jedné
+straně, plus na druhé, které se vždy sečtou na 0. I počáteční zůstatek účtu je takhle uložen — jako
+transakce proti skryté „Initial balance account“, ne jako samostatné číslo u účtu.
+**V kódu:** `unbalancedJournals()` v [queries.ts](../src/db/queries.ts), TC-TRX-14.
+
+### Read-only databázový uživatel jen pro čtení, data vznikají přes API
+Testy ve `tests/db/` se nikdy nepokoušejí zapisovat přímo do databáze (read-only uživatel `qa_readonly`
+to ani nedovolí, TC-SMK-05). Když DB test potřebuje vlastní data, vytvoří je přes API (stejně jako UI
+testy) a do databáze se jen dívá, aby ověřil, že to, co API řeklo, souhlasí s tím, co se skutečně
+zapsalo.
+**V kódu:** [db-data.fixtures.ts](../src/fixtures/db-data.fixtures.ts), [integrity.db.spec.ts](../tests/db/integrity.db.spec.ts).
+
+### `toPass()` pro čtení z databáze po akci v UI
+Formulář v UI uloží transakci přes tu samou žádost, ve které databázi zapíše — čtení z READ-ONLY
+spojení hned po odpovědi ale může (vzácně) vidět starší stav, protože jde o jiné spojení k databázi.
+`toPass({ timeout })` celý blok (dotaz + kontrolu) zkouší znovu, dokud neprojde nebo nevyprší čas —
+mnohem bezpečnější než `waitForTimeout` (zakázané pravidlem projektu), protože obvykle uspěje hned a
+čeká jen tehdy, když je to skutečně potřeba.
+**V kódu:** `tests/ui/e2e.ui.spec.ts`, např. TC-TRX-15.
+
+### Proč `getResponseBody`/`response.json()` někdy selže po kliknutí na Submit
+Formulář po úspěšném uložení transakce hned přesměruje na jinou stránku. Pokud se tělo odpovědi čte
+*po* tom, co Playwright čeká na odpověď (`waitForResponse`, nebo i uvnitř vlastního posluchače události
+„response“), může prohlížeč tělo už zahodit, protože mezitím proběhla navigace — Chrome DevTools
+Protocol pak vrátí „No resource with given identifier found“. Řešením je zachytit a přečíst tělo uvnitř
+`page.route()`, který odpověď sám propustí dál až po přečtení, takže navigace nemůže začít dřív.
+
+**Upřesnění:** tohle byl problém jen v rozpracovaném kódu této fáze (první návrh `submitAndGetId()`
+použil `waitForResponse()` + čtení těla), nikdy ne na `main` — původní `submit()` z fáze 3 tělo
+odpovědi nikdy nečetl (jen `status()`), takže na tenhle problém nemohl narazit a žádný z 217 testů na
+`main` nikdy nespadl. Objevilo se to, až když jsem (chybně) přepsal `submit()`, aby interně volal nový
+`submitAndGetId()` — tím začaly i staré testy (TC-TRX-13/16, TC-TRF-09) procházet stejnou rizikovou
+cestou čtení těla, ačkoliv ho vůbec nepotřebují. Opraveno dřív, než jsem cokoli commitnul; podrobný
+průběh a živě zopakovaný důkaz (rozbitý mezikrok vs. opravená verze) jsou v
+[FAZE-4.md](phase-reports/FAZE-4.md).
+**V kódu:** `submitAndGetId()` v [new-transaction.page.ts](../src/pages/new-transaction.page.ts).
+
+## Kontrolní otázky – Fáze 4
+
+Odpověz vlastními slovy.
+
+1. TC-TRX-14 hledá nevyrovnané transakce jen podle `description LIKE '<prefix testu>%'`, ne podle
+   celého uživatele. Proč by hledání podle celého uživatele mohlo způsobit, že test náhodně spadne, i
+   když sám nic špatně neudělal?
+
+2. `submitAndGetId()` v `new-transaction.page.ts` čte tělo odpovědi uvnitř `page.route()`, ne v
+   `waitForResponse` jako původní `submit()`. Co přesně dělá `route.fetch()` a `route.fulfill()` za
+   tebe, a proč musí odpověď „propustit“ dál, i když ji sám přečetl?
+
+3. TC-TRX-18 sčítá `transactions.amount` pro účet a porovnává to s `current_balance` z API — žádná
+   zvláštní logika pro „počáteční zůstatek“ tam není. Proč to funguje, i když testovaný účet měl při
+   vytvoření nastavený `opening_balance`?

@@ -84,7 +84,9 @@ export default defineConfig({
       name: 'db',
       testDir: './tests/db',
       testMatch: '**/*.db.spec.ts',
-      dependencies: ['setup'],
+      // integrity.db.spec.ts creates its own data over the API first (data.fixtures.ts, built on
+      // session.fixtures.ts), so this needs the same dependencies as "api" below, not just "setup"
+      dependencies: ['setup', 'sessions-setup'],
     },
     {
       // tests that disturb others (finding F-004): one at a time, after everything else

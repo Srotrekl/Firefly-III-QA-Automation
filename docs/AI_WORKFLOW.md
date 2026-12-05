@@ -156,6 +156,37 @@ fáze v `TEST_CASES.md`. Chyběl krok „projít `TEST_CASES.md`, vyfiltrovat ř
 stav `hotovo` u všech, nebo zapsat vědomou výjimku“ — to je teď explicitní pravidlo, hlídané před
 každým mergem fáze.
 
+## Fáze 4
+
+| Kdo | Co |
+|---|---|
+| Autor | po reportu k přípravě fáze 4 opravil plán (chyběl jeden E2E a jeden integritní test proti DoD z `PROJECT_PLAN.md`), navrhl oba chybějící scénáře (smazání transakce v UI, zůstatek z API = SUM v SQL); zadal implementaci, read-only DB přístup, `toPass()` místo pevných čekání, kontrolu `TEST_CASES.md` vs. DoD před PR (nové pravidlo z fáze 3b) |
+| Claude Code (Sonnet) | implementoval TC-TRX-14, TC-TRX-18 (DB) a TC-TRX-15, TC-TRF-08, TC-TRX-17 (E2E); každý nový test rozbil a ověřil, že spadne; ověřil živě (skript v kontejneru), že `/transactions/delete/{id}` a tlačítko „Delete permanently“ fungují, než na tom postavil Page Object; opravil skutečný bug nalezený při psaní testů (čtení těla odpovědi po kliknutí na Submit viz níže); zkontroloval `TEST_CASES.md` podle fáze 4 před otevřením PR |
+
+### Vedlejší zjištění při psaní testů (upřesněno po review)
+
+`NewTransactionPage.submit()` na `main` (fáze 3, 217/217 zelené) nikdy tělo odpovědi nečetl, jen
+`status()` — proto s tímhle nikdy neměl problém a nikdy nespadl. Problém vznikl výhradně v mém vlastním
+nedokončeném kódu na této větvi: první návrh `submitAndGetId()` (pro TC-TRX-15/TRF-08, potřebuju i id
+transakce) četl tělo přes `waitForResponse()` + `.json()`, a když jsem (chybně) přepsal `submit()`, aby
+na něm interně stál, začaly stejnou — rizikovou — cestou procházet i tři dřív existující testy
+(TC-TRX-13/16, TC-TRF-09). Spustil jsem je po té změně a všechny tři spadly s CDP chybou „No resource
+with given identifier found“ (formulář po úspěchu hned přesměruje, prohlížeč tělo mezitím zahodí).
+Opraveno (`page.route()`, čte tělo dřív, než ho propustí dál) dřív, než jsem cokoli commitnul — na
+`main` ani v historii této větve tedy nikdy nebyl stav, kde by tyhle 3 testy byly rozbité. Živě
+zopakováno a doloženo na žádost review (dva uložené běhy: rozbitá verze / opravená verze). Podrobně
+v [FAZE-4.md](phase-reports/FAZE-4.md) a [LEARNING.md](LEARNING.md).
+
+### Rozhodnutí, která udělala AI a autor je může změnit
+
+- `unbalancedJournals()` (TC-TRX-14) hledá podle `description LIKE '<prefix>%'`, ne podle celého
+  uživatele — kvůli paralelním testům (CLAUDE.md), ne kvůli výkonu.
+- E2E testy (TC-TRX-15, TC-TRF-08, TC-TRX-17) běží v existujícím projektu `ui-chromium`, ne v novém
+  samostatném projektu — autor zvolil tuto variantu po otázce, jestli je nový projekt nutný (není,
+  tyto testy nic nenarušují jako `@exclusive`).
+- `docs/roadmap.json`: fáze 3 opravena na `done` (byla chybně `planned` i po mergi PR #8/#11); fáze 4
+  na `done` až po schválení tohoto PR.
+
 ## Dashboard v1
 
 | Kdo | Co |

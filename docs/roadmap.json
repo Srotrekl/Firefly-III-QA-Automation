@@ -21,7 +21,7 @@
     "phase": 3,
     "title": "UI tests",
     "summary": "Page objects and key user flows",
-    "status": "planned"
+    "status": "done"
   },
   {
     "phase": 4,
