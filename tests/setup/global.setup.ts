@@ -11,6 +11,7 @@ import {
 } from '@playwright/test';
 import { allowWebhooks, setRegistrationClosed } from '../../src/api/configuration';
 import { apiHeaders } from '../../src/api/headers';
+import { markTourAsSeen, tourSeenPreferenceKeys } from '../../src/api/preferences';
 import type { AboutUserResponse } from '../../src/api/types';
 import { listUsers } from '../../src/api/users';
 import { readSavedToken, saveToken, userStateFiles, type UserKey } from '../../src/auth-files';
@@ -66,6 +67,23 @@ setup('webhooks are enabled', async ({ playwright, baseURL }) => {
   });
   await allowWebhooks(ownerApi);
   await ownerApi.dispose();
+});
+
+// UI tests do not test the first-time "Shepherd" tour; without this, it covers the page in an overlay
+// the moment a brand-new session (sessions.setup.ts gives every worker slot its own) first visits a
+// page, intercepting clicks indefinitely on at least one page where it has no visible close button
+// (docs/LEARNING.md, OPEN_QUESTIONS.md).
+setup('the first-time tour is marked as seen for both users', async ({ playwright, baseURL }) => {
+  for (const user of ['a', 'b'] as const) {
+    const api = await playwright.request.newContext({
+      baseURL,
+      extraHTTPHeaders: apiHeaders(readSavedToken(user)),
+    });
+    for (const key of tourSeenPreferenceKeys) {
+      await markTourAsSeen(api, key);
+    }
+    await api.dispose();
+  }
 });
 
 /** The owner opens the registration only for this one step. */

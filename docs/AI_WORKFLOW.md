@@ -105,6 +105,29 @@ Nálezy zopakovala a popsala AI. Autor je před odesláním do projektu Firefly 
 **Jednorázová výjimka:** PR #4 sloučil na pokyn autora Claude Code (merge commitem), přestože podle
 `CLAUDE.md` slučuje autor.
 
+## Fáze 3
+
+| Kdo | Co |
+|---|---|
+| Autor | zadal fázi 3 (UI), rozsah toků a bezpečnostní testy v UI; rozhodl o architektuře přihlašování (sériový `sessions-setup`, ne worker-scoped fixtures) a o výběru řešení pro souběh `api`/`ui-chromium`; nařídil řízený experiment workers 8/4/2/1 místo hádání opravy; rozhodl o předcházení tour přes preferenci místo reaktivního zavírání |
+| Claude Code (Sonnet) | napsal Page Objects a 10 nových UI testů; každý nový scénář rozbil a ověřil, že spadne; dohledal přes trace dvě skutečné příčiny nestability (autocomplete menu, úvodní tour) místo obcházení příznaku; ověřil throttle a tour mechanismus přímo ve zdrojovém kódu aplikace v kontejneru; napsal report, LEARNING.md a kontrolní otázky |
+
+Nálezy zopakovala a popsala AI. Autor je před odesláním do projektu Firefly III musí zopakovat sám.
+
+### Rozhodnutí, která udělala AI a autor je může změnit
+
+- `ui-chromium` závisí i na `api` (ne jen na `setup`/`sessions-setup`), aby obě sady neběžely souběžně.
+- Preference `shown_demo_*` se nastavují jen pro stránky/objectType, které UI testy v této fázi
+  navštěvují (`tourSeenPreferenceKeys`).
+- `expectNoTour()` zůstává jako pojistka místo úplného smazání kontroly tour.
+
+### Po review
+
+| Kdo | Co |
+|---|---|
+| Review (autor) | po otevření PR #8 opravil nepřesnosti v LEARNING.md (login throttle), F-010 (přeřazeno z bugu na pozorování po ověření skutečného požadavku v trace a kódu formuláře), a doplnění, které projekty běžely za jednotlivými čísly v reportu |
+| Claude Code (Sonnet) | provedl opravy a ověření na základě zadání review |
+
 ## Dashboard v1
 
 | Kdo | Co |

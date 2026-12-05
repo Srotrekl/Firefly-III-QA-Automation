@@ -369,3 +369,105 @@ aby vrstva s jedním testem nezmizela vedle vrstvy se stovkami; přesná čísla
 Část Playwrightu, která rozhoduje, co se o běhu testů vypíše nebo uloží. Vlastní reporter v CI vypisuje
 jen názvy spadlých testů, aby se do veřejného logu nedostaly odpovědi aplikace.
 **V kódu:** [ci-reporter.ts](../src/ci-reporter.ts).
+
+## Fáze 3
+
+### `browser.newContext()` v Playwright Test dědí nastavení projektu
+Očekávali jsme, že `browser.newContext()` zavolané přímo v kódu vytvoří čistý, nepřihlášený
+prohlížeč — tak to dělá samostatný Playwright skript. V testovacím běhu (`@playwright/test`) ale
+`newContext()` pořád dědí volby projektu z `playwright.config.ts`, včetně `storageState`. Ve
+worker-scoped fixtures to znamenalo, že druhé přihlášení (uživatel B) dostalo kontext, který byl už
+přihlášený jako A — ověřeno vypsáním `context.cookies()` hned po `newContext()`. Oprava: explicitně
+předat `storageState: { cookies: [], origins: [] }`, kdykoli má kontext začínat prázdný.
+**V kódu:** `signInAndSave` v [sessions.setup.ts](../tests/ui/sessions/sessions.setup.ts).
+
+### `--repeat-each` opakuje jen zadaný projekt, ne jeho závislosti
+Při `npx playwright test --project=X --repeat-each=5` se pětkrát spustí jen testy projektu `X`.
+Projekty z jeho `dependencies` (např. `setup`) proběhnou jen jednou, bez ohledu na `--repeat-each`.
+Celkový počet testů v reportu proto není násobkem 5 — skládá se z (testy X) × 5 + (testy všech
+závislostí) × 1. Žádný test se nevynechává, jen se neopakuje to, co běží jen jako příprava.
+**Ověřeno:** `npx playwright test --project=<jméno> --list` ukáže přesný rozpad po souborech.
+
+### Login throttle Firefly III je záměrné chování, testy ho obcházejí
+Firefly III po pár pokusech o přihlášení ze stejné IP (bez ohledu na účet) na minutu zablokuje další
+přihlášení (`ThrottlesLogins`, Laravel) — to je žádoucí ochrana proti hádání hesla, ne chyba. Limit v
+kódu je 5 navýšení čítače za minutu, ale `LoginController::login()` navyšuje čítač **dvakrát** za
+každý neúspěšný pokus (jednou hned na začátku, před ověřením hesla, podruhé po neúspěšném pokusu) —
+proto se zablokování zdánlivě projeví už po 2 neúspěšných pokusech (třetí pokus skončí zablokováním).
+Úspěšné přihlášení svůj čítač smaže (`clearLoginAttempts()`), ale až po zápisu, takže souběžné pokusy
+ze stejné IP ho mezitím stihnou navýšit. Podrobný mechanismus v [OQ-08](OPEN_QUESTIONS.md).
+
+Testovací běh ale ze stejného počítače loguje desítky uživatelů najednou, takže by na vlastní limit
+snadno narazil. `php artisan cache:clear` mezi dávkami přihlášení
+([sessions.setup.ts](../tests/ui/sessions/sessions.setup.ts)) je **jen pomůcka testovacího
+prostředí** — maže čítač, aby test prostředí neblokovalo sám sobě. V produkci se takhle throttle
+nikdy nemaže. Limit samotný testuje `ui-auth-throttle` (TC-AUTH-07): ten si limit vynuluje
+(`beforeEach`) před **každým** testem v souboru, aby start byl vždy stejný a nezávisel na tom, co
+běželo předtím — chování throttlu samotného to neobchází, jen zajišťuje spolehlivý výchozí stav.
+**V kódu:** [docker.ts](../src/docker.ts), [sessions.setup.ts](../tests/ui/sessions/sessions.setup.ts),
+TC-AUTH-07 v [auth-throttle.ui.spec.ts](../tests/ui/throttle/auth-throttle.ui.spec.ts).
+
+### Pozorování, které se nepodařilo zopakovat: TC-ACC-13 jednou vrátilo zůstatek 0
+Při jednom běhu `ui-chromium --repeat-each=5 --workers=8` test TC-ACC-13 (založení účtu s počátečním
+zůstatkem 100 v UI) jednou prošel formulářem (302) i nalezením účtu přes API, ale přečtený
+`current_balance` byl `"0"` místo `"100.00"`. Opakovaný pokus o reprodukci (21× samostatně, 2×
+`--repeat-each=10 --workers=8`, tedy 192 dalších běhů TC-ACC-13 pod podobnou i vyšší zátěží) chybu
+nezopakoval. Oprava autocomplete menu (viz níže) tento běh neřešila přímo a nejde doložit, že
+souvislost mezi oběma problémy existuje — proto se toto pozorování nepovažuje za vyřešené, jen za
+nereprodukované.
+**Hypotéza (neověřená):** `current_balance` čte test z API hned po 302 přesměrování formuláře, bez
+čekání na dokončení. Pokud Firefly III zapisuje počáteční zůstatek jako samostatnou transakci po
+vytvoření účtu, může při vysoké zátěži (8 souběžných workerů) nastat okno, kdy je účet už čitelný,
+ale transakce s počátečním zůstatkem ještě ne — test by pak přečetl zůstatek `0`. Nebylo ověřeno
+čtením zdrojového kódu aplikace ani opakovaným čekáním/retry v testu.
+**Podmínky pozorování:** `ui-chromium --repeat-each=5 --workers=8`, celá sada testů spolu (ne
+TC-ACC-13 samostatně) — možná souvislost se zatížením od souběžných testů transakcí/převodů, ne jen
+od souběžných běhů TC-ACC-13 samotného.
+**Další krok, pokud se to zopakuje:** zachytit trace a zkontrolovat, zda `readAccount` proběhlo dřív,
+než se transakce počátečního zůstatku objeví v `/api/v1/transactions` daného účtu; případně zkusit
+`toPass()`/krátký retry na čtení zůstatku, než se přidá do FINDINGS jako nález aplikace.
+
+### Autocomplete menu se po odpovědi API může zavřít dřív, než ho test najde
+Po vyplnění pole účtu v transakci/převodu vrátí Firefly III návrhy z API rychle (desítky až stovky
+ms), ale otevřené menu s návrhy se znovu zavře samo, bez interakce uživatele, pokud nic nestihne
+kliknout — potvrzeno v zachyceném stavu stránky při selhání: pole obsahovalo přesně napsaný text, ale
+žádné menu v DOM nebylo. Delší čekání na viditelnost (`toBeVisible({ timeout: 15000 })`) tohle
+neřešilo, protože menu v tu chvíli nebylo zavírající se, ale už dávno zavřené. Oprava: opakovat celé
+vyplnění pole (ne jen klik), což návrhy znovu otevře.
+**V kódu:** `pickSuggestion` v [new-transaction.page.ts](../src/pages/new-transaction.page.ts).
+
+### Reaktivní zavírání modálního okna nestačí, když aplikace nenabízí spolehlivý zavírací prvek
+Po zavedení `sessions-setup` (každý worker slot má vlastní, čerstvě přihlášenou session) začaly
+nekonzistentně padat čtyři UI testy na 30s timeoutu v `page.waitForResponse`. Experiment (viz report
+fáze 3) nejdřív vyloučil zátěž/souběh jako příčinu (chyba se opakovala stejně při workers=8, 4, 2 i 1).
+Trace ukázal skutečnou příčinu: úvodní „Shepherd“ tour, kterou aplikace ukazuje každému uživateli
+poprvé na každé stránce zvlášť (`shown_demo_<route>_<objectType>` preference) — a čerstvá session ji
+tedy vidí poprvé na každé navštívené stránce. `closeTourIfPresent()` kontrolovala viditelnost tlačítka
+„Close Tour“ jen jednou hned po `goto()`, což neřešilo ani pozdější objevení tour (časový souboj), ani
+případ, kdy se zobrazí jen ztmavovací překryv bez viditelného tlačítka vůbec (trace: Shepherd zřejmě
+nedokázal umístit popup, ale překryv zůstal navždy blokovat kliknutí — 30s opakovaných neúspěšných
+pokusů o klik v trace).
+**Poučení:** když widget třetí strany (zde Shepherd.js) nemá spolehlivý, vždy přítomný způsob zavření,
+není cesta ven zkoušet ho zavírat čím dál spolehlivěji (znovu před klikem, kontrolovat i překryv
+místo tlačítka, …) — je lepší najít, jak si aplikace pamatuje „uživatel už tohle viděl“, a nastavit to
+předem. Firefly III to dělá přes běžnou per-uživatelskou preferenci (`POST /api/v1/preferences`), bez
+nutnosti cokoliv v aplikaci měnit.
+**V kódu:** `src/api/preferences.ts`, krok v [global.setup.ts](../tests/setup/global.setup.ts),
+`expectNoTour()` v [tour.ts](../src/pages/tour.ts) jako pojistka (viz OQ-02).
+
+## Kontrolní otázky – Fáze 3
+
+Odpověz vlastními slovy.
+
+1. `browser.newContext()` v Playwright Test zdědí `storageState` z nastavení projektu, pokud ho
+   výslovně nepřepíšeš. Proč to může být nebezpečné právě v testu, který si myslí, že dostává čistou,
+   nepřihlášenou session?
+
+2. Login throttle Firefly III váže limit jen na IP adresu klienta, ne na konkrétní účet, a jeden
+   neúspěšný pokus navýší čítač dvakrát (OQ-08). Jaký je rozdíl mezi tím a limitem vázaným na
+   kombinaci účet+IP, a proč na to testovací architektura (sériové přihlašování, vynulování limitu)
+   musela brát ohled?
+
+3. Oprava úvodní tour nezavírá dialog za běhu, ale předem nastaví serverovou preferenci
+   (`shown_demo_*`) přes API. Proč je tohle spolehlivější než zkoušet dialog zavírat čím dál
+   důmyslněji (znovu před klikem, kontrola překryvu místo tlačítka, …)?

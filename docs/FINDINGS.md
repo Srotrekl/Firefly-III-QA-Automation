@@ -18,6 +18,9 @@ s odkazem.
 | F-007 | Našeptávač s neplatnými znaky v dotazu vrací 500 | Autocomplete returns 500 for a query with invalid characters | bug | nízká | ne |
 | F-008 | Pravidla a opakované platby podle měny vracejí 500, jakmile nějaké existují | Rules and recurring transactions by currency return 500 once any exist | bug | střední | ne |
 | F-009 | CSV export pokladniček vrací 500, jakmile nějaká existuje | Piggy bank CSV export returns 500 once a piggy bank exists | bug | střední | ne |
+| F-010 | Formulář nové transakce odstraní znaménko minus z pole částky za psaní | The new-transaction form strips a leading minus sign from the amount field while typing | pozorování | nízká | ne |
+| F-011 | Zablokované přihlášení vrací 500 s cestou k souboru místo chybové hlášky | A throttled login returns 500 with a file path instead of a form error | bug | nízká | ne |
+| F-012 | Přihlášení se zablokuje už po 2 neúspěšných pokusech, ne po zdokumentovaných 5 | Login locks out after 2 failed attempts, not the documented 5 | bug | nízká | ne |
 
 ### F-001 Hledání účtů bez shody vrací 500, když se současně mažou účty
 - **Typ:** bug
@@ -252,3 +255,151 @@ níže je jen text za dvojtečkou.
 
 > **Piggy bank CSV export returns 500 "Piggy bank repetitions are EOL"** when the user has a
 > piggy bank (6.7.14).
+
+## Nálezy z fáze 3
+
+### F-010 Formulář nové transakce odstraní znaménko minus z pole částky za psaní (pozorování, ne bug)
+- **Typ:** pozorování
+- **Verze:** Firefly III 6.7.14 (`fireflyiii/core:version-6.7.14`), PostgreSQL 18
+- **Kroky:**
+  1. Mít majetkový účet a přihlášení v prohlížeči.
+  2. Otevřít `/transactions/create/withdrawal`.
+  3. Vyplnit popis, zdrojový účet (vlastní), cílový účet (nový, libovolný název) a do pole částky
+     zadat `-5`.
+  4. Odeslat formulář (tlačítko „Submit“).
+- **Očekáváno původně:** stejně jako při odeslání stejné hodnoty přímo přes API, transakce se odmítne
+  s chybou 422 u pole částky.
+- **Skutečnost, ověřeno trace z `tests/ui/transactions.ui.spec.ts` (TC-TRX-13):** skutečný požadavek
+  `POST /api/v1/transactions`, který prohlížeč odešle, obsahuje už `"amount":"5"` — **ne** `"-5"`.
+  Znaménko mizí dřív, než se formulář vůbec odešle, zapsáno do stavu formuláře hned při psaní.
+- **Příčina nalezena přímo v kódu aplikace** (`public/build/assets/filter-foreign-currencies-*.js`,
+  handler změny pole částky): `` n.charAt(0)===`-`&&(n=n.substring(1)) `` — kód výslovně zkontroluje, jestli
+  zadaná hodnota začíná znaménkem mínus, a pokud ano, odstraní ho, ještě než hodnotu uloží do modelu
+  formuláře. Pole částky má navíc atribut `min="0"`. Jde tedy o **záměrné** chování formuláře
+  (zabránit zápornému vstupu hned při psaní), ne o neúmyslný vedlejší efekt nebo chybu — požadavek na
+  API se zápornou částkou nikdy neodejde přes formulář.
+- **Chování backendu ověřeno samostatně** (`TC-TRX-03`, `tests/api/transactions.api.spec.ts`,
+  případ „negative“ z `INVALID_WITHDRAWAL_AMOUNTS`): doslovné `"amount":"-5"` poslané přímo na
+  `POST /api/v1/transactions`, bez formuláře, dostane **422** na `transactions.0.amount` a zůstatek
+  účtu se nezmění. Backend tedy zápornou částku neukládá ani jako absolutní hodnotu, ani záporně —
+  odmítá ji. Obě vrstvy (formulář i API) tedy zápornou částku odmítají, jen formulář to dělá tišeji
+  a dřív (bez chybové hlášky, prostě přepíše vstup), API s explicitní chybou.
+- **Dopad:** uživatel, který omylem napíše zápornou částku (například zkopíruje číslo z výpisu
+  z banky), uvidí v poli hodnotu bez znaménka ihned po napsání, bez jakéhokoliv upozornění, že se
+  vstup změnil. Transakce se pak uloží s kladnou částkou, kterou uživatel nezadal — ne kvůli chybě v
+  uložení, ale protože pole samo odmítlo minus přijmout.
+- **Ověřeno na nejnovější verzi:** ano (2026-12-04). 6.7.14 je nejnovější stabilní vydání.
+- **Související:** [OQ-10](OPEN_QUESTIONS.md) (uzavřena tímto pozorováním).
+
+### F-011 Zablokované přihlášení vrací 500 s cestou k souboru místo chybové hlášky
+- **Typ:** bug
+- **Verze:** Firefly III 6.7.14 (`fireflyiii/core:version-6.7.14`), PostgreSQL 18
+- **Kroky:**
+  1. Otevřít `/login` a odeslat formulář se správným e-mailem a špatným heslem. Zopakovat ještě
+     jednou (jiné špatné heslo).
+  2. Odeslat formulář potřetí (správný e-mail, špatné heslo).
+- **Očekávání:** aplikace po překročení limitu pokusů odpoví srozumitelnou chybou na stránce
+  přihlášení (nebo kódem 429), bez vnitřních podrobností.
+- **Skutečnost:** třetí (a každý další) pokus vrátí **500 Internal Server Error** se stránkou „Whoops!
+  An error occurred.“, textem „Too many login attempts. Please try again in 58 seconds.“ a cestou
+  `This error occurred in file /var/www/html/app/Http/Controllers/Auth/LoginController.php on line
+  108 with code 0.“ Běžná „These credentials do not match our records.“ hláška z prvních dvou pokusů
+  se už nezobrazí.
+- **Důkaz:** `tests/ui/throttle/auth-throttle.ui.spec.ts`, TC-AUTH-07.
+- **Potvrzeno v kódu (viz F-012 a OQ-08):** limit se neváže na zadaný e-mail, jen na IP adresu klienta
+  (`throttleKey()` vrací jen `$request->ip()`) — proto blokuje i přihlášení jiného uživatele ze
+  stejného počítače.
+- **Dopad na testy:** protože všechny testy běží z jednoho počítače, mohl by jeden spadlý pokus o
+  přihlášení zablokovat i `global setup` (přihlašuje uživatele A i B) a další UI testy. Testy, které
+  posílají špatné heslo, proto běží v samostatném projektu `ui-auth-throttle`, úplně na konci a po
+  jednom; před nimi i po nich se limit vynuluje (`php artisan cache:clear` v kontejneru). Ostatní
+  testy se nepřihlašují přes formulář vůbec, používají uložené přihlášení ze setupu.
+- **Ověřeno na nejnovější verzi:** ano (2026-12-01). 6.7.14 je nejnovější stabilní vydání.
+- **Už nahlášeno?** Hledání v issues `firefly-iii/firefly-iii` nic odpovídajícího nenašlo.
+- **Související:** [OQ-08](OPEN_QUESTIONS.md) (uzavřena tímto nálezem).
+
+**Návrh textu issue** (odesílá autor, po vlastním zopakování):
+
+> **A throttled login returns 500 with an internal file path, instead of 429 or a form message (6.7.14)**
+>
+> Steps: on `/login`, submit the form with a correct e-mail and a wrong password twice, then a third
+> time.
+>
+> Actual: the third attempt returns HTTP 500, a "Whoops! An error occurred." page with "Too many
+> login attempts. Please try again in N seconds." and a file path
+> (`app/Http/Controllers/Auth/LoginController.php` line 108). The first two attempts show a normal
+> "These credentials do not match our records." message on the login form instead.
+>
+> Expected: a throttled attempt should not look like an application crash, and should not disclose a
+> server file path. A 429 response, or the same login-form message, would not do either.
+>
+> Observation, not fully verified: two failed attempts with different e-mail addresses (from the same
+> client) were enough to trigger the block on the third attempt, which suggests the limit may be
+> keyed by client address rather than by account.
+
+### F-012 Přihlášení se zablokuje už po 2 neúspěšných pokusech, ne po zdokumentovaných 5
+- **Typ:** bug
+- **Verze:** Firefly III 6.7.14 (`fireflyiii/core:version-6.7.14`), PostgreSQL 18
+- **Kroky:**
+  1. Otevřít `/login` a odeslat formulář se správným e-mailem a špatným heslem. Zopakovat ještě
+     jednou (jiné špatné heslo) — oba pokusy proběhnou normálně, s hláškou „These credentials do not
+     match our records.“.
+  2. Odeslat formulář potřetí (správný e-mail, libovolné heslo, i správné).
+- **Očekávání:** `ThrottlesLogins::maxAttempts()` v `vendor/laravel/ui/auth-backend/ThrottlesLogins.php`
+  (řádek 110) vrací `5` a aplikace tuto hodnotu nikde nepřepisuje — tedy zablokování po 5 neúspěšných
+  pokusech, ne dřív.
+- **Skutečnost:** třetí pokus je už zablokovaný (viz F-011), bez ohledu na to, jestli je heslo u
+  třetího pokusu správné nebo špatné — tedy po jen **2** neúspěšných pokusech, ne po 5.
+- **Příčina nalezena přímo v kódu** (`app/Http/Controllers/Auth/LoginController.php`,
+  verze 6.7.14):
+  - Řádek 94: `$this->incrementLoginAttempts($request);` — voláno hned na začátku metody `login()`
+    (začíná na řádku 88), **před** ověřením přihlašovacích údajů, u každého pokusu bez ohledu na
+    výsledek.
+  - Řádek 149: `$this->incrementLoginAttempts($request);` — voláno znovu, pokud selže
+    `attemptLogin()` (tedy jen u neúspěšného pokusu).
+  - Jeden neúspěšný pokus tedy navýší čítač **dvakrát** (řádek 94 i 149), ne jednou. Po 2 neúspěšných
+    pokusech je čítač na 4; úvodní navýšení (řádek 94) třetího pokusu ho posune na 5, a kontrola na
+    řádku 100 (`hasTooManyLoginAttempts`) zablokuje požadavek ještě dřív, než se přihlašovací údaje
+    třetího pokusu vůbec zkontrolují.
+  - Porovnáno se stock Laravel `Illuminate\Foundation\Auth\AuthenticatesUsers::login()`
+    (`vendor/laravel/ui/auth-backend/AuthenticatesUsers.php`), ze kterého je `LoginController::login()`
+    podle vlastního komentáře zkopírovaný („Copied directly from AuthenticatesUsers, but with logging
+    added“): originál volá `incrementLoginAttempts()` **jen jednou**, až po neúspěšném pokusu o
+    přihlášení (ekvivalent řádku 149), a `hasTooManyLoginAttempts()` kontroluje **bez** jakéhokoliv
+    navýšení před tím. Navýšení na začátku metody (řádek 94) v originálu neexistuje — jde o přidaný
+    kód, který originální logiku duplikuje.
+- **Posouzení (bug, ne záměr):** nic v kódu ani komentářích nenaznačuje, že duplicitní navýšení je
+  úmyslné zpřísnění limitu. Vypadá jako vedlejší efekt kopírování logiky z Laravelu do dvou míst,
+  která se v originále nikdy nesejdou (originál increment na začátku vůbec nemá). Hodnota
+  `maxAttempts()=5` zůstává nedotčená a nikde se nezdvojnásobuje úmyslně vedle ní, takže efektivní
+  limit (2 neúspěšné pokusy) neodpovídá deklarovanému (5) nikde v kódu ani v uživatelské zprávě.
+- **Dopad:** uživatel má ve skutečnosti méně pokusů o zadání hesla, než kolik by odpovídalo nastavení
+  `maxAttempts()=5` v knihovně, kterou aplikace používá — citelnější omezení, než autor pravděpodobně
+  zamýšlel, bez odpovídajícího zdokumentovaného chování.
+- **Důkaz:** `tests/ui/throttle/auth-throttle.ui.spec.ts`, TC-AUTH-10 (nový test, viz níže) — ověřuje
+  přesně, že 2. pokus (špatné heslo) ještě projde normálně a 3. pokus (i se správným heslem) je už
+  zablokovaný stránkou 500.
+- **Ověřeno na nejnovější verzi:** ano (2026-12-04). 6.7.14 je nejnovější stabilní vydání.
+- **Už nahlášeno?** Hledání v issues `firefly-iii/firefly-iii` nic odpovídajícího nenašlo.
+- **Související:** [F-011](FINDINGS.md), [OQ-08](OPEN_QUESTIONS.md).
+
+**Návrh textu issue** (odesílá autor, po vlastním zopakování):
+
+> **Login lockout triggers after 2 failed attempts, not the configured 5 (6.7.14)**
+>
+> `LoginController::login()` calls `incrementLoginAttempts()` twice per failed attempt: once
+> unconditionally at the start of the method (before credentials are even validated), and once again
+> after a failed `attemptLogin()`. Stock Laravel's `AuthenticatesUsers::login()`, which this method is
+> copied from, only calls it once, after a failed attempt.
+>
+> Steps: submit the login form with a correct e-mail and a wrong password twice, then submit a third
+> time (with any password, including the correct one).
+>
+> Actual: the third attempt is already locked out (HTTP 500, "Too many login attempts").
+>
+> Expected: `ThrottlesLogins::maxAttempts()` returns 5 and is not overridden, so the lockout should
+> only trigger after 5 failed attempts, not 2.
+>
+> Suggested fix: remove the `incrementLoginAttempts()` call at the top of `login()` (before
+> `hasTooManyLoginAttempts()` is checked) and keep only the one after a failed `attemptLogin()`,
+> matching the original `AuthenticatesUsers` trait.

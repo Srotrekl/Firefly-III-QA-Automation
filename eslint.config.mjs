@@ -47,6 +47,12 @@ export default defineConfig(
             'finishLogin',
             'ensureToken',
             'allowWebhooks',
+            'clearApplicationCache',
+            'markTourAsSeen',
+            // assertions inside Page Objects
+            'expectSignedIn',
+            // tests/ui/sessions/sessions.setup.ts: calls expectSignedIn for every worker slot
+            'signInEverySlot',
           ],
         },
       ],
