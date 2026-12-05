@@ -164,16 +164,16 @@ v prošlých stránkách neodpovídá. Rozhodnout po explorativním testování.
   mínus. Jde o záměrné chování formuláře, ne o chybu — zapsáno jako pozorování
   [F-010](FINDINGS.md), ne jako bug.
 
-### OQ-14 Formulářový požadavek bez CSRF tokenu vrací 500 (uzavřeno ve fázi 3b)
+### OQ-14 Formulářový požadavek bez CSRF tokenu vrací 500 (uzavřeno ve fázi 3b, viz F-013)
 - `POST /oauth/personal-access-tokens` s přihlašovací cookie, bez CSRF tokenu (`X-CSRF-TOKEN` i
   `_token`): odmítnuto kódem **500**, tělo `"message":"Internal Firefly III Exception: CSRF token
-  mismatch."`.
+  mismatch."`, místo standardní **419**. Zapsáno jako nález **[F-013](FINDINGS.md)** — bezpečnostně
+  v pořádku (token nevznikne), jde jen o chybný stavový kód.
 - **Ověřeno automatickým testem TC-SEC-07** (`tests/ui/security.ui.spec.ts`), ne jen vlastním
-  skriptem jako dřív: požadavek skutečně padne na chybu 500, ne na čistší 419/422, a žádný token
-  přitom nevznikne (profilová stránka ho neobsahuje).
-- Zůstává otevřené jen jako obecná otázka kódu aplikace (ne jako něco, co testy ještě musí ověřit):
-  je 500 u chyby, která je čistě klientská (chybějící CSRF token), zamýšlené, nebo jde o nedopatření
-  v tom, jak `VerifyCsrfToken` middleware chybu předává dál? Mimo rozsah tohoto projektu rozhodovat.
+  skriptem jako dřív: test ověřuje bezpečnostní vlastnost (požadavek není 2xx, token se neuložil);
+  skutečný status/text 500/„CSRF token mismatch“ je zaznamenaný jako anotace testu, ne jako tvrdý
+  `expect`, protože jde o known-bad chování zachycené v F-013, ne o správné chování, které by měl test
+  vynucovat.
 
 ## Ověřená fakta (fáze 0)
 

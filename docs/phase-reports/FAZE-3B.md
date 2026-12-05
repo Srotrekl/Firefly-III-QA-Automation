@@ -67,7 +67,7 @@ při neúspěchu testu (ověřeno přes API hned po pádu).
 |---|---|
 | `npm run lint` | bez chyb |
 | `npm run typecheck` | bez chyb |
-| `npx playwright test` (plný běh, bez `.auth/`, všech 9 projektů) | **217 z 217** (212 předchozích + 5 nových: TC-SEC-04, TC-SEC-05, TC-SEC-06, TC-SEC-07, TC-ACC-11) |
+| `npx playwright test` (plný běh, bez `.auth/`, všech 10 projektů) | **217 z 217** (212 předchozích + 5 nových: TC-SEC-04, TC-SEC-05, TC-SEC-06, TC-SEC-07, TC-ACC-11; TC-SEC-04 od review opravy běží ve vlastním projektu `ui-chromium-exclusive`, viz níže) |
 
 ## Nové a změněné soubory
 
@@ -94,8 +94,21 @@ při neúspěchu testu (ověřeno přes API hned po pádu).
   (očekávání ověřené, ale bez automatického testu) — TC-SEC-04 ji fakticky ověřuje jako svůj první
   krok (`expectClosed()` před otevřením registrace), ale samostatný test pro ni nevznikl. Zapsáno
   jako poznámka, ne jako nový nález.
-- OQ-14 zůstává částečně otevřená jako obecná otázka návrhu aplikace (je 500 u čistě klientské chyby
-  zamýšlené?), ne jako věc, kterou by ještě měly testy ověřovat — to uzavírá TC-SEC-07.
+- OQ-14 je uzavřená: 500 místo 419 u chybějícího CSRF tokenu je zapsáno jako nález
+  [F-013](../FINDINGS.md) (severity nízká, bezpečnostně v pořádku). TC-SEC-07 ověřuje bezpečnostní
+  vlastnost (požadavek odmítnut, token nevznikl) tvrdým assertem; skutečný status/text 500 je
+  zaznamenaný jako anotace testu, ne jako tvrdý `expect`, aby test nepinoval known-bad chování jako
+  „správné“.
+
+## Oprava po review (před schválením)
+
+- **TC-SEC-04 souběh:** `ui-chromium` běží s `fullyParallel: true`, ale TC-SEC-04 mění globální
+  `single_user_mode`. Přidán nový projekt `ui-chromium-exclusive` (zrcadlí `api-exclusive`, finding
+  F-004), `@exclusive` tag na TC-SEC-04, `workers: 1`. Ověřeno
+  `npx playwright test --list --project=ui-chromium | grep SEC-04` → prázdné.
+- **TC-SEC-07 nepinuje chybu:** hlavní assert je teď `expect(response.ok()).toBe(false)` (bezpečnostní
+  vlastnost), ne tvrdé `toBe(500)` + text. Skutečný status/text je zapsaný jako nález **F-013** a
+  zaznamenaný testem jako anotace (`test.info().annotations`), ne jako assert.
 
 ## 3 kontrolní otázky pro autora
 

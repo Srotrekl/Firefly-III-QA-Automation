@@ -121,7 +121,7 @@ test.describe('Registration and guest pages', { tag: ['@regression', '@security'
 test.describe('CSRF', { tag: ['@regression', '@security'] }, () => {
   test('TC-SEC-07 Form request without a CSRF token is rejected (closes OQ-14)', async ({
     page,
-  }) => {
+  }, testInfo) => {
     // Arrange: page.request shares this browser context's cookies, so the request carries a valid,
     // logged-in session, but no "_token" field or "X-CSRF-TOKEN" header (see TokenManager in
     // src/api/tokens.ts, which adds that header for every other test that creates a token this way)
@@ -134,9 +134,14 @@ test.describe('CSRF', { tag: ['@regression', '@security'] }, () => {
       headers: { Accept: 'application/json' },
     });
 
-    // Assert: refused (OQ-14: 500 "CSRF token mismatch", not a clean 419/422)
-    expect(response.status()).toBe(500);
-    expect(await response.text()).toContain('CSRF token mismatch');
+    // Assert: refused — the security property is "not accepted", not the exact status code.
+    // F-013: Firefly III answers 500 "CSRF token mismatch" instead of a clean 419/422; recorded as
+    // an annotation, not a hard assert, so this test does not pin a known-bad status as "correct".
+    expect(response.ok()).toBe(false);
+    testInfo.annotations.push({
+      type: 'finding',
+      description: `F-013: status was ${response.status()} (expected a clean 419/422) — see docs/FINDINGS.md`,
+    });
 
     // Assert: no token was created despite the request failing server-side, not client-side
     const profile = await page.request.get('/profile/oauth');
