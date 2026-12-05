@@ -152,8 +152,16 @@ v prošlých stránkách neodpovídá. Rozhodnout po explorativním testování.
 - **Potvrzeno z trace (skutečné tělo požadavku, ne jen předpoklad):** požadavek, který prohlížeč
   skutečně odešle na `POST /api/v1/transactions`, obsahuje už `"amount":"5"` — formulář znaménko
   odstraní **dřív**, než se požadavek sestaví, ne až po odpovědi API. API samotné zápornou částku
-  nikdy neuvidí, takže srovnání s přímým voláním API (422, ověřeno ve fázi 1A) je zavádějící — obě
-  vrstvy zápornou částku odmítají, jen formulář jinak a dřív.
+  nikdy neuvidí.
+- **Chování backendu při přímém volání API ověřeno samostatným testem, ne jen dřívější poznámkou:**
+  TC-TRX-03 (`tests/api/transactions.api.spec.ts`, datová sada `INVALID_WITHDRAWAL_AMOUNTS`, případ
+  „negative“) posílá přímo `POST /api/v1/transactions` s doslovným `"amount":"-5"`, bez formuláře a
+  bez jakékoliv úpravy v testovacím kódu (`data.withdrawal()` předá `amount` beze změny). API
+  odpovídá **422** s chybou u `transactions.0.amount` a zůstatek účtu zůstává beze změny — ne 200,
+  ne uložení absolutní hodnoty. Tento test běží v každém spuštění `api` projektu (součást 185 API
+  testů), takže ověření není jednorázové.
+- Srovnání obou vrstev: formulář zápornou částku vůbec nepošle (odstraní ji dřív), API ji odmítne,
+  pokud jí dorazí — obě vrstvy zápornou částku odmítají, jen jinak a v jiný okamžik.
 - **Příčina ověřena v kódu aplikace** (`public/build/assets/filter-foreign-currencies-*.js`):
   `` n.charAt(0)===`-`&&(n=n.substring(1)) `` v handleru změny pole částky výslovně odstraní úvodní
   mínus. Jde o záměrné chování formuláře, ne o chybu — zapsáno jako pozorování

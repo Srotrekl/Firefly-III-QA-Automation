@@ -49,4 +49,30 @@ test.describe('Login throttle', { tag: ['@regression'] }, () => {
     ).toBeVisible();
     await expect(page.getByText('Too many login attempts.')).toBeVisible();
   });
+
+  test('TC-AUTH-10 Lockout triggers after exactly 2 failed attempts, not the configured 5', async ({
+    page,
+  }) => {
+    // Arrange: LoginController::login() increments the login-attempt counter twice per failed
+    // attempt (lines 94 and 149, see F-012), so the lockout (ThrottlesLogins::maxAttempts() = 5,
+    // unchanged by the application) is reached after 2 failed attempts, not 5. The third attempt
+    // uses the *correct* password, pinning that this is about the attempt count, not about a third
+    // wrong password specifically.
+    const login = new LoginPage(page);
+
+    // Act
+    for (let attempt = 0; attempt < 2; attempt++) {
+      await login.goto();
+      await login.signIn(env.users.a.email, `not-the-real-password-${attempt}`);
+      await expect(login.errorAlert()).toContainText('These credentials do not match our records.');
+    }
+    await login.goto();
+    await login.signIn(env.users.a.email, env.users.a.password);
+
+    // Assert: even the correct password is locked out on the third attempt (F-012)
+    await expect(
+      page.getByRole('heading', { name: 'Firefly III - 500 Internal Server Error' }),
+    ).toBeVisible();
+    await expect(page.getByText('Too many login attempts.')).toBeVisible();
+  });
 });

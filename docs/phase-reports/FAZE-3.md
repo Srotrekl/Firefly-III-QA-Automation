@@ -26,6 +26,18 @@ daného uživatele. Pod `--workers=8` to znamenalo až 16 POST `/login` z jednoh
 vteřin — Firefly III to počítá do limitu 5 pokusů/minutu podle IP adresy klienta (bez ohledu na účet
 nebo výsledek, F-011/OQ-08), takže si test běh sám sobě zablokoval přihlášení.
 
+**Dodatek (2. review):** limit 5 pokusů/minutu v kódu (`ThrottlesLogins::maxAttempts()`,
+`vendor/laravel/ui/auth-backend/ThrottlesLogins.php:110`, `decayMinutes()` tamtéž řádek 120) zůstává
+neupravený, ale `LoginController::login()` (Firefly III 6.7.14,
+`app/Http/Controllers/Auth/LoginController.php`, metoda od řádku 88) ho při neúspěšném pokusu zvyšuje
+**dvakrát**: jednou nepodmíněně na řádku 94, ještě před ověřením hesla, a znovu na řádku 149 po
+neúspěšném `attemptLogin()`. Standardní Laravel (`AuthenticatesUsers::login()` ve stejném balíčku)
+counter zvyšuje jen jednou, až po neúspěšném pokusu. Dva neúspěšné pokusy tak dají čtyři zvýšení a
+páté (nepodmíněné, na začátku třetího pokusu) limit vyčerpá — proto je appka v praxi zablokovaná už po
+2 neúspěšných pokusech, ne po 5. Zapsáno jako nález **F-012** (bug, viz FINDINGS.md) a OQ-08; nový
+regresní test TC-AUTH-10 (`tests/ui/throttle/auth-throttle.ui.spec.ts`) tvrdě ověřuje, že 3. pokus je
+zablokovaný i se správným heslem.
+
 **Řešení:** nový sériový projekt `tests/ui/sessions/sessions.setup.ts`, který běží před `api` i
 `ui-chromium`. Pro každý slot 0..(workers-1) a oba uživatele vytvoří čistou session
 (`storageState: { cookies: [], origins: [] }` — `browser.newContext()` v Playwright Test jinak dědí
@@ -100,6 +112,28 @@ hláškou mířící na chybějící klíč, místo 30s timeoutu jinde ve formul
 
 Dřívější experiment (tabulka výše) proběhl ještě před opravou tour a je zdokumentovaný jako důkaz
 příčiny, ne jako finální stav.
+
+**Vysvětlení 219 vs. 211 (2. review):** nejde o rozpor, ale o dva různé příkazy. 219/219 je
+`--repeat-each=5` na 2 projektech (`ui-chromium`, `ui-auth-throttle` + jejich závislosti) — každý test
+v nich běží 5×, proto vyšší počet. 211/211 je jeden průchod (`--repeat-each` bez zadání = 1×) přes
+všech 9 projektů v `npm test`, včetně `db` a `api-exclusive`, které v tabulce 219/219 vůbec neběžely.
+Obě čísla jsou tedy správná pro to, co měřila; nejde o pokles mezi dvěma stejnými běhy. Po doplnění
+TC-AUTH-10 (2. review) se čerstvá čísla z nového ověření (viz níže) liší od obou výše — ta jsou teď
+zastaralá a zůstávají v tabulce jen jako historický důkaz příčiny nestability tour, popsané výše.
+
+**Finální ověření (2. review, 2026-12-05):** čisté prostředí (`env:down` → `env:up`, bez `.auth/` a
+`test-results/`), jeden průchod (bez `--repeat-each`):
+
+| Krok | Výsledek |
+|---|---|
+| `npm run lint` (`eslint --max-warnings=0` + `prettier --check`) | bez chyb |
+| `npm run typecheck` (`tsc --noEmit`) | bez chyb |
+| `npx prettier --check .` | bez chyb |
+| `npx playwright test --project=ui-chromium --project=ui-auth-throttle` | **212 z 212** (projekty `setup`, `sessions-setup`, `db`, `api`, `api-exclusive`, `ui-chromium`, `ui-auth-throttle-setup`, `ui-auth-throttle`, `ui-auth-throttle-teardown` — plná závislostní strom obou zadaných projektů) |
+
+212 (dřív 211) = +1 za nový test TC-AUTH-10. Obsaženo: nový regresní test TC-AUTH-10 (projde) a
+existující TC-TRX-03 "negative" (API test, který posílá `"amount":"-5"` přímo na endpoint a ověřuje
+422 + nezměněný zůstatek — odpověď na bod 2 review).
 
 ## Poměr UI testů
 
