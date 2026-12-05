@@ -128,6 +128,21 @@ Nálezy zopakovala a popsala AI. Autor je před odesláním do projektu Firefly 
 | Review (autor) | po otevření PR #8 opravil nepřesnosti v LEARNING.md (login throttle), F-010 (přeřazeno z bugu na pozorování po ověření skutečného požadavku v trace a kódu formuláře), a doplnění, které projekty běžely za jednotlivými čísly v reportu |
 | Claude Code (Sonnet) | provedl opravy a ověření na základě zadání review |
 
+### F-012: dvojitý inkrement throttlu (PR #9)
+
+| Kdo | Co |
+|---|---|
+| Review (autor) | po schválení mergi PR #8 zadal doplnění F-012: dohledání v upstream issues a discussions, přehodnocení severity jen podle přírůstkového dopadu chyby (ne DoS, který existuje i bez ní), a ověření, že bug je pořád v aktuálním upstream `main` |
+| Claude Code (Sonnet) | dohledal přesné citace (`throttleKey()` oproti výchozí hodnotě traitu), vrátil severity na nízkou se zdůvodněním, potvrdil aktuálnost diffem proti staženému `main`, prohledal issues i discussions |
+
+### Prompt injection v analyzovaném kódu
+
+Při čtení historie upstream `LoginController.php` (kvůli ověření aktuálnosti F-012) agent narazil ve
+starší verzi souboru na komentář cílený na AI nástroje, které kód čtou — snažil se přimět agenta
+něco nahlásit, místo aby to byla běžná dokumentace kódu. Agent instrukci neprovedl, obsah nikam
+nezkopíroval a nález jen popsal člověku k posouzení. Komentář byl mezitím z kódu odstraněn
+(commit `3cc6dfe920`), týká se tedy jen historie, ne aktuálního stavu souboru.
+
 ## Dashboard v1
 
 | Kdo | Co |
