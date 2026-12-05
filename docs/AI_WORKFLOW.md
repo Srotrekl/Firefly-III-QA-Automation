@@ -143,6 +143,19 @@ něco nahlásit, místo aby to byla běžná dokumentace kódu. Agent instrukci 
 nezkopíroval a nález jen popsal člověku k posouzení. Komentář byl mezitím z kódu odstraněn
 (commit `3cc6dfe920`), týká se tedy jen historie, ne aktuálního stavu souboru.
 
+### Fáze 3b: dodání 6 scénářů, které fáze 3 vynechala
+
+| Kdo | Co |
+|---|---|
+| Autor | při přípravě zadání fáze 4 zjistil, že `TEST_CASES.md` má 6 scénářů vrstvy UI a fáze 3 ve stavu `ověřit`, ačkoliv fáze 3 byla už sloučená; zadal TC-SEC-06 a TC-SEC-07 (vysoká priorita), TC-ACC-11, TC-SEC-04, TC-SEC-05 (střední), odložení TC-SEC-08 do fáze 5 (nízká), uzavření OQ-14 a zápis mezery do FAZE-3.md/LEARNING.md/AI_WORKFLOW.md |
+| Claude Code (Sonnet) | implementoval všech 5 testů, každý rozbil a ověřil, že spadne; dohledal přímo v kódu aplikace (`RegisterController`, `ForgotPasswordController`, `VerifyCsrfToken`), jak se formulář bez CSRF tokenu i uzavřená/otevřená registrace skutečně chovají, místo aby jen opakoval popis z `TEST_CASES.md` |
+
+**Proč to review nezachytilo (zapsáno i do FAZE-3.md a LEARNING.md):** review porovnávalo výsledek
+jen se zadáním konkrétní fáze (`docs/prompts/FAZE-3.md`), ne s celým plánovaným rozsahem vrstvy a
+fáze v `TEST_CASES.md`. Chyběl krok „projít `TEST_CASES.md`, vyfiltrovat řádky s danou fází, potvrdit
+stav `hotovo` u všech, nebo zapsat vědomou výjimku“ — to je teď explicitní pravidlo, hlídané před
+každým mergem fáze.
+
 ## Dashboard v1
 
 | Kdo | Co |

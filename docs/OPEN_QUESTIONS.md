@@ -55,10 +55,6 @@ v prošlých stránkách neodpovídá. Rozhodnout po explorativním testování.
 - Data se v žádném z případů neukázala ani nezměnila. Testy hlídají současné kódy.
 - **Otázka:** zapsat 401 jako nález nízké závažnosti?
 
-### OQ-14 Formulářový požadavek bez CSRF tokenu vrací 500 (k fázi 3)
-- `POST /oauth/personal-access-tokens` s přihlašovací cookie, bez CSRF tokenu: odmítnuto kódem **500**.
-- Ověřeno jen jednou, vlastním skriptem. Prověřit v TC-SEC-07.
-
 ### OQ-15 Dočasné opatření: v CI se vypisují jen názvy spadlých testů
 - **Dočasné opatření kvůli S-001.** V logu CI není u spadlého testu hláška, výstup testu ani odpověď
   aplikace, jen jeho název a souhrnné počty. Platí pro `npm test` i testy dashboardu, když je
@@ -79,7 +75,8 @@ v prošlých stránkách neodpovídá. Rozhodnout po explorativním testování.
   požadavkem zase zakáže.
 - Global setup to dělá jen tehdy, když B ještě neexistuje (zjistí to přes `GET /api/v1/users`), a pokaždé
   nakonec zajistí, že je registrace zakázaná. Token B je v `.auth/token-b.json`.
-- **Neověřeno:** zaškrtávátko na stránce `/settings` (UI, TC-SEC-04).
+- **TC-SEC-04 (fáze 3b):** ověřeno přímo tím API požadavkem (`setRegistrationClosed`), ne přes
+  zaškrtávátko na stránce `/settings` – to zůstává neověřené, UI k tomu test nemá.
 
 ### OQ-04 Smí mít částka víc desetinných míst než měna? (uzavřeno ve fázi 2A)
 - API přijme `0.001` a uloží přesně `0.001000000000` (stejně v odpovědi po uložení i při čtení).
@@ -166,6 +163,17 @@ v prošlých stránkách neodpovídá. Rozhodnout po explorativním testování.
   `` n.charAt(0)===`-`&&(n=n.substring(1)) `` v handleru změny pole částky výslovně odstraní úvodní
   mínus. Jde o záměrné chování formuláře, ne o chybu — zapsáno jako pozorování
   [F-010](FINDINGS.md), ne jako bug.
+
+### OQ-14 Formulářový požadavek bez CSRF tokenu vrací 500 (uzavřeno ve fázi 3b)
+- `POST /oauth/personal-access-tokens` s přihlašovací cookie, bez CSRF tokenu (`X-CSRF-TOKEN` i
+  `_token`): odmítnuto kódem **500**, tělo `"message":"Internal Firefly III Exception: CSRF token
+  mismatch."`.
+- **Ověřeno automatickým testem TC-SEC-07** (`tests/ui/security.ui.spec.ts`), ne jen vlastním
+  skriptem jako dřív: požadavek skutečně padne na chybu 500, ne na čistší 419/422, a žádný token
+  přitom nevznikne (profilová stránka ho neobsahuje).
+- Zůstává otevřené jen jako obecná otázka kódu aplikace (ne jako něco, co testy ještě musí ověřit):
+  je 500 u chyby, která je čistě klientská (chybějící CSRF token), zamýšlené, nebo jde o nedopatření
+  v tom, jak `VerifyCsrfToken` middleware chybu předává dál? Mimo rozsah tohoto projektu rozhodovat.
 
 ## Ověřená fakta (fáze 0)
 

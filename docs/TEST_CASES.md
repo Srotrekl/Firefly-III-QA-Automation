@@ -104,7 +104,7 @@ Testují stránku v `site/`, kterou vytváří `scripts/build-dashboard.ts`. Spo
 | TC-ACC-08 | Balance before the opening date is zero | REQ-ACC-05 | V | API | 2 | Jako TC-ACC-07, číst zůstatek s parametrem `date`: den před počátečním datem a v den počátečního data. | Před datem 0,00, v den data 100,00. | hotovo |
 | TC-ACC-09 | Account can be renamed | REQ-ACC-06 | S | API | 2 | `PUT` nový název, potom `GET`. | 200, nový název. | hotovo |
 | TC-ACC-10 | Deleting an account removes its transactions and restores the other balance | REQ-ACC-07 | V | API | 2 | Převod 20 z A (100) na B (0), smazat A. | 204; B = 0,00; transakce vrací 404. | hotovo |
-| TC-ACC-11 | Transactions can be moved when an account is deleted | REQ-ACC-08 | S | UI | 3 | Smazat účet s transakcemi, vybrat cílový účet. | Transakce jsou na cílovém účtu, zůstatek sedí. | ověřit |
+| TC-ACC-11 | Transactions can be moved when an account is deleted | REQ-ACC-08 | S | UI | 3b | Smazat účet s transakcemi, vybrat cílový účet. | Transakce jsou na cílovém účtu, zůstatek sedí. | hotovo |
 | TC-ACC-12 | New destination name creates an expense account | REQ-ACC-09 | N | API | 2 | Výdaj s novým `destination_name`. | Existuje účet nákladů s tímto názvem. | hotovo |
 | TC-ACC-13 | Asset account with an opening balance can be created in the UI | REQ-ACC-05 | V | UI | 3 | Ve formuláři „New asset account“ vyplnit název a počáteční zůstatek s datem, odeslat. | Hláška o úspěchu; účet přes API má zadaný zůstatek. | hotovo |
 
@@ -182,11 +182,15 @@ Testují stránku v `site/`, kterou vytváří `scripts/build-dashboard.ts`. Spo
 | TC-SEC-01 | Another user cannot read my account | REQ-SEC-01 | V | API | 2 | Uživatel B s vlastním tokenem čte účet uživatele A podle ID. | 404, žádná data A. | hotovo |
 | TC-SEC-02 | Another user cannot change or delete my account | REQ-SEC-01 | V | API | 2 | Uživatel B zkusí `PUT` a `DELETE` na účet A. | 404, účet A beze změny. | hotovo |
 | TC-SEC-03 | Registration is closed after the first user | REQ-SEC-02 | V | UI | 3 | Bez přihlášení otevřít `/register`. | Registrační formulář se neukáže, hláška o nedostupné registraci. | připraven |
-| TC-SEC-04 | Owner can enable registration | REQ-SEC-03 | S | UI | 3 | První uživatel povolí registraci v nastavení, ověřit, vrátit zpět. | `/register` ukáže formulář. Mění nastavení pro všechny, pouštět odděleně. | ověřit |
-| TC-SEC-05 | Password reset does not reveal whether an account exists | REQ-SEC-04 | S | UI | 3 | Obnova hesla s existujícím a neexistujícím e-mailem. | Stejná odpověď. | ověřit |
-| TC-SEC-06 | Guest pages show no personal data | REQ-SEC-05 | V | UI | 3 | Bez přihlášení projít přihlášení a obnovu hesla. | Žádný e-mail, účet ani částka uživatele. | ověřit |
-| TC-SEC-07 | Form request without a CSRF token is rejected | REQ-SEC-06 | V | UI | 3 | S přihlašovací cookie poslat formulářový požadavek bez `_token`. | Odmítnuto, data beze změny (přesný kód ověřit). | ověřit |
-| TC-SEC-08 | User can log out all other sessions | REQ-SEC-07 | N | UI | 3 | Dvě přihlášení, v prvním „Logout all other sessions“. | Druhé už nemá přístup. Zneplatní uložené přihlášení testů, pouštět odděleně. | ověřit |
+| TC-SEC-04 | Owner can enable registration | REQ-SEC-03 | S | UI | 3b | První uživatel povolí registraci v nastavení, ověřit, vrátit zpět. | `/register` ukáže formulář. Mění nastavení pro všechny, pouštět odděleně. | hotovo |
+| TC-SEC-05 | Password reset does not reveal whether an account exists | REQ-SEC-04 | S | UI | 3b | Obnova hesla s existujícím a neexistujícím e-mailem. | Stejná odpověď. | hotovo |
+| TC-SEC-06 | Guest pages show no personal data | REQ-SEC-05 | V | UI | 3b | Bez přihlášení projít přihlášení a obnovu hesla. | Žádný e-mail, účet ani částka uživatele. | hotovo |
+| TC-SEC-07 | Form request without a CSRF token is rejected | REQ-SEC-06 | V | UI | 3b | S přihlašovací cookie poslat formulářový požadavek bez `_token`. | Odmítnuto (500 „CSRF token mismatch“, ne čistě 419/422 – OQ-14), data beze změny. | hotovo |
+| TC-SEC-08 | User can log out all other sessions | REQ-SEC-07 | N | UI | 5 | Dvě přihlášení, v prvním „Logout all other sessions“. | Druhé už nemá přístup. Zneplatní uložené přihlášení testů, pouštět odděleně. | ověřit |
+
+Poznámka k TC-SEC-08: vědomě odloženo do fáze 5 (ne fáze 3b). Priorita je nízká (N) a scénář sám
+vyžaduje zneplatnění testovacích přihlášení (`.auth/`), což je bezpečnější dělat spolu s fází 5
+(paralelní běh, 2 prohlížeče, kontrola flaky testů), ne vmísit do menšího doplnění fáze 3.
 | TC-SEC-09 | Another user cannot read my object | REQ-SEC-01 | V | API | 2 | Datová sada 20 typů ([owned-resources.ts](../src/data/owned-resources.ts)): A vytvoří objekt, B čte jeho adresu i podřízené adresy. Nejdřív totéž přečte A (musí dostat 200). | 404 (webhook a skupina uživatele 401), v odpovědi žádný text z dat A. | hotovo |
 | TC-SEC-10 | Another user cannot change my object | REQ-SEC-01 | V | API | 2 | Typy, které jdou měnit: B pošle `PUT`, nahrání souboru, spuštění pravidla nebo webhooku. Potom stejné požadavky pošle A (kromě sdílené skupiny uživatele). | B: 404 / 401. Po každém pokusu jsou data A (i zůstatek a soubor) beze změny. A uspěje. | hotovo |
 | TC-SEC-11 | Another user cannot delete my object | REQ-SEC-01 | V | API | 2 | Typy, které jdou mazat: B pošle `DELETE`, potom A. | B: 404 / 401 a data beze změny. A: 204. | hotovo |

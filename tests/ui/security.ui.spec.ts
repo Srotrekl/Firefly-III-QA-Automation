@@ -1,9 +1,14 @@
 // Data isolation in the UI (REQ-SEC-01), the same requirement the API tests in
 // tests/api/security-*.api.spec.ts cover for the API. "page" is logged in as user A, who owns the
 // data; "pageB" (src/fixtures/ui.fixtures.ts) is a second browser context logged in as user B.
+import { isRegistrationClosed, setRegistrationClosed } from '../../src/api/configuration';
+import { env } from '../../src/env';
 import { test, expect } from '../../src/fixtures/ui.fixtures';
 import { AccountDetailPage } from '../../src/pages/account-detail.page';
 import { AccountsListPage } from '../../src/pages/accounts-list.page';
+import { ForgotPasswordPage } from '../../src/pages/forgot-password.page';
+import { LoginPage } from '../../src/pages/login.page';
+import { RegisterPage } from '../../src/pages/register.page';
 
 test.describe('Data isolation', { tag: ['@regression', '@security'] }, () => {
   test("TC-SEC-29 Another user's account list in the UI contains none of my data", async ({
@@ -43,5 +48,98 @@ test.describe('Data isolation', { tag: ['@regression', '@security'] }, () => {
     await expect(ownDetail.notFoundHeading()).toHaveCount(0);
     await expect(otherDetail.notFoundHeading()).toBeVisible();
     await expect(pageB.getByText(account.name)).toHaveCount(0);
+  });
+});
+
+test.describe('Registration and guest pages', { tag: ['@regression', '@security'] }, () => {
+  // registration is closed by default (TC-SEC-03); these tests need a guest session, not the
+  // project's own logged-in storageState
+  test.use({ storageState: { cookies: [], origins: [] } });
+
+  test('TC-SEC-04 Owner can enable registration', async ({ page, api }) => {
+    // Arrange
+    const register = new RegisterPage(page);
+    expect(await isRegistrationClosed(api), 'registration was already open').toBe(true);
+
+    // Act + Assert: closed by default
+    await register.goto();
+    await register.expectClosed();
+
+    // Act: the owner opens it
+    await setRegistrationClosed(api, false);
+    try {
+      await register.goto();
+
+      // Assert
+      await register.expectFormVisible();
+    } finally {
+      await setRegistrationClosed(api, true);
+    }
+
+    // Assert: closed again afterwards
+    await register.goto();
+    await register.expectClosed();
+  });
+
+  test('TC-SEC-05 Password reset does not reveal whether an account exists', async ({ page }) => {
+    // Arrange
+    const forgotPassword = new ForgotPasswordPage(page);
+
+    // Act: an e-mail that belongs to no account
+    await forgotPassword.goto();
+    await forgotPassword.requestReset('qa-sec-05-no-such-account@example.invalid');
+    const responseForUnknownEmail = await forgotPassword.response().textContent();
+
+    // Act: an e-mail that does belong to an account
+    await forgotPassword.goto();
+    await forgotPassword.requestReset(env.users.a.email);
+
+    // Assert: the exact same response both times
+    await expect(forgotPassword.response()).toHaveText(responseForUnknownEmail ?? '');
+  });
+
+  test('TC-SEC-06 Guest pages show no personal data', async ({ page, data }) => {
+    // Arrange: a distinctive account, so it would stand out if a guest page leaked it
+    const account = await data.accountWithBalance('guest-leak-check', '12345');
+    const login = new LoginPage(page);
+    const forgotPassword = new ForgotPasswordPage(page);
+
+    // Act + Assert: the login page
+    await login.goto();
+    await expect(page.getByText(env.users.a.email)).toHaveCount(0);
+    await expect(page.getByText(account.name)).toHaveCount(0);
+    await expect(page.getByText('12345')).toHaveCount(0);
+
+    // Act + Assert: the password-reset page
+    await forgotPassword.goto();
+    await expect(page.getByText(env.users.a.email)).toHaveCount(0);
+    await expect(page.getByText(account.name)).toHaveCount(0);
+    await expect(page.getByText('12345')).toHaveCount(0);
+  });
+});
+
+test.describe('CSRF', { tag: ['@regression', '@security'] }, () => {
+  test('TC-SEC-07 Form request without a CSRF token is rejected (closes OQ-14)', async ({
+    page,
+  }) => {
+    // Arrange: page.request shares this browser context's cookies, so the request carries a valid,
+    // logged-in session, but no "_token" field or "X-CSRF-TOKEN" header (see TokenManager in
+    // src/api/tokens.ts, which adds that header for every other test that creates a token this way)
+    await page.goto('/');
+    const tokenName = 'qa-sec-07-should-not-be-created';
+
+    // Act
+    const response = await page.request.post('/oauth/personal-access-tokens', {
+      data: { name: tokenName },
+      headers: { Accept: 'application/json' },
+    });
+
+    // Assert: refused (OQ-14: 500 "CSRF token mismatch", not a clean 419/422)
+    expect(response.status()).toBe(500);
+    expect(await response.text()).toContain('CSRF token mismatch');
+
+    // Assert: no token was created despite the request failing server-side, not client-side
+    const profile = await page.request.get('/profile/oauth');
+    expect(await profile.text()).not.toContain(tokenName);
   });
 });
