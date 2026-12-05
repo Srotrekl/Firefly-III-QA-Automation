@@ -27,7 +27,7 @@
     "phase": 4,
     "title": "Database and end-to-end",
     "summary": "UI to API to SQL checks and data integrity",
-    "status": "planned"
+    "status": "done"
   },
   {
     "phase": 5,
