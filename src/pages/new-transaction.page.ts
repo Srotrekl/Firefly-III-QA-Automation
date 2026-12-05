@@ -75,22 +75,28 @@ export class NewTransactionPage {
    * already moved past that navigation and the body is gone ("No resource with given identifier
    * found"). Routing the request instead lets this read the raw body synchronously, inside the
    * handler that is itself responsible for letting the response continue to the page.
+   *
+   * This only observes: route.fetch() makes the real request (no mocking), and route.fulfill()
+   * is given the real response object with no field of it overridden, so status, headers and body
+   * all reach the page exactly as the server sent them — the handler is read-only, not a stand-in.
+   * The route pattern matches "/api/v1/transactions" requests of any method, because Playwright's
+   * route glob cannot filter by method on its own; the GET the page itself makes to load this form
+   * is matched too, which is why the method is checked and anything that is not this POST is sent
+   * on unchanged via route.fallback() without being touched here at all.
    */
   async submitAndGetId(): Promise<{ status: number; id: string }> {
     const captured: { status: number; body: SingleResponse<TransactionAttributes> | null }[] = [];
     await this.page.route('**/api/v1/transactions', async (route) => {
-      const request = route.request();
-      if (!request.url().includes('/api/v1/transactions') || request.method() !== 'POST') {
+      if (route.request().method() !== 'POST') {
         await route.fallback();
         return;
       }
       const response = await route.fetch();
       const status = response.status();
-      const text = await response.text();
       const body =
-        status === 200 ? (JSON.parse(text) as SingleResponse<TransactionAttributes>) : null;
+        status === 200 ? ((await response.json()) as SingleResponse<TransactionAttributes>) : null;
       captured.push({ status, body });
-      await route.fulfill({ response, body: text });
+      await route.fulfill({ response });
     });
     try {
       await this.page.getByRole('button', { name: 'Submit' }).click();

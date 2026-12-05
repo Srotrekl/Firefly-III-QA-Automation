@@ -529,6 +529,15 @@ Formulář po úspěšném uložení transakce hned přesměruje na jinou strán
 „response“), může prohlížeč tělo už zahodit, protože mezitím proběhla navigace — Chrome DevTools
 Protocol pak vrátí „No resource with given identifier found“. Řešením je zachytit a přečíst tělo uvnitř
 `page.route()`, který odpověď sám propustí dál až po přečtení, takže navigace nemůže začít dřív.
+
+**Upřesnění:** tohle byl problém jen v rozpracovaném kódu této fáze (první návrh `submitAndGetId()`
+použil `waitForResponse()` + čtení těla), nikdy ne na `main` — původní `submit()` z fáze 3 tělo
+odpovědi nikdy nečetl (jen `status()`), takže na tenhle problém nemohl narazit a žádný z 217 testů na
+`main` nikdy nespadl. Objevilo se to, až když jsem (chybně) přepsal `submit()`, aby interně volal nový
+`submitAndGetId()` — tím začaly i staré testy (TC-TRX-13/16, TC-TRF-09) procházet stejnou rizikovou
+cestou čtení těla, ačkoliv ho vůbec nepotřebují. Opraveno dřív, než jsem cokoli commitnul; podrobný
+průběh a živě zopakovaný důkaz (rozbitý mezikrok vs. opravená verze) jsou v
+[FAZE-4.md](phase-reports/FAZE-4.md).
 **V kódu:** `submitAndGetId()` v [new-transaction.page.ts](../src/pages/new-transaction.page.ts).
 
 ## Kontrolní otázky – Fáze 4
