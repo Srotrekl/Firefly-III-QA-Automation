@@ -22,7 +22,7 @@ implementaci.
 **3 E2E + 2 integritní = DoD splněno.**
 
 Nové soubory:
-- `src/db/queries.ts`: `unbalancedJournals()`, `sumOfOwnTransactions()`, `transactionDeletionState()`
+- `src/db/queries.ts`: `unbalancedJournals()`, `ownJournalCount()`, `sumOfOwnTransactions()`, `ownTransactionCount()`, `transactionDeletionState()`
 - `src/fixtures/db-data.fixtures.ts` (DB + API/data, bez prohlížeče — pro DB-only testy)
 - `src/fixtures/db-e2e.fixtures.ts` (DB + UI/API/data — pro E2E testy)
 - `src/pages/delete-transaction.page.ts`
@@ -93,6 +93,16 @@ se smysluplnou chybou, a vrácen do původního stavu:
 - TC-TRX-15: očekávaná částka → jiná hodnota → spadlo; DB kontrola → falešná hodnota → spadlo.
 - TC-TRF-08: očekávaný zůstatek → jiná hodnota → spadlo.
 - TC-TRX-17: `journalDeletedAt).not.toBeNull()` → `.toBeNull()` → spadlo.
+
+**Ochrana proti prázdnému výsledku (žádost review č. 4):** `unbalancedJournals()` i
+`sumOfOwnTransactions()` vrátí stejný "prázdný"/validní výsledek, ať prefix/account_id sedí na nic,
+nebo opravdu žádná nesouhlasná data neexistují — bez samostatné kontroly nejde ty dva případy
+rozlišit. Doplněny dvě nové funkce v `queries.ts` a kontrola v obou testech, než se hodnotí zbytek:
+- TC-TRX-14: `expect(await ownJournalCount(db, data.prefix)).toBe(2)` – kontrola proběhla s úmyslně
+  špatným prefixem (`'no-such-prefix-'`), test spadl (`Expected: 2, Received: 0`), vráceno zpět.
+- TC-TRX-18: `expect(await ownTransactionCount(db, account.id)).toBeGreaterThan(0)` – kontrola
+  proběhla s neexistujícím (ale platným) account id, test spadl (`Expected: > 0, Received: 0`),
+  vráceno zpět.
 
 ## Ověření z čistého stavu
 

@@ -49,6 +49,41 @@ export async function unbalancedJournals(
 }
 
 /**
+ * How many of this test's own journals (by description prefix) exist, not deleted. A guard against
+ * unbalancedJournals() returning "[]" because the prefix matched nothing at all (a scope bug, or a
+ * typo), not because every journal is actually balanced — those two cases look identical otherwise.
+ */
+export async function ownJournalCount(db: Client, descriptionPrefix: string): Promise<number> {
+  const result = await db.query<{ count: string }>(
+    `SELECT COUNT(DISTINCT tj.id) AS count
+       FROM transaction_journals tj
+       JOIN transactions t ON t.transaction_journal_id = tj.id
+      WHERE tj.description LIKE $1
+        AND tj.deleted_at IS NULL
+        AND t.deleted_at IS NULL`,
+    [`${descriptionPrefix}%`],
+  );
+  return Number(result.rows[0].count);
+}
+
+/**
+ * How many (non-deleted) transaction rows this account has. A guard against sumOfOwnTransactions()
+ * returning a value because the account id is simply wrong (a scope bug), not because the real
+ * account genuinely has rows that net to a total. SUM() over zero rows is already NULL, not "0",
+ * so sumOfOwnTransactions()'s own null-check catches "no rows" too; this makes that explicit.
+ */
+export async function ownTransactionCount(db: Client, accountId: string): Promise<number> {
+  const result = await db.query<{ count: string }>(
+    `SELECT COUNT(*) AS count
+       FROM transactions
+      WHERE account_id = $1
+        AND deleted_at IS NULL`,
+    [accountId],
+  );
+  return Number(result.rows[0].count);
+}
+
+/**
  * TC-TRX-18: the sum of an account's own (non-deleted) transaction rows, as the database sees it.
  * The opening balance is a normal transaction against a hidden "Initial balance account"
  * (see docs/phase-reports/FAZE-4.md), so it is already included here, no separate handling needed.

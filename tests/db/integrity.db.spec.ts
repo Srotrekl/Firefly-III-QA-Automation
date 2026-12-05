@@ -1,6 +1,11 @@
 import { balanceInCents } from '../../src/api/accounts';
 import { createTransaction } from '../../src/api/transactions';
-import { unbalancedJournals, sumOfOwnTransactions } from '../../src/db/queries';
+import {
+  ownJournalCount,
+  ownTransactionCount,
+  unbalancedJournals,
+  sumOfOwnTransactions,
+} from '../../src/db/queries';
 import { test, expect } from '../../src/fixtures/db-data.fixtures';
 import { toCents } from '../../src/money';
 
@@ -11,6 +16,10 @@ test.describe('Data integrity', { tag: ['@regression'] }, () => {
     const destination = await data.accountWithBalance('destination', '0');
     await createTransaction(api, data.withdrawal(source, '15.75'));
     await createTransaction(api, data.transfer(source, destination, '20'));
+
+    // Assert: the query actually found this test's own journals, not just an empty result from a
+    // wrong prefix — "found nothing" and "everything balanced" must not look the same
+    expect(await ownJournalCount(db, data.prefix)).toBe(2);
 
     // Act: both sides of every journal this test created, by its own description prefix
     const unbalanced = await unbalancedJournals(db, data.prefix);
@@ -28,6 +37,10 @@ test.describe('Data integrity', { tag: ['@regression'] }, () => {
     // docs/phase-reports/FAZE-4.md) plus a withdrawal, so the sum is not just the opening balance
     const account = await data.accountWithBalance('own-balance', '42.50');
     await createTransaction(api, data.withdrawal(account, '17.25'));
+
+    // Assert: the account actually has rows in the database, not just an empty result from a
+    // wrong/scoped-out account id — "no rows" and "sums to the right balance" must not look the same
+    expect(await ownTransactionCount(db, account.id)).toBeGreaterThan(0);
 
     // Act: the same balance, read two independent ways
     const apiCents = await balanceInCents(api, account.id);
