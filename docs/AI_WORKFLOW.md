@@ -156,6 +156,33 @@ fáze v `TEST_CASES.md`. Chyběl krok „projít `TEST_CASES.md`, vyfiltrovat ř
 stav `hotovo` u všech, nebo zapsat vědomou výjimku“ — to je teď explicitní pravidlo, hlídané před
 každým mergem fáze.
 
+## Fáze 4
+
+| Kdo | Co |
+|---|---|
+| Autor | po reportu k přípravě fáze 4 opravil plán (chyběl jeden E2E a jeden integritní test proti DoD z `PROJECT_PLAN.md`), navrhl oba chybějící scénáře (smazání transakce v UI, zůstatek z API = SUM v SQL); zadal implementaci, read-only DB přístup, `toPass()` místo pevných čekání, kontrolu `TEST_CASES.md` vs. DoD před PR (nové pravidlo z fáze 3b) |
+| Claude Code (Sonnet) | implementoval TC-TRX-14, TC-TRX-18 (DB) a TC-TRX-15, TC-TRF-08, TC-TRX-17 (E2E); každý nový test rozbil a ověřil, že spadne; ověřil živě (skript v kontejneru), že `/transactions/delete/{id}` a tlačítko „Delete permanently“ fungují, než na tom postavil Page Object; opravil skutečný bug nalezený při psaní testů (čtení těla odpovědi po kliknutí na Submit viz níže); zkontroloval `TEST_CASES.md` podle fáze 4 před otevřením PR |
+
+### Skutečný bug nalezený při psaní testů, ne jen ve Firefly III
+
+`NewTransactionPage.submit()` z fáze 3 fungoval, ale jen proto, že žádný test dřív nepotřeboval tělo
+odpovědi — formulář po úspěchu hned přesměruje, takže `response.json()` zavolané až po `waitForResponse`
+občas narazí na už zahozené tělo (CDP „No resource with given identifier found“). Objevilo se to při
+psaní `submitAndGetId()` pro TC-TRX-15/TRF-08 a rozbilo by to i existující testy, které `submit()` už
+používaly (TC-TRX-13/16, TC-TRF-09) — zjištěno spuštěním celé sady po změně, ne jen nových testů.
+Oprava: `page.route()`, které čte tělo a teprve pak odpověď propustí dál, takže navigace nemůže
+proběhnout dřív. Zapsáno i do [LEARNING.md](LEARNING.md).
+
+### Rozhodnutí, která udělala AI a autor je může změnit
+
+- `unbalancedJournals()` (TC-TRX-14) hledá podle `description LIKE '<prefix>%'`, ne podle celého
+  uživatele — kvůli paralelním testům (CLAUDE.md), ne kvůli výkonu.
+- E2E testy (TC-TRX-15, TC-TRF-08, TC-TRX-17) běží v existujícím projektu `ui-chromium`, ne v novém
+  samostatném projektu — autor zvolil tuto variantu po otázce, jestli je nový projekt nutný (není,
+  tyto testy nic nenarušují jako `@exclusive`).
+- `docs/roadmap.json`: fáze 3 opravena na `done` (byla chybně `planned` i po mergi PR #8/#11); fáze 4
+  na `done` až po schválení tohoto PR.
+
 ## Dashboard v1
 
 | Kdo | Co |
