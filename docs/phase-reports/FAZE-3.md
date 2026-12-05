@@ -19,6 +19,31 @@ Datum: 2026-12-03 · Větev: `faze-3-ui` · Zadání: [FAZE-3.md](../prompts/FAZ
 - **Architektura přihlašování přepracována** (viz níže) a **dvě samostatná vyšetřování stability**
   (autocomplete menu, úvodní tour) dotažená až k ověřené příčině, ne jen k obejití příznaku.
 
+## Poctivá poznámka: fáze 3 byla sloučena bez 6 vlastních scénářů
+
+Tato fáze byla sloučena (PR #8) s 10 novými UI testy, ale `TEST_CASES.md` ve skutečnosti měla pro
+fázi 3 naplánováno víc scénářů vrstvy UI. Šest z nich zůstalo ve stavu `ověřit` i po mergi a nikdo si
+toho při review nevšiml: **TC-SEC-06 a TC-SEC-07** (obě vysoká priorita), **TC-ACC-11, TC-SEC-04,
+TC-SEC-05** (střední) a **TC-SEC-08** (nízká). Mezeru odhalil až autor při přípravě zadání fáze 4,
+kdy šel znovu přes `TEST_CASES.md` a hledal, co zůstalo nehotové.
+
+**Proč to review nezachytilo:** review fáze 3 porovnávalo report a diff s tím, co bylo *zadané v
+promptu fáze 3* (`docs/prompts/FAZE-3.md`), ne s celým rozsahem, který pro vrstvu UI a fázi 3
+definuje `TEST_CASES.md`. Zadání fáze vyjmenovalo jen 8 scénářů/10 testů a review ověřilo, že
+přesně tyhle vznikly a procházejí — chybějící "Definition of Done" krok byl projít si `TEST_CASES.md`
+samo, filtrovat podle vrstvy a fáze a zkontrolovat, že nic se stavem `ověřit`/`připraven` v daném
+rozsahu nezůstalo.
+
+**Pravidlo pro příště:** před mergem PR, který uzavírá fázi, projít `TEST_CASES.md`, vyfiltrovat
+řádky s odpovídající fází (sloupec „Fáze“), a potvrdit, že žádný z nich nemá stav jiný než `hotovo`
+(nebo vědomě zdůvodněný jiný stav, zapsaný do reportu). Doplněno i do `AI_WORKFLOW.md` a
+`LEARNING.md`.
+
+**Řešení:** fáze 3b (tento report pokračuje touto větví/PR) dodala TC-SEC-06, TC-SEC-07 (uzavírá
+OQ-14), TC-ACC-11, TC-SEC-04 a TC-SEC-05. TC-SEC-08 je vědomě odložené do fáze 5 (důvod v
+`TEST_CASES.md`), fáze 4 (DB + E2E) tedy může začít na skutečně úplném, ne jen domněle úplném,
+základu z fáze 3.
+
 ## Architektura: přihlašování přesunuto ze sdílených fixtures do `sessions-setup`
 
 Přihlašování dřív probíhalo líně ve worker-scoped fixture, jakmile worker poprvé potřeboval session

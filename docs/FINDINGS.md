@@ -21,6 +21,7 @@ s odkazem.
 | F-010 | Formulář nové transakce odstraní znaménko minus z pole částky za psaní | The new-transaction form strips a leading minus sign from the amount field while typing | pozorování | nízká | ne |
 | F-011 | Zablokované přihlášení vrací 500 s cestou k souboru místo chybové hlášky | A throttled login returns 500 with a file path instead of a form error | bug | nízká | ne |
 | F-012 | Přihlášení se zablokuje už po 2 neúspěšných pokusech, ne po zdokumentovaných 5 | Login locks out after 2 failed attempts, not the documented 5 | bug | nízká | ne |
+| F-013 | Požadavek bez CSRF tokenu vrací 500 místo 419 | A request without a CSRF token returns 500 instead of 419 | bug | nízká | ne |
 
 ### F-001 Hledání účtů bez shody vrací 500, když se současně mažou účty
 - **Typ:** bug
@@ -459,3 +460,51 @@ níže je jen text za dvojtečkou.
 > Suggested fix: remove the `incrementLoginAttempts()` call at the top of `login()` (before
 > `hasTooManyLoginAttempts()` is checked) and keep only the one after a failed `attemptLogin()`,
 > matching the original `AuthenticatesUsers` trait.
+
+### F-013 Požadavek bez CSRF tokenu vrací 500 místo 419
+- **Typ:** bug
+- **Severity:** nízká — bezpečnostně v pořádku (požadavek je odmítnut, žádná data se neuloží), jde
+  jen o špatný stavový kód a vystavenou interní výjimku.
+- **Verze:** Firefly III 6.7.14 (`fireflyiii/core:version-6.7.14`), PostgreSQL 18
+- **Kroky:**
+  1. Přihlásit se v prohlížeči.
+  2. Poslat `POST /oauth/personal-access-tokens` se stejnými cookies, ale bez `_token` pole i bez
+     `X-CSRF-TOKEN` hlavičky.
+- **Očekávání:** Laravelův `VerifyCsrfToken` middleware obvykle vrací **419** (`TokenMismatchException`)
+  u chybějícího/neplatného CSRF tokenu, bez vystavení interní výjimky.
+- **Skutečnost:** **500** s tělem
+  `{"message":"Internal Firefly III Exception: CSRF token mismatch.","exception":"UndisclosedException"}`.
+  Žádný token se přitom neuloží (profilová stránka ho neobsahuje) — požadavek je odmítnutý správně,
+  jen s nesprávným/matoucím stavovým kódem a vystavenou zprávou výjimky namísto standardní 419.
+- **Příčina** (z kódu, neověřeno úpravou aplikace): `app/Http/Middleware/VerifyCsrfToken.php` má
+  `protected $except = ['oauth/token'];` — nevyjímá `/oauth/personal-access-tokens`. Výjimka
+  `TokenMismatchException` z Laravelu je zřejmě zachycená globálním handlerem aplikace a převedená na
+  obecnou 500 odpověď, místo aby ji Laravel sám ošetřil jako 419.
+- **Dopad:** klient (třeba vlastní frontend formulář bez platného tokenu, nebo cizí stránka zkoušející
+  CSRF útok) dostane matoucí 500 s textem interní výjimky místo standardní 419 — útok samotný ale
+  neprojde, token nevznikne.
+- **Důkaz:** `tests/ui/security.ui.spec.ts`, TC-SEC-07 — test ověřuje bezpečnostní vlastnost
+  (`expect(response.ok()).toBe(false)` + token se neuložil), skutečný status/text je zaznamenaný jako
+  anotace (`test.info().annotations`), ne jako tvrdý `expect`, aby test nepinoval konkrétní špatný kód
+  jako "správné" chování.
+- **Ověřeno na nejnovější verzi:** ano (2026-12-05). 6.7.14 je nejnovější stabilní vydání.
+- **Už nahlášeno?** Nehledáno zvlášť — jde o stejnou třídu nálezu jako F-011 (interní výjimka místo
+  srozumitelné HTTP odpovědi), issue draft níže je samostatný.
+- **Související:** [OQ-14](OPEN_QUESTIONS.md) (uzavřena tímto nálezem).
+
+**Návrh textu issue** (odesílá autor, po vlastním zopakování):
+
+> **A request without a CSRF token returns 500 instead of 419 (`/oauth/personal-access-tokens`, 6.7.14)**
+>
+> Steps: while logged in, `POST /oauth/personal-access-tokens` without a `_token` field or
+> `X-CSRF-TOKEN` header.
+>
+> Actual: HTTP 500, `"message":"Internal Firefly III Exception: CSRF token mismatch."`. No token is
+> created — the request is correctly rejected, just with the wrong status code and an exposed
+> internal exception message instead of Laravel's usual 419.
+>
+> Expected: 419 (`TokenMismatchException`), as Laravel handles it by default, without an internal
+> exception message.
+>
+> Not a security issue by itself — the request is rejected either way — but the 500/exception text is
+> confusing and may be unintentional.

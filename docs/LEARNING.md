@@ -455,6 +455,18 @@ nutnosti cokoliv v aplikaci měnit.
 **V kódu:** `src/api/preferences.ts`, krok v [global.setup.ts](../tests/setup/global.setup.ts),
 `expectNoTour()` v [tour.ts](../src/pages/tour.ts) jako pojistka (viz OQ-02).
 
+### „Definition of Done“ fáze není totéž co zadání fáze
+
+Fáze 3 byla sloučená s 10 testy, přesně podle zadání v `docs/prompts/FAZE-3.md`. Jenže `TEST_CASES.md`
+měl pro vrstvu UI a fázi 3 naplánováno víc scénářů, než zadání vyjmenovalo — 6 jich zůstalo ve stavu
+`ověřit` i po mergi, a review si toho nevšimlo, protože kontrolovalo jen to, co zadání slibovalo, ne
+celý rozsah podle `TEST_CASES.md`. Mezeru odhalil až autor při přípravě další fáze (fáze 4) a doplnila
+ji fáze 3b.
+**Poučení:** zadání jedné fáze je *podmnožina* skutečného rozsahu, který definuje `TEST_CASES.md`.
+Před mergem fáze, která má podle plánu „uzavřít“ nějakou vrstvu, nestačí zkontrolovat, že hotové věci
+procházejí — je potřeba přejít `TEST_CASES.md`, vyfiltrovat řádky se stejnou fází, a potvrdit, že
+nic s jiným stavem než `hotovo` (nebo vědomě zdůvodněnou výjimkou) v tom rozsahu nezůstalo.
+
 ## Kontrolní otázky – Fáze 3
 
 Odpověz vlastními slovy.
@@ -471,3 +483,19 @@ Odpověz vlastními slovy.
 3. Oprava úvodní tour nezavírá dialog za běhu, ale předem nastaví serverovou preferenci
    (`shown_demo_*`) přes API. Proč je tohle spolehlivější než zkoušet dialog zavírat čím dál
    důmyslněji (znovu před klikem, kontrola překryvu místo tlačítka, …)?
+
+## Kontrolní otázky – Fáze 3b
+
+Odpověz vlastními slovy.
+
+1. `RegisterPage.expectClosed()`/`expectFormVisible()` čte jen text stránky, ne HTTP status. Proč je
+   pro tento konkrétní scénář (zavřená/otevřená registrace) čtení textu stránky spolehlivější
+   kontrola než spoléhat na status kód?
+
+2. TC-SEC-07 používá `page.request.post(...)`, ne samostatný `playwright.request.newContext`. Jaký je
+   rozdíl v tom, jaké cookies/session každý z nich použije, a proč je pro tenhle test důležité, že
+   požadavek jede ve stejném browser contextu jako přihlášená stránka?
+
+3. `TestData.cleanUp()` maže účty podle prefixu jména, ne podle seznamu vytvořených id. Proč tohle
+   fungovalo bez úpravy i pro TC-ACC-11, který účet (zdrojový) smaže sám uprostřed testu, dřív než by
+   to udělal `cleanUp()`?
