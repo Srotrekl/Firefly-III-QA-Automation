@@ -91,6 +91,17 @@ jobs:
           if-no-files-found: ignore
           retention-days: 14
 
+      # traces/screenshots/videos of failed tests: the one place this is uploaded even on a red run,
+      # since that is exactly when there is something in it worth looking at
+      - name: Upload test results
+        if: ${{ !cancelled() && steps.artifacts.outputs.testResults == 'true' }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: test-results
+          path: test-results/
+          if-no-files-found: ignore
+          retention-days: 14
+
       - name: Upload the dashboard
         if: >-
           ${{ !cancelled() && steps.dashboard.outcome == 'success' &&
