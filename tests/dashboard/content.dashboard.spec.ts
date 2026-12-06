@@ -1,6 +1,6 @@
 // What single sections show, and which results CI may upload.
 import { execFileSync } from 'node:child_process';
-import { readFileSync, writeFileSync } from 'node:fs';
+import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { expect, test } from '@playwright/test';
 import { siteConfig } from '../../src/dashboard/site-config';
@@ -125,7 +125,10 @@ test.describe('Dashboard content', { tag: ['@regression', '@dashboard'] }, () =>
 });
 
 /** Runs the check that CI uses and returns the step outputs and what it wrote to the log. */
-function checkArtifacts(folder: string): { outputs: string[]; log: string } {
+function checkArtifacts(
+  folder: string,
+  testResultsFolder = test.info().outputPath('missing-test-results'),
+): { outputs: string[]; log: string } {
   const outputs = test.info().outputPath('github-output.txt');
   writeFileSync(outputs, '');
   const log = execFileSync(
@@ -134,6 +137,7 @@ function checkArtifacts(folder: string): { outputs: string[]; log: string } {
       '--disable-warning=MODULE_TYPELESS_PACKAGE_JSON',
       path.resolve(__dirname, '../../scripts/check-artifacts.ts'),
       folder,
+      testResultsFolder,
     ],
     { env: { ...process.env, GITHUB_OUTPUT: outputs }, encoding: 'utf8' },
   );
@@ -146,14 +150,15 @@ const omitted = (name: string): string =>
 const artifactCases: {
   name: string;
   prepare: () => string;
+  testResults?: () => string;
   outputs: string[];
   log: string;
 }[] = [
   {
     name: 'green run',
     prepare: () => buildSample(test.info().outputPath('a'), { tests: greenTests }).folder,
-    outputs: ['report=true', 'dashboard=true'],
-    log: '',
+    outputs: ['report=true', 'dashboard=true', 'testResults=false'],
+    log: omitted('test-results'),
   },
   {
     name: 'failed run',
@@ -161,8 +166,8 @@ const artifactCases: {
       buildSample(test.info().outputPath('a'), {
         tests: [...greenTests, { project: 'api', title: 'TC-ACC-02 x', outcome: 'failed' }],
       }).folder,
-    outputs: ['report=false', 'dashboard=true'],
-    log: omitted('playwright-report'),
+    outputs: ['report=false', 'dashboard=true', 'testResults=false'],
+    log: `${omitted('playwright-report')}\n${omitted('test-results')}`,
   },
   {
     name: 'green report with a webhook secret',
@@ -171,8 +176,8 @@ const artifactCases: {
         tests: greenTests,
         reportStep: '{"secret":"invented-value"}',
       }).folder,
-    outputs: ['report=false', 'dashboard=true'],
-    log: omitted('playwright-report'),
+    outputs: ['report=false', 'dashboard=true', 'testResults=false'],
+    log: `${omitted('playwright-report')}\n${omitted('test-results')}`,
   },
   {
     name: 'dashboard with a database error',
@@ -181,21 +186,48 @@ const artifactCases: {
       writeFileSync(path.join(folder, 'extra.json'), '"SQLSTATE[00000]"');
       return folder;
     },
-    outputs: ['report=true', 'dashboard=false'],
-    log: omitted('dashboard'),
+    outputs: ['report=true', 'dashboard=false', 'testResults=false'],
+    log: `${omitted('dashboard')}\n${omitted('test-results')}`,
   },
   {
     name: 'no dashboard',
     prepare: () => test.info().outputPath('missing'),
-    outputs: ['report=false', 'dashboard=false'],
-    log: `${omitted('playwright-report')}\n${omitted('dashboard')}`,
+    outputs: ['report=false', 'dashboard=false', 'testResults=false'],
+    log: `${omitted('playwright-report')}\n${omitted('dashboard')}\n${omitted('test-results')}`,
+  },
+  {
+    name: 'test-results with a clean error-context.md',
+    prepare: () => buildSample(test.info().outputPath('a'), { tests: greenTests }).folder,
+    testResults: () => {
+      const folder = test.info().outputPath('test-results-clean');
+      mkdirSync(folder, { recursive: true });
+      writeFileSync(path.join(folder, 'error-context.md'), '# Error details\nExpected 100, got 0');
+      return folder;
+    },
+    outputs: ['report=true', 'dashboard=true', 'testResults=true'],
+    log: '',
+  },
+  {
+    name: 'test-results with a server error in error-context.md',
+    prepare: () => buildSample(test.info().outputPath('a'), { tests: greenTests }).folder,
+    testResults: () => {
+      const folder = test.info().outputPath('test-results-sensitive');
+      mkdirSync(folder, { recursive: true });
+      writeFileSync(
+        path.join(folder, 'error-context.md'),
+        '# Error details\nSQLSTATE[40P01]: Deadlock detected',
+      );
+      return folder;
+    },
+    outputs: ['report=true', 'dashboard=true', 'testResults=false'],
+    log: omitted('test-results'),
   },
 ];
 
 test.describe('Artifacts of CI', { tag: ['@regression', '@dashboard'] }, () => {
-  for (const { name, prepare, outputs, log } of artifactCases) {
+  for (const { name, prepare, testResults, outputs, log } of artifactCases) {
     test(`TC-DSH-13 Artifacts are uploaded only when they pass the check: ${name}`, () => {
-      const result = checkArtifacts(prepare());
+      const result = checkArtifacts(prepare(), testResults?.());
 
       expect(result).toEqual({ outputs, log });
     });

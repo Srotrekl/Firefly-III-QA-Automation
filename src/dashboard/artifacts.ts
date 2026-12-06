@@ -3,13 +3,15 @@
 import { readdirSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 import type { DashboardData } from './model.ts';
-import { isSensitive } from './report-content.ts';
+import { checkTestResults, isSensitive } from './report-content.ts';
 
 export interface ArtifactDecision {
   /** the Playwright HTML report */
   report: boolean;
   /** the folder of the built dashboard */
   dashboard: boolean;
+  /** test-results/: traces, screenshots, videos and error-context.md of failed tests */
+  testResults: boolean;
 }
 
 /** False whenever something cannot be checked. */
@@ -21,8 +23,11 @@ function passes(check: () => boolean): boolean {
   }
 }
 
-export function checkArtifacts(site: string): ArtifactDecision {
+export function checkArtifacts(site: string, testResults: string): ArtifactDecision {
   return {
+    // unlike "report" below, this does not depend on the whole run being green: a failure is
+    // exactly when there is something worth keeping here
+    testResults: passes(() => checkTestResults(testResults) === 'clean'),
     // the decision the build already made for the web, see report-gate.ts
     report: passes(() => {
       const data = JSON.parse(readFileSync(path.join(site, 'data.json'), 'utf8')) as DashboardData;

@@ -572,3 +572,55 @@ Odpověz vlastními slovy.
 3. TC-TRX-18 sčítá `transactions.amount` pro účet a porovnává to s `current_balance` z API — žádná
    zvláštní logika pro „počáteční zůstatek“ tam není. Proč to funguje, i když testovaný účet měl při
    vytvoření nastavený `opening_balance`?
+
+## Pozorování, které se nepodařilo zopakovat: TC-SEC-15 jednou vrátilo prázdný report
+
+**ID testu:** TC-SEC-15 (`tests/api/security-listing.api.spec.ts`).
+**Kdy a kde selhal:** při lokálním (ne CI) běhu `npm test` během závěrečné kontroly fáze 5a, datum
+6. 12. 2026 — stejně jako u TC-ACC-13 (viz výš) jde o pozorování z interaktivní session, ne o
+zaznamenaný CI run, žádný odkaz na konkrétní CI run tedy u tohoto zápisu není.
+**Přesná chybová hláška:** `expect((await ask(api, path)).body).not.toBe('[]')` selhalo na
+`insight/expense/asset?start=2025-03-01&end=2025-03-31&accounts[]=<id>` — tělo odpovědi bylo `'[]'`
+místo očekávaného neprázdného seznamu.
+
+**Co bylo vyzkoušeno:** 30 pokusů o reprodukci pod souběžnou zátěží (`--repeat-each=10` a
+`--repeat-each=20`, 8 workerů, celý projekt `api` běžící spolu, ne TC-SEC-15 izolovaně) — **0 selhání**
+TC-SEC-15. Stejná zátěž přitom **2×** zreprodukovala jiný, už známý problém (nález F-002, deadlock
+`SQLSTATE[40P01]` v `security-isolation.api.spec.ts`), takže zátěž byla reálná a prostředí nebylo jen
+tiše pod limitem — TC-SEC-15 samotné přesto neselhalo ani jednou.
+
+**Hypotézy:**
+- **(a) datum/timezone (report za jiné období než datum transakce):** vyloučeno konstrukcí, ne jen
+  pozorováním — `createWorld()` vytváří transakci s pevným datem `2025-03-10`, `OWNED_PERIOD` je pevné
+  `2025-03-01`–`2025-03-31`; transakce je vždy uvnitř rozsahu, bez ohledu na „dnešní“ datum nebo
+  timezone.
+- **(b) souběh s vytvářením/mazáním dat jiných testů:** nepotvrzeno. 30 pokusů pod reálnou souběžnou
+  zátěží (viz výš) chybu nezopakovalo.
+- **(c) chyba v logice testu:** bez důkazu. Test má stejnou strukturu jako sourozenecké testy
+  TC-SEC-12/13/14 ve stejném souboru (založit jako A, ověřit, že A to vidí, ověřit, že B ne), které
+  nejsou hlášené jako nestabilní.
+
+**Stav:** OPEN – nereprodukované pozorování (ne vyřešeno).
+**Spouštěč eskalace:** druhý výskyt. Při druhém výskytu už by měly existovat trace/screenshot/video z
+CI (viz níže), ne jen textový popis.
+
+**Diagnostika doplněna, aby příští výskyt měl důkazy:** `playwright.config.ts` měl `trace:
+'retain-on-failure'` a `screenshot: 'only-on-failure'`, ale CI nikdy neuploadovalo `test-results/`
+samotné — jen HTML report, a ten se (záměrně) nepublikuje, pokud celý běh není zelený, takže trace z
+jediného selhání se po skončení joblistu ztratil. Doplněno: `video: 'retain-on-failure'`, nová kontrola
+obsahu `test-results/` ([`checkTestResults()`](../src/dashboard/report-content.ts), stejný princip
+jako u HTML reportu — hledá token, webhook secret nebo text chyby serveru), a nový krok CI, který
+`test-results/` uploadne, pokud prošel touto kontrolou — bez ohledu na to, jestli byl celý běh zelený
+(na rozdíl od HTML reportu je tohle přesně ten artefakt, který má smysl i ze spadlého běhu). Logika
+žádného testu se neměnila, jen co se zachová pro diagnostiku.
+**V kódu:** [report-content.ts](../src/dashboard/report-content.ts),
+[artifacts.ts](../src/dashboard/artifacts.ts), [check-artifacts.ts](../../scripts/check-artifacts.ts),
+krok „Upload test results“ v [ci.yml](../.github/workflows/ci.yml).
+
+### Kontrolní otázky
+
+Odpověz vlastními slovy (TODO — odpovědi doplní autor).
+
+1. Proč neuzavíráme nezreprodukovanou chybu jako vyřešenou?
+
+2. Proč jsme nezměnili test, i když selhal?
