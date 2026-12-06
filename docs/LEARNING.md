@@ -427,6 +427,23 @@ od souběžných běhů TC-ACC-13 samotného.
 než se transakce počátečního zůstatku objeví v `/api/v1/transactions` daného účtu; případně zkusit
 `toPass()`/krátký retry na čtení zůstatku, než se přidá do FINDINGS jako nález aplikace.
 
+**Dodatek (vyšetření `investigate-zero-balance`/`fix-fill-verify`): skutečná příčina nalezena.**
+Hypotéza výše (čtení zůstatku dřív, než se zapíše transakce) byla špatná. Skutečná příčina: `.fill()`
+na poli „Opening balance“ (a stejně i na poli částky u transakcí) občas neudrží zadanou hodnotu do
+odeslání formuláře — pod zátěží se do aplikace odešle prázdný `opening_balance`. Potvrzeno přímo v
+auditním logu Firefly III (`"opening_balance":""` v odeslaném payloadu) a v databázi (žádný řádek v
+`transactions` pro ten účet, ne pozdní zápis). Firefly III se zachovalo správně: bez zadaného
+počátečního zůstatku žádnou transakci nevytvoří, zůstatek `0` je tedy správná odpověď na to, co bylo
+opravdu odesláno. Mechanismus, proč `.fill()` hodnotu ztratí (focus stealing mezi souběžnými stránkami
+vyloučeno — každý test má vlastní browser context, viz `ui.fixtures.ts`), se nepotvrdil; zůstává
+neprokázaný. Oprava: `fillAndVerify()` v [fill.ts](../src/pages/fill.ts), použité na všech polích, kde
+se vyplňuje a hned poté odesílá formulář.
+
+**Pravidlo, které z toho plyne:** nereprodukovaný pád se nikdy neuzavírá jako vyřešený jen proto, že ho
+způsobila jiná, související oprava (zde: oprava autocomplete menu). Dokud nejde ukázat přímá souvislost
+s důkazem, zapisuje se jako nereprodukované pozorování s hypotézou — přesně jak je to výš — a čeká se
+na další výskyt nebo cílenou reprodukci.
+
 ### Autocomplete menu se po odpovědi API může zavřít dřív, než ho test najde
 Po vyplnění pole účtu v transakci/převodu vrátí Firefly III návrhy z API rychle (desítky až stovky
 ms), ale otevřené menu s návrhy se znovu zavře samo, bez interakce uživatele, pokud nic nestihne

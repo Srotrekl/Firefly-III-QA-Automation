@@ -1,6 +1,7 @@
 // The "forgot password" form (/password/reset). The response text is the same whether or not an
 // account exists with the given e-mail, by design (ForgotPasswordController::sendResetLinkEmail()).
 import type { Page } from '@playwright/test';
+import { fillAndVerify } from './fill';
 
 export class ForgotPasswordPage {
   constructor(private readonly page: Page) {}
@@ -10,7 +11,7 @@ export class ForgotPasswordPage {
   }
 
   async requestReset(email: string): Promise<void> {
-    await this.page.getByRole('textbox', { name: 'Email address' }).fill(email);
+    await fillAndVerify(this.page.getByRole('textbox', { name: 'Email address' }), email);
     await this.page.getByRole('button', { name: 'Reset' }).click();
   }
 

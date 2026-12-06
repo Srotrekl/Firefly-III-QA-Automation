@@ -9,6 +9,7 @@
 // instead). A test checks success through the API instead (the transaction it created exists).
 import { expect, type Locator, type Page } from '@playwright/test';
 import type { SingleResponse, TransactionAttributes } from '../api/types';
+import { fillAndVerify } from './fill';
 import { expectNoTour } from './tour';
 
 export type TransactionType = 'withdrawal' | 'deposit' | 'transfer';
@@ -22,7 +23,7 @@ export class NewTransactionPage {
   }
 
   async fillDescription(description: string): Promise<void> {
-    await this.page.getByPlaceholder('Description').fill(description);
+    await fillAndVerify(this.page.getByPlaceholder('Description'), description);
   }
 
   /** Types the account name and picks the matching suggestion from the autocomplete menu. */
@@ -36,7 +37,7 @@ export class NewTransactionPage {
 
   /** Destination accounts that do not exist yet (expense/revenue) are typed, not picked. */
   async typeDestinationAccount(name: string): Promise<void> {
-    await this.page.getByPlaceholder('Destination account').fill(name);
+    await fillAndVerify(this.page.getByPlaceholder('Destination account'), name);
   }
 
   private async pickSuggestion(field: Locator, name: string): Promise<void> {
@@ -58,7 +59,7 @@ export class NewTransactionPage {
   async fillAmount(amount: string): Promise<void> {
     // CSS id selector: the amount field has no label or placeholder (OQ-03); its id is stable
     // (set by the application's own form script)
-    await this.page.locator('#amount_0').fill(amount);
+    await fillAndVerify(this.page.locator('#amount_0'), amount);
   }
 
   /** The status of the transactions API call the form itself makes: 200 on success, 422 on a refusal. */
