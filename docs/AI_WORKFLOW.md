@@ -223,3 +223,38 @@ v [FAZE-4.md](phase-reports/FAZE-4.md) a [LEARNING.md](LEARNING.md).
 |---|---|
 | Autor | dodal adresu LinkedInu, zadal dočasné omezení výpisu v CI, potvrdil, že opravy prošly review, a schválil sloučení |
 | Claude Code (Sonnet) | doplnil odkaz a reporter pro CI (TC-DSH-11, TC-DSH-14), sloučil PR #5 a ověřil živou stránku |
+
+## Vyšetření zůstatku 0 a oprava (`investigate-zero-balance` → `fix-fill-verify`)
+
+| Kdo | Co |
+|---|---|
+| Autor | zastavil fázi 5a kvůli opakujícímu se vzorci (TC-ACC-13, TC-TRF-08 a další na čistém `main`), zadal postup vyšetření s vysokým effortem a tři konkrétní hypotézy k ověření, trval na reportu před jakoukoli opravou |
+| Claude Code (Sonnet) | odstavil fázi 5a (`git stash`), vyšetřil zdrojový kód Firefly III ve spuštěném kontejneru, zachytil pád naživo scratch testem, potvrdil příčinu v auditním logu aplikace a v databázi, napsal report, po schválení implementoval opravu |
+
+### Co vyšetření ukázalo
+- Hypotézy „necachovaný zůstatek při souběhu", „UTC vs. Europe/Prague" a „čtení dřív, než zápis
+  dokončí" byly jednotlivě vyvráceny (grep v `app/` na `Cache::remember`, kontrola času kontejneru,
+  synchronní pořadí v `AccountFactory::createAccount()`).
+- Skutečná příčina: `.fill()` na poli částky (počáteční zůstatek, nebo částka transakce) občas
+  neudrží hodnotu do odeslání formuláře. Potvrzeno přímo v auditním logu Firefly III
+  (`"opening_balance":""` v odeslaném payloadu) a v databázi (žádná transakce pro ten účet).
+  Firefly III se v obou zachycených případech zachovalo správně.
+- Sdílení browser contextu mezi souběžnými testy bylo prověřeno a vyloučeno jako mechanismus (každý
+  test má svůj vlastní, viz `ui.fixtures.ts`); přesný mechanismus ztráty hodnoty uvnitř `.fill()`
+  samotného zůstává neprokázaný.
+
+### Rozhodnutí, která udělala AI a autor je může změnit
+
+- Společný helper `fillAndVerify()` v [fill.ts](../src/pages/fill.ts): `fill()` + `toHaveValue()`
+  obalené v `toPass()`, aby se pole při ztrátě hodnoty vyplnilo znovu.
+- Použito ve všech polích, kde test vyplňuje a hned poté odesílá formulář:
+  `new-account.page.ts` (jméno, počáteční zůstatek, datum), `new-transaction.page.ts` (popis,
+  cílový účet bez návrhu, částka), `login.page.ts` (e-mail, heslo), `forgot-password.page.ts`
+  (e-mail).
+- `pickSuggestion()` v `new-transaction.page.ts` (zdrojový/cílový účet s návrhem z autocomplete)
+  si ponechává svůj vlastní, dřívější retry — řeší jiný problém (zavírající se menu), ne ztrátu
+  hodnoty pole, a vnoření by přidalo složitost bez přínosu.
+- `selectOption()` na `<select>` polích (např. `delete-account.page.ts`) nebylo měněno — nejde o
+  psaní textu, stejné riziko se na něj nevztahuje.
+- `docs/LEARNING.md`: k původnímu nereprodukovanému pozorování TC-ACC-13 (fáze 3) doplněna skutečná
+  příčina a obecné pravidlo, že se nereprodukovaný pád nikdy neuzavírá jako vyřešený bez důkazu.

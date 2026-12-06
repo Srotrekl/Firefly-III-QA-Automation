@@ -1,5 +1,6 @@
 // The sign-in page (/login).
 import { expect, type Page } from '@playwright/test';
+import { fillAndVerify } from './fill';
 
 export class LoginPage {
   constructor(private readonly page: Page) {}
@@ -9,8 +10,8 @@ export class LoginPage {
   }
 
   async signIn(email: string, password: string): Promise<void> {
-    await this.page.getByRole('textbox', { name: 'Email address' }).fill(email);
-    await this.page.getByRole('textbox', { name: 'Password' }).fill(password);
+    await fillAndVerify(this.page.getByRole('textbox', { name: 'Email address' }), email);
+    await fillAndVerify(this.page.getByRole('textbox', { name: 'Password' }), password);
     await this.page.getByRole('button', { name: 'Sign in' }).click();
   }
 
