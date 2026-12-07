@@ -4,7 +4,7 @@ import { test } from '@playwright/test';
 import { LoginPage } from '../../src/pages/login.page';
 import { env } from '../../src/env';
 
-test.describe('Login', { tag: ['@regression'] }, () => {
+test.describe('Login', { tag: ['@regression'], lock: 'ui-browser-exclusive' }, () => {
   // the project's own storageState (already logged in as user A) must not apply here
   test.use({ storageState: { cookies: [], origins: [] } });
 

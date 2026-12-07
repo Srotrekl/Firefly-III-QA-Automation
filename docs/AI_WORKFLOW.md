@@ -228,8 +228,8 @@ v [FAZE-4.md](phase-reports/FAZE-4.md) a [LEARNING.md](LEARNING.md).
 
 | Kdo | Co |
 |---|---|
-| Autor | schválil plán fáze 5 s rozdělením na 5a–5d; zadal 5a (Firefox, throttle, flaky kontrola); po prvním `--repeat-each=5` nálezu soutěže o PHP-FPM mezi `api`/`db` a Firefoxovým přihlašováním rozhodl o serializaci místo omezení workerů; po jediném neopakovaném výskytu TC-TRF-08 rozhodl nezakládat nález do F-002 (jiný symptom) a zapsat pozorování s důkazem místo retry |
-| Claude Code (Sonnet) | přidal projekty `*-firefox` (session setup, UI, exclusive, throttle) do `playwright.config.ts`; zkonzistentnil soubory relací (`src/auth-files.ts`) podle prohlížeče; opravil soutěž o PHP-FPM mezi `api`/`db` a Firefoxovým přihlašováním (dependencies); přidal `flaky:` řádek do `ci-reporter.ts` (retries jen v CI) s testem a fail-once ověřením; ověřil `--repeat-each=5` na obou prohlížečích (0 flaky po opravě); vyšetřil jediný neopakovaný výskyt TC-TRF-08 (ověřil pořadí čtení/zápisu v kódu, přímý repro 20×, opakování scénáře 60×) a zapsal důkaz do `docs/phase-reports/evidence-5a/` |
+| Autor | schválil plán fáze 5 s rozdělením na 5a–5d; zadal 5a (Firefox, throttle, flaky kontrola); po prvním `--repeat-each=5` nálezu soutěže o PHP-FPM mezi `api`/`db` a Firefoxovým přihlašováním rozhodl o serializaci místo omezení workerů; po jediném neopakovaném výskytu TC-TRF-08 rozhodl nezakládat nález do F-002 (jiný symptom) a zapsat pozorování s důkazem místo retry; v review PR #16 schválil PHP-FPM opravu `api`/`db` jako rozhodnutí mimo zadání, zadal řešení kaskády Chromium→Firefox (`dependencies` vs. jiný mechanismus, s fail-once ověřením), sjednocení formátu TC-TRF-08/TC-TRX-15 a novou kontrolní otázku |
+| Claude Code (Sonnet) | přidal projekty `*-firefox` (session setup, UI, exclusive, throttle) do `playwright.config.ts`; zkonzistentnil soubory relací (`src/auth-files.ts`) podle prohlížeče; opravil soutěž o PHP-FPM mezi `api`/`db` a Firefoxovým přihlašováním (dependencies); přidal `flaky:` řádek do `ci-reporter.ts` (retries jen v CI) s testem a fail-once ověřením; ověřil `--repeat-each=5` na obou prohlížečích (0 flaky po opravě); vyšetřil jediný neopakovaný výskyt TC-TRF-08 (ověřil pořadí čtení/zápisu v kódu, přímý repro 20×, opakování scénáře 60×) a zapsal důkaz do `docs/phase-reports/evidence-5a/`; v review PR #16 nahradil `ui-firefox`→`ui-chromium` dependency zámky (`lock`), ověřil fail-once (rozbitý Chromiový test, Firefox doběhl), zapsal TC-TRX-15 jako nové nereprodukované pozorování a přeformátoval TC-TRF-08 do formátu TC-ACC-13/TC-SEC-15, přidal explicitní `did not run > 0` → nenulový exit kód do `ci-reporter.ts` |
 
 ### Rozhodnutí, která udělala AI a autor je může změnit
 
@@ -239,9 +239,21 @@ v [FAZE-4.md](phase-reports/FAZE-4.md) a [LEARNING.md](LEARNING.md).
   je sdílený podle IP, ne podle prohlížeče.
 - `api`/`db` teď závisí na obou `sessions-setup-*` projektech, ne jen na Chromiu — první
   `--repeat-each=5` běh ukázal, že souběžné přihlašování ve Firefoxu a testy `api` občas spolu
-  přetíží aplikaci (stejná rodina jako F-001/F-002).
+  přetíží aplikaci (stejná rodina jako F-001/F-002). **Tohle rozhodnutí vzniklo mimo původní zadání
+  fáze 5a** (zadání žádalo jen Firefox projekt, throttle a flaky kontrolu, ne řešení PHP-FPM soutěže
+  mezi projekty) — AI ho udělala samostatně, jako nutnou opravu objevenou až při plnění zadání, a
+  zdokumentovala v FAZE-5A.md. Autor ho výslovně schválil v review PR #16 (2026-12-07): „Potvrď, že
+  oprava PHP-FPM … je v docs/AI_WORKFLOW.md zapsaná jako rozhodnutí mimo původní zadání a kdo ho
+  schválil (teď: schvaluji já tímto review)."
 - `retries: 1` jen v `process.env.CI` (ne lokálně) — lokální retry by schoval skutečnou chybu za
   druhý, čistý pokus, zatímco trace/screenshot prvního pokusu je ještě na obrazovce.
+- `ui-firefox` už nezávisí na `ui-chromium` (byla to jen ochrana PHP-FPM, ne skutečná závislost na
+  výsledku) — nahrazeno `test.describe(..., { lock: 'ui-browser-exclusive' })` v každém sdíleném
+  `tests/ui/*.ui.spec.ts` souboru, které sériové pořadí zachová bez vedlejšího efektu „selhání na
+  Chromiu schová celé firefoxové pokrytí". Rozhodnuto v review PR #16 (2026-12-07) po empirickém
+  ověření mechanismu (`dependencies` vs. `lock`) a fail-once testu (viz docs/LEARNING.md, Fáze 5a).
+  `ui-chromium-exclusive`/`ui-firefox-exclusive`/`api`/`db` si dependency na `ui-chromium`/`ui-firefox`
+  zachovaly — tam jde o skutečnou závislost na pořadí/korektnosti, ne jen o PHP-FPM ochranu.
 
 ## Vyšetření zůstatku 0 a oprava (`investigate-zero-balance` → `fix-fill-verify`)
 

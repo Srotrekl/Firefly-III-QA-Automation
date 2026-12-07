@@ -100,20 +100,32 @@ export default defineConfig({
       use: { ...devices['Desktop Chrome'], storageState: userStateFiles.a },
     },
     {
-      // same scenarios, on Firefox (phase 5a); depends on ui-chromium (not just "api") so the two
-      // browsers' own UI test runs never add their load to the application at the same time either —
-      // the same PHP-FPM capacity limit as "api" above, see docs/phase-reports/FAZE-5A.md
+      // same scenarios, on Firefox (phase 5a). Does NOT depend on ui-chromium: that dependency
+      // (removed in review of PR #16) meant a single failing Chromium UI test skipped every Firefox
+      // UI test too ("did not run", not a real failure, but hiding real coverage) — confirmed by a
+      // scratch two-project repro of Playwright's own dependency-skip semantics, unrelated to this
+      // project's tests. The two browsers' UI runs still never add load to the app at the same
+      // time — same PHP-FPM capacity limit as "api" above — but now via test.describe's "lock"
+      // option ({ lock: 'ui-browser-exclusive' }, set on every top-level describe() in tests/ui/*.
+      // ui.spec.ts and tests/ui/smoke.ui.spec.ts, Playwright 1.64+). A lock only enforces mutual
+      // exclusion in run order; unlike "dependencies", one locked test failing does not skip the
+      // other's locked tests. See docs/LEARNING.md, Fáze 5a.
       name: 'ui-firefox',
       testDir: './tests/ui',
       testMatch: '**/*.ui.spec.ts',
       testIgnore: '**/throttle/**',
       grepInvert: /@exclusive/,
-      dependencies: ['setup', 'sessions-setup-firefox', 'api', 'ui-chromium'],
+      dependencies: ['setup', 'sessions-setup-firefox', 'api'],
       use: { ...devices['Desktop Firefox'], storageState: userStateFiles.a },
     },
     {
       // UI tests that disturb others by changing application-wide configuration (e.g.
-      // single_user_mode): one at a time, after everything else that could read or rely on it
+      // single_user_mode): one at a time, after everything else that could read or rely on it.
+      // This "after everything else" ordering is the dependency's real job here (not PHP-FPM load
+      // avoidance), so it keeps "ui-chromium"/"ui-firefox" as dependencies, unlike the edge removed
+      // from "ui-firefox" above — a single non-exclusive UI test failing is an acceptable reason to
+      // skip the exclusive tests, since they would otherwise run against a possibly-inconsistent
+      // config anyway.
       name: 'ui-chromium-exclusive',
       testDir: './tests/ui',
       testMatch: '**/*.ui.spec.ts',

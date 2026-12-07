@@ -10,115 +10,123 @@ import { ForgotPasswordPage } from '../../src/pages/forgot-password.page';
 import { LoginPage } from '../../src/pages/login.page';
 import { RegisterPage } from '../../src/pages/register.page';
 
-test.describe('Data isolation', { tag: ['@regression', '@security'] }, () => {
-  test("TC-SEC-29 Another user's account list in the UI contains none of my data", async ({
-    page,
-    pageB,
-    data,
-  }) => {
-    // Arrange
-    const account = await data.assetAccount('mine');
-    const ownList = new AccountsListPage(page);
-    const otherList = new AccountsListPage(pageB);
+test.describe(
+  'Data isolation',
+  { tag: ['@regression', '@security'], lock: 'ui-browser-exclusive' },
+  () => {
+    test("TC-SEC-29 Another user's account list in the UI contains none of my data", async ({
+      page,
+      pageB,
+      data,
+    }) => {
+      // Arrange
+      const account = await data.assetAccount('mine');
+      const ownList = new AccountsListPage(page);
+      const otherList = new AccountsListPage(pageB);
 
-    // Act
-    await ownList.goto();
-    await otherList.goto();
+      // Act
+      await ownList.goto();
+      await otherList.goto();
 
-    // Assert: a positive control first, so a missing link does not just mean a wrong address
-    await expect(ownList.accountLink(account.name)).toBeVisible();
-    await expect(otherList.accountLink(account.name)).toHaveCount(0);
-  });
+      // Assert: a positive control first, so a missing link does not just mean a wrong address
+      await expect(ownList.accountLink(account.name)).toBeVisible();
+      await expect(otherList.accountLink(account.name)).toHaveCount(0);
+    });
 
-  test('TC-SEC-30 Direct URL to my account shows "not found" to another user', async ({
-    page,
-    pageB,
-    data,
-  }) => {
-    // Arrange
-    const account = await data.assetAccount('mine');
-    const ownDetail = new AccountDetailPage(page);
-    const otherDetail = new AccountDetailPage(pageB);
+    test('TC-SEC-30 Direct URL to my account shows "not found" to another user', async ({
+      page,
+      pageB,
+      data,
+    }) => {
+      // Arrange
+      const account = await data.assetAccount('mine');
+      const ownDetail = new AccountDetailPage(page);
+      const otherDetail = new AccountDetailPage(pageB);
 
-    // Act
-    await ownDetail.goto(account.id);
-    await otherDetail.goto(account.id);
+      // Act
+      await ownDetail.goto(account.id);
+      await otherDetail.goto(account.id);
 
-    // Assert: a positive control first, so a missing heading does not just mean a wrong address
-    await expect(ownDetail.notFoundHeading()).toHaveCount(0);
-    await expect(otherDetail.notFoundHeading()).toBeVisible();
-    await expect(pageB.getByText(account.name)).toHaveCount(0);
-  });
-});
+      // Assert: a positive control first, so a missing heading does not just mean a wrong address
+      await expect(ownDetail.notFoundHeading()).toHaveCount(0);
+      await expect(otherDetail.notFoundHeading()).toBeVisible();
+      await expect(pageB.getByText(account.name)).toHaveCount(0);
+    });
+  },
+);
 
-test.describe('Registration and guest pages', { tag: ['@regression', '@security'] }, () => {
-  // registration is closed by default (TC-SEC-03); these tests need a guest session, not the
-  // project's own logged-in storageState
-  test.use({ storageState: { cookies: [], origins: [] } });
+test.describe(
+  'Registration and guest pages',
+  { tag: ['@regression', '@security'], lock: 'ui-browser-exclusive' },
+  () => {
+    // registration is closed by default (TC-SEC-03); these tests need a guest session, not the
+    // project's own logged-in storageState
+    test.use({ storageState: { cookies: [], origins: [] } });
 
-  test('TC-SEC-04 Owner can enable registration @exclusive', async ({ page, api }) => {
-    // Arrange
-    const register = new RegisterPage(page);
-    expect(await isRegistrationClosed(api), 'registration was already open').toBe(true);
+    test('TC-SEC-04 Owner can enable registration @exclusive', async ({ page, api }) => {
+      // Arrange
+      const register = new RegisterPage(page);
+      expect(await isRegistrationClosed(api), 'registration was already open').toBe(true);
 
-    // Act + Assert: closed by default
-    await register.goto();
-    await register.expectClosed();
-
-    // Act: the owner opens it
-    await setRegistrationClosed(api, false);
-    try {
+      // Act + Assert: closed by default
       await register.goto();
+      await register.expectClosed();
 
-      // Assert
-      await register.expectFormVisible();
-    } finally {
-      await setRegistrationClosed(api, true);
-    }
+      // Act: the owner opens it
+      await setRegistrationClosed(api, false);
+      try {
+        await register.goto();
 
-    // Assert: closed again afterwards
-    await register.goto();
-    await register.expectClosed();
-  });
+        // Assert
+        await register.expectFormVisible();
+      } finally {
+        await setRegistrationClosed(api, true);
+      }
 
-  test('TC-SEC-05 Password reset does not reveal whether an account exists', async ({ page }) => {
-    // Arrange
-    const forgotPassword = new ForgotPasswordPage(page);
+      // Assert: closed again afterwards
+      await register.goto();
+      await register.expectClosed();
+    });
 
-    // Act: an e-mail that belongs to no account
-    await forgotPassword.goto();
-    await forgotPassword.requestReset('qa-sec-05-no-such-account@example.invalid');
-    const responseForUnknownEmail = await forgotPassword.response().textContent();
+    test('TC-SEC-05 Password reset does not reveal whether an account exists', async ({ page }) => {
+      // Arrange
+      const forgotPassword = new ForgotPasswordPage(page);
 
-    // Act: an e-mail that does belong to an account
-    await forgotPassword.goto();
-    await forgotPassword.requestReset(env.users.a.email);
+      // Act: an e-mail that belongs to no account
+      await forgotPassword.goto();
+      await forgotPassword.requestReset('qa-sec-05-no-such-account@example.invalid');
+      const responseForUnknownEmail = await forgotPassword.response().textContent();
 
-    // Assert: the exact same response both times
-    await expect(forgotPassword.response()).toHaveText(responseForUnknownEmail ?? '');
-  });
+      // Act: an e-mail that does belong to an account
+      await forgotPassword.goto();
+      await forgotPassword.requestReset(env.users.a.email);
 
-  test('TC-SEC-06 Guest pages show no personal data', async ({ page, data }) => {
-    // Arrange: a distinctive account, so it would stand out if a guest page leaked it
-    const account = await data.accountWithBalance('guest-leak-check', '12345');
-    const login = new LoginPage(page);
-    const forgotPassword = new ForgotPasswordPage(page);
+      // Assert: the exact same response both times
+      await expect(forgotPassword.response()).toHaveText(responseForUnknownEmail ?? '');
+    });
 
-    // Act + Assert: the login page
-    await login.goto();
-    await expect(page.getByText(env.users.a.email)).toHaveCount(0);
-    await expect(page.getByText(account.name)).toHaveCount(0);
-    await expect(page.getByText('12345')).toHaveCount(0);
+    test('TC-SEC-06 Guest pages show no personal data', async ({ page, data }) => {
+      // Arrange: a distinctive account, so it would stand out if a guest page leaked it
+      const account = await data.accountWithBalance('guest-leak-check', '12345');
+      const login = new LoginPage(page);
+      const forgotPassword = new ForgotPasswordPage(page);
 
-    // Act + Assert: the password-reset page
-    await forgotPassword.goto();
-    await expect(page.getByText(env.users.a.email)).toHaveCount(0);
-    await expect(page.getByText(account.name)).toHaveCount(0);
-    await expect(page.getByText('12345')).toHaveCount(0);
-  });
-});
+      // Act + Assert: the login page
+      await login.goto();
+      await expect(page.getByText(env.users.a.email)).toHaveCount(0);
+      await expect(page.getByText(account.name)).toHaveCount(0);
+      await expect(page.getByText('12345')).toHaveCount(0);
 
-test.describe('CSRF', { tag: ['@regression', '@security'] }, () => {
+      // Act + Assert: the password-reset page
+      await forgotPassword.goto();
+      await expect(page.getByText(env.users.a.email)).toHaveCount(0);
+      await expect(page.getByText(account.name)).toHaveCount(0);
+      await expect(page.getByText('12345')).toHaveCount(0);
+    });
+  },
+);
+
+test.describe('CSRF', { tag: ['@regression', '@security'], lock: 'ui-browser-exclusive' }, () => {
   test('TC-SEC-07 Form request without a CSRF token is rejected (closes OQ-14)', async ({
     page,
   }, testInfo) => {

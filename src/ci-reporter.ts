@@ -49,6 +49,13 @@ export default class NamesOnlyReporter implements Reporter {
     if (this.errorsOutsideTests > 0) {
       write(`Errors outside of tests: ${this.errorsOutsideTests} (details are not printed)`);
     }
+    // "did not run" means some dependency project failed and skipped everything depending on it
+    // (phase 5a, PR #16 review): real coverage went unchecked, so this must not pass as green even
+    // when every test that did run passed. Playwright's own exit code ignores skipped tests.
+    if (notRun > 0) {
+      write(`FAIL: ${notRun} test(s) did not run (see dependency chain in playwright.config.ts).`);
+      process.exitCode = 1;
+    }
   }
 
   /** Tells Playwright not to add its own reporter, which would print the details. */
