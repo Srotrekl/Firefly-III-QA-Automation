@@ -50,6 +50,37 @@ function unzip(archive: Buffer): string[] {
   return files;
 }
 
+/**
+ * Looks into test-results/ (traces, screenshots, videos, error-context.md of failed tests) before
+ * it is uploaded as a CI artifact, the same way the HTML report is checked: a trace contains
+ * complete requests and answers of the application, so it needs the same safety net, but on a
+ * different gate — unlike the HTML report, this must be checked (and ideally uploaded) even when
+ * the run failed, since that is exactly when there is something in it to look at.
+ */
+export function checkTestResults(folder: string): ReportContent {
+  if (!existsSync(folder)) {
+    return 'missing';
+  }
+  const files = readdirSync(folder, { recursive: true, withFileTypes: true })
+    .filter((entry) => entry.isFile())
+    .map((entry) => path.join(entry.parentPath, entry.name));
+  if (files.length === 0) {
+    return 'missing';
+  }
+  try {
+    const texts = files.flatMap((file) => {
+      if (file.endsWith('.png') || file.endsWith('.webm')) {
+        return [];
+      }
+      const buffer = readFileSync(file);
+      return file.endsWith('.zip') ? unzip(buffer) : [buffer.toString('utf8')];
+    });
+    return texts.some(isSensitive) ? 'sensitive' : 'clean';
+  } catch {
+    return 'sensitive';
+  }
+}
+
 export function checkHtmlReport(folder: string): ReportContent {
   const page = path.join(folder, 'index.html');
   if (!existsSync(page)) {
