@@ -5,7 +5,7 @@ import { test, expect } from '../../src/fixtures/data.fixtures';
 import { DeleteAccountPage } from '../../src/pages/delete-account.page';
 import { NewAccountPage } from '../../src/pages/new-account.page';
 
-test.describe('Accounts', { tag: ['@regression'] }, () => {
+test.describe('Accounts', { tag: ['@regression'], lock: 'ui-browser-exclusive' }, () => {
   test('TC-ACC-13 Asset account with an opening balance can be created in the UI', async ({
     page,
     api,

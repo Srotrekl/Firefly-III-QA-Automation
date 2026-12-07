@@ -4,7 +4,7 @@ import type { ListResponse, TransactionAttributes } from '../../src/api/types';
 import { test, expect } from '../../src/fixtures/data.fixtures';
 import { NewTransactionPage } from '../../src/pages/new-transaction.page';
 
-test.describe('Transactions', { tag: ['@regression'] }, () => {
+test.describe('Transactions', { tag: ['@regression'], lock: 'ui-browser-exclusive' }, () => {
   test('TC-TRX-16 Withdrawal created in the UI decreases the source balance', async ({
     page,
     api,

@@ -624,3 +624,154 @@ Odpověz vlastními slovy (TODO — odpovědi doplní autor).
 1. Proč neuzavíráme nezreprodukovanou chybu jako vyřešenou?
 
 2. Proč jsme nezměnili test, i když selhal?
+
+## Fáze 5a
+
+### Playwright projekt a `dependencies`
+Jeden `playwright.config.ts` může mít víc „projektů“ (skupin testů s vlastním nastavením, třeba
+prohlížečem). `dependencies: ['x', 'y']` řekne Playwrightu, že tenhle projekt má počkat, až `x` a `y`
+doběhnou celé, než začne — používá se to i jako způsob, jak dva projekty **nikdy** nepustit souběžně
+(fáze 4 to používalo pro `api`/`ui-chromium`, fáze 5a totéž přidala pro Firefox).
+**V kódu:** `playwright.config.ts`.
+
+### Přihlašovací throttle je sdílený podle IP, ne podle prohlížeče
+Firefly III počítá neúspěšné (i úspěšné) pokusy o přihlášení podle adresy klienta, ne podle toho, jaký
+prohlížeč je poslal (nález F-011). Dva prohlížeče na jednom počítači se tedy pro throttle počítají
+jako jeden klient — proto `sessions-setup-firefox` čeká, až Chromiova dávka přihlášení doběhne, místo
+aby běžela souběžně s ní.
+**V kódu:** `tests/ui/sessions/sessions.setup.ts`, `playwright.config.ts`.
+
+### `browserName` fixture
+Playwright dá každému testu (i fixture) vestavěnou proměnnou `browserName` (`'chromium'` nebo
+`'firefox'`) podle toho, v jakém projektu právě běží. Použito k tomu, aby si Chromium a Firefox
+nepřepisovaly stejné soubory s uloženou relací (`workerStateFile()`), bez nutnosti to ručně odvozovat
+z názvu projektu.
+**V kódu:** `src/fixtures/session.fixtures.ts`, `src/auth-files.ts`.
+
+### Flaky test a `retries`
+„Flaky“ test je ten, který jednou spadne a na další pokus (bez žádné změny kódu) projde — typicky kvůli
+časování nebo síti, ne kvůli chybě v testu. `retries: 1` v CI dá takovému testu druhou šanci; Playwright
+pak jeho výsledek označí jako „flaky“, ne „passed“, takže se takové testy dají dohledat a případně
+opravit, i když CI jako celek zezelená.
+**V kódu:** `playwright.config.ts`, `src/ci-reporter.ts` (řádek `flaky: …`).
+
+### Pozorování, které se nepodařilo zopakovat: TC-TRF-08 jednou vrátilo zůstatek 0 místo 2000
+
+**ID testu:** TC-TRF-08 (`tests/ui/e2e.ui.spec.ts`).
+**Kdy a kde selhal:** při lokálním (ne CI) běhu `--repeat-each=5` na projektech `setup`,
+`sessions-setup-chromium`, `sessions-setup-firefox`, `api`, `ui-chromium`, `ui-firefox`, datum
+2026-12-05 — jde o pozorování z interaktivní session, ne o zaznamenaný CI run, žádný odkaz na
+konkrétní CI run tedy u tohoto zápisu není.
+**Přesná chybová hláška:** `expect(await balanceInCents(api, destination.id)).toBe(2000)` selhalo,
+vrátilo `0`. Podrobný snapshot stránky v okamžiku selhání (úspěšná transakce, „Success!“, obě strany
+správně) je v [evidence-5a/TC-TRF-08-single-occurrence-error-context.md](phase-reports/evidence-5a/TC-TRF-08-single-occurrence-error-context.md).
+
+**Co bylo vyzkoušeno:** ověření pořadí čtení/zápisu v kódu (`submitAndGetId()` čeká na dokončenou
+odpověď serveru, než se vrátí — čtení zůstatku tedy prokazatelně neběží souběžně se zápisem), přímá
+reprodukce stejného čtení 20× po sobě pod stejnou zátěží (0 selhání), opakování celého scénáře
+TC-TRF-08 `--repeat-each=30` na obou prohlížečích, tedy 60 běhů (0 selhání), a hledání cache ve zdrojovém
+kódu aplikace (`grep -rln 'Cache::remember' app/`, nic nenalezeno na cestě k výpočtu zůstatku). Jeden
+neopakovatelný výskyt z 500+ běhů kombinovaného `api`+`ui-chromium`+`ui-firefox` v této fázi.
+
+**Hypotézy:**
+- **(a) chyba v pořadí testu (čtení dřív, než zápis doběhne):** vyloučeno přímo čtením kódu
+  `submitAndGetId()`, ne jen pozorováním — čtení zůstatku se v testu volá až po vrácené, dokončené
+  odpovědi na POST.
+- **(b) zpožděný/cachovaný zůstatek na straně API:** nepotvrzeno. Přímý repro (20× čtení hned po
+  transferu) i hledání cache ve zdrojovém kódu aplikace nic nenašly.
+- **(c) chyba v logice testu:** bez důkazu, odkaz na sourozenecké testy TC-TRX-15/TC-TRX-17 ve stejném
+  souboru (stejná struktura), které nejsou hlášené jako nestabilní.
+
+**Stav:** OPEN – unreproduced observation (ne vyřešeno).
+**Spouštěč eskalace:** druhý výskyt.
+
+Do `F-002` (docs/FINDINGS.md) nezapisováno — jiný symptom (špatný zůstatek bez chybové odpovědi, ne
+500/deadlock).
+**V kódu:** [evidence-5a/](phase-reports/evidence-5a/), [FAZE-5A.md](phase-reports/FAZE-5A.md).
+
+### Pozorování, které se nepodařilo zopakovat: TC-TRX-15 jednou spadlo na `Attempt to read property "code" on null`
+
+**ID testu:** TC-TRX-15 (`tests/ui/e2e.ui.spec.ts`).
+**Kdy a kde selhal:** při lokálním (ne CI) rerunu commitu `36a13c7`, datum 2026-12-07, na projektu
+`ui-chromium`, při výpočtu rozpadu výsledků Chromium/Firefox pro přípravu PR #16 na review — ne jako
+cílená reprodukce. Žádný odkaz na konkrétní CI run, protože v CI na tomtéž commitu se chyba
+nevyskytla.
+**Přesná chybová hláška:** `Attempt to read property "code" on null`. Žádný trace/screenshot/video z
+tohoto konkrétního běhu se nezachoval (nebyl to běh určený k uchování; `test-results/` z něj byl
+mezitím přepsán bezprostředně následujícím druhým rerunem). Plný popis podmínek v
+[evidence-5a/TC-TRX-15-local-rerun-undisclosed-exception.md](phase-reports/evidence-5a/TC-TRX-15-local-rerun-undisclosed-exception.md).
+
+**Co bylo vyzkoušeno:** bezprostřední druhý rerun stejného commitu a prostředí — 243/243 prošlo, 0
+skipped, chyba se podruhé nezopakovala. CI run na stejném commitu: 243 passed / 0 failed / 0 flaky / 0
+did not run. Žádná samostatná cílená reprodukce (`--repeat-each`) nebyla provedena — jde o první
+zaznamenaný výskyt, ne eskalaci.
+
+**Hypotézy:**
+- **(a) PHP-FPM kapacita (rodina F-002):** nepotvrzeno přímým důkazem u tohoto výskytu, ale
+  nejpravděpodobnější — chybová hláška je stejná rodina jako `UndisclosedException`/`Attempt to read
+  property "data"/"code" on null`, kterou FAZE-5A.md (oddíl „Soutěž o PHP-FPM mezi Firefoxem a
+  `api`/`db`") i `F-002` (docs/FINDINGS.md) už dokumentují jako důsledek vyčerpané kapacity PHP-FPM
+  poolu (`pm.max_children=20`) při souběžné zátěži.
+- **(b) chyba v pořadí/logice testu:** nepotvrzeno. Druhý rerun stejného kódu na stejném commitu
+  prošel bez jakékoli úpravy testu.
+- **(c) nestabilita lokálního Docker prostředí v okamžiku prvního běhu:** bez důkazu, nelze vyloučit
+  ani potvrdit zpětně.
+
+**Stav:** OPEN – unreproduced observation (ne vyřešeno).
+**Spouštěč eskalace:** druhý výskyt.
+
+Do `F-002` (docs/FINDINGS.md) nezapisováno jako potvrzená instance — jen odkaz na něj jako
+nejpravděpodobnější rodinu příčin, bez přímého důkazu pro tento konkrétní výskyt.
+**V kódu:** [evidence-5a/](phase-reports/evidence-5a/), [FAZE-5A.md](phase-reports/FAZE-5A.md),
+`docs/FINDINGS.md` (F-002).
+
+### Selhání jednoho prohlížeče nesmí skrýt pokrytí druhého (`dependencies` vs. `lock`)
+
+`ui-firefox` měl v `dependencies` i `ui-chromium` (ne jen `sessions-setup-firefox`/`api`) — záměr byl
+jen sériové pořadí kvůli sdílené kapacitě PHP-FPM poolu (stejný důvod jako u `api`/`db` výš), ne
+závislost na tom, že Chromium projde. Vedlejší efekt, který s tím přišel zdarma a nebyl zamýšlený:
+Playwrightova `dependencies` znamená i „pokud `x` má jediný neúspěšný test, celé `y` se vynechá“ (`did
+not run`), ne jen „počkej, až `x` doběhne“. Jeden spadlý test na Chromiu tak schoval kompletní
+firefoxové pokrytí — potvrzeno empiricky scratch reprodukcí dvou projektů se závislostí (`1 did not
+run` po jediném selhání v závislosti), nezávisle na tomto projektu.
+
+Oprava: `dependencies: ['setup', 'sessions-setup-firefox', 'api']` (bez `ui-chromium`) na `ui-firefox`,
+a místo toho `test.describe(..., { lock: 'ui-browser-exclusive' }, ...)` na top-level `describe()` v
+každém souboru `tests/ui/*.ui.spec.ts` (a `tests/ui/smoke.ui.spec.ts`), který běží jak na `ui-chromium`,
+tak na `ui-firefox`. `lock` (Playwright 1.64+) zaručuje, že testy se stejným názvem zámku nikdy neběží
+souběžně — ani mezi různými projekty — ale na rozdíl od `dependencies` NEváže běh na výsledek: selhání
+jednoho zamčeného testu nijak nezabrání druhému doběhnout. Ověřeno fail-once (dočasně rozbitý
+`TC-SMK-03` na Chromiu): Chromiova verze spadla, ale všech 16 firefoxových UI testů doběhlo do konce
+(15 prošlo, 1 — firefoxová verze téhož TC-SMK-03 — spadla nezávisle na stejné upravené asserci, ne
+kvůli skip) — `0 did not run` mezi `ui-chromium` a `ui-firefox`.
+
+`ui-chromium-exclusive`/`ui-firefox-exclusive` naopak dependency na `ui-chromium`/`ui-firefox`
+ZACHOVÁVAJÍ — tam je to skutečná závislost na pořadí/korektnosti („po všem ostatním, co by mohlo číst
+nebo spoléhat na konfiguraci“), ne jen ochrana PHP-FPM, takže skip po selhání je tam žádoucí, ne vedlejší
+efekt. `api`/`db` mají strukturně podobné riziko (dependency na obou `sessions-setup-*`, ne na
+`ui-chromium`/`ui-firefox`), ale žádný konkrétní případ skrytého pokrytí tam nebyl nahlášen ani
+pozorován — zámek se tam v této revizi nepřidával, jen UI.
+
+Protože `dependencies`-based skip vždy vzniká až po reálném selhání (Playwright jinak testy nevynechává),
+Playwrightův vlastní exit code je v tomto případě už nenulový i bez dalšího zásahu. `ci-reporter.ts`
+přesto nastavuje `process.exitCode = 1` výslovně i při `did not run > 0`, a vypíše to jako samostatný
+`FAIL:` řádek — jde o explicitní, čitelný signál do CI logu (žádost z review PR #16), ne o nový
+mechanismus, který by sám o sobě měnil, jestli build prošel.
+**V kódu:** `playwright.config.ts` (projekt `ui-firefox`, komentáře u `ui-chromium-exclusive`),
+`tests/ui/*.ui.spec.ts`, `tests/ui/smoke.ui.spec.ts`, `src/ci-reporter.ts`.
+
+## Kontrolní otázky – Fáze 5a
+
+Odpověz vlastními slovy.
+
+1. `sessions-setup-firefox` má v `dependencies` i `sessions-setup-chromium`, přestože firefoxová
+   přihlášení s chromiovými nijak jinak nesouvisí. Proč tahle závislost existuje?
+
+2. `api` a `db` projekty teď závisí na obou projektech `sessions-setup-*`, ne jen na jednom. Jaký
+   problém se tím řešil a jak se na něj přišlo?
+
+3. TC-TRF-08 jednou spadlo na čtení zůstatku přes API, ale nepodařilo se to zopakovat. Proč nestačilo
+   jen přidat `toPass()` okolo toho čtení, aniž by se nejdřív ověřilo pořadí čtení a zápisu v kódu?
+
+4. Proč je nebezpečné, když selhání jednoho prohlížeče způsobí, že testy druhého vůbec neběží, a
+   přitom CI zůstane zelené? (TODO — odpověď doplní autor.)

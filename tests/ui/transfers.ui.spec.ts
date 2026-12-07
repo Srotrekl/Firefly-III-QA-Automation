@@ -2,7 +2,7 @@ import { balanceInCents } from '../../src/api/accounts';
 import { test, expect } from '../../src/fixtures/data.fixtures';
 import { NewTransactionPage } from '../../src/pages/new-transaction.page';
 
-test.describe('Transfers', { tag: ['@regression'] }, () => {
+test.describe('Transfers', { tag: ['@regression'], lock: 'ui-browser-exclusive' }, () => {
   test('TC-TRF-09 Transfer created in the UI moves the amount between two accounts', async ({
     page,
     api,

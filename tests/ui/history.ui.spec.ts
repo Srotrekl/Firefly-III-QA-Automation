@@ -2,7 +2,7 @@ import { createTransaction } from '../../src/api/transactions';
 import { test, expect } from '../../src/fixtures/data.fixtures';
 import { SearchPage } from '../../src/pages/search.page';
 
-test.describe('Search', { tag: ['@regression'] }, () => {
+test.describe('Search', { tag: ['@regression'], lock: 'ui-browser-exclusive' }, () => {
   test('TC-HIS-12 Search in the UI finds a transaction by its description', async ({
     page,
     api,
