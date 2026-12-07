@@ -54,7 +54,7 @@ Firefly III are reported privately according to its
 
 ```bash
 npm ci
-npx playwright install chromium
+npx playwright install chromium firefox
 npm run env:up
 npm test
 ```

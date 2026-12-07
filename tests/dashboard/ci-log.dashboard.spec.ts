@@ -19,8 +19,22 @@ test('TC-X-02 passing test', () => {});
 
 const unreadableFile = `throw new Error('${secret} while loading');`;
 
-/** Runs the invented tests with the same choice of reporter as the real configurations. */
-function runTests(spec: string, ci: string): string {
+// fails on its first attempt, passes on retry: a counter file survives between attempts, a Playwright
+// worker process does not
+const flakyTest = (counterFile: string) => `
+import { expect, test } from '@playwright/test';
+import { existsSync, writeFileSync } from 'node:fs';
+test('TC-X-03 flaky test', () => {
+  const ranOnce = existsSync('${counterFile}');
+  if (!ranOnce) {
+    writeFileSync('${counterFile}', '1');
+  }
+  expect(ranOnce).toBe(true);
+});
+`;
+
+/** Runs the invented tests with the same choice of reporter and retries as the real configurations. */
+function runTests(spec: string, ci: string, retries = 0): string {
   const folder = test.info().outputPath('run');
   mkdirSync(folder, { recursive: true });
   const helper = path
@@ -30,7 +44,9 @@ function runTests(spec: string, ci: string): string {
   writeFileSync(
     path.join(folder, 'playwright.config.ts'),
     `import { consoleReporter } from '${helper}';
-export default { testDir: '.', outputDir: './results', reporter: [consoleReporter()] };
+export default {
+  testDir: '.', outputDir: './results', reporter: [consoleReporter()], retries: ${retries},
+};
 `,
   );
   const run = spawnSync(
@@ -63,5 +79,15 @@ test.describe('Log of CI', { tag: ['@regression', '@dashboard'] }, () => {
     const log = runTests(failingTests, '');
 
     expect(log).toContain(`${secret} as a message`);
+  });
+
+  test('TC-DSH-14 CI log names a test that only passed after a retry (phase 5a)', () => {
+    const counterFile = test.info().outputPath('flaky-counter.json').replaceAll('\\', '/');
+    const log = runTests(flakyTest(counterFile), '1', 1);
+
+    // "failed:" for the attempt that failed, "flaky:" once the retry's pass settles the outcome
+    expect(log).toContain('failed: sample.spec.ts › TC-X-03 flaky test');
+    expect(log).toContain('flaky: sample.spec.ts › TC-X-03 flaky test');
+    expect(log).toContain('0 passed, 0 failed, 1 flaky, 0 did not run');
   });
 });

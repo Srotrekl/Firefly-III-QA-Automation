@@ -624,3 +624,55 @@ Odpověz vlastními slovy (TODO — odpovědi doplní autor).
 1. Proč neuzavíráme nezreprodukovanou chybu jako vyřešenou?
 
 2. Proč jsme nezměnili test, i když selhal?
+
+## Fáze 5a
+
+### Playwright projekt a `dependencies`
+Jeden `playwright.config.ts` může mít víc „projektů“ (skupin testů s vlastním nastavením, třeba
+prohlížečem). `dependencies: ['x', 'y']` řekne Playwrightu, že tenhle projekt má počkat, až `x` a `y`
+doběhnou celé, než začne — používá se to i jako způsob, jak dva projekty **nikdy** nepustit souběžně
+(fáze 4 to používalo pro `api`/`ui-chromium`, fáze 5a totéž přidala pro Firefox).
+**V kódu:** `playwright.config.ts`.
+
+### Přihlašovací throttle je sdílený podle IP, ne podle prohlížeče
+Firefly III počítá neúspěšné (i úspěšné) pokusy o přihlášení podle adresy klienta, ne podle toho, jaký
+prohlížeč je poslal (nález F-011). Dva prohlížeče na jednom počítači se tedy pro throttle počítají
+jako jeden klient — proto `sessions-setup-firefox` čeká, až Chromiova dávka přihlášení doběhne, místo
+aby běžela souběžně s ní.
+**V kódu:** `tests/ui/sessions/sessions.setup.ts`, `playwright.config.ts`.
+
+### `browserName` fixture
+Playwright dá každému testu (i fixture) vestavěnou proměnnou `browserName` (`'chromium'` nebo
+`'firefox'`) podle toho, v jakém projektu právě běží. Použito k tomu, aby si Chromium a Firefox
+nepřepisovaly stejné soubory s uloženou relací (`workerStateFile()`), bez nutnosti to ručně odvozovat
+z názvu projektu.
+**V kódu:** `src/fixtures/session.fixtures.ts`, `src/auth-files.ts`.
+
+### Flaky test a `retries`
+„Flaky“ test je ten, který jednou spadne a na další pokus (bez žádné změny kódu) projde — typicky kvůli
+časování nebo síti, ne kvůli chybě v testu. `retries: 1` v CI dá takovému testu druhou šanci; Playwright
+pak jeho výsledek označí jako „flaky“, ne „passed“, takže se takové testy dají dohledat a případně
+opravit, i když CI jako celek zezelená.
+**V kódu:** `playwright.config.ts`, `src/ci-reporter.ts` (řádek `flaky: …`).
+
+### Jak testovací kód sám ověřil, že nejde o chybu v jeho pořadí (TC-TRF-08)
+Jednou (z 500+ běhů) selhalo čtení zůstatku účtu přes API hned po úspěšném vytvoření převodu v UI
+(čekali jsme 2000, dostali 0), i když UI i databáze souhlasily se správným výsledkem. Než se cokoliv
+upravilo, ověřilo se v kódu `submitAndGetId()`, že čtení zůstatku proběhne až **po** dokončené odpovědi
+serveru na vytvoření transakce (ne souběžně s ní) — a přímým opakovaným dotazem (20× po sobě) i
+opakováním celého scénáře (60×) se stejná chyba znovu nevyvolala. Bez reprodukce a bez chyby v pořadí
+testu se nic neopravovalo, jen se zapsal důkaz.
+**V kódu:** [evidence-5a/](phase-reports/evidence-5a/), [FAZE-5A.md](phase-reports/FAZE-5A.md).
+
+## Kontrolní otázky – Fáze 5a
+
+Odpověz vlastními slovy.
+
+1. `sessions-setup-firefox` má v `dependencies` i `sessions-setup-chromium`, přestože firefoxová
+   přihlášení s chromiovými nijak jinak nesouvisí. Proč tahle závislost existuje?
+
+2. `api` a `db` projekty teď závisí na obou projektech `sessions-setup-*`, ne jen na jednom. Jaký
+   problém se tím řešil a jak se na něj přišlo?
+
+3. TC-TRF-08 jednou spadlo na čtení zůstatku přes API, ale nepodařilo se to zopakovat. Proč nestačilo
+   jen přidat `toPass()` okolo toho čtení, aniž by se nejdřív ověřilo pořadí čtení a zápisu v kódu?

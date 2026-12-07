@@ -23,6 +23,11 @@ export default class NamesOnlyReporter implements Reporter {
     if (result.status !== test.expectedStatus && result.status !== 'skipped') {
       write(`failed: ${nameOf(test)}`);
     }
+    // the retry (phase 5a, playwright.config.ts) that made this pass is itself a "failed" result
+    // above; this fires once the whole test is done, when its outcome is settled as "flaky"
+    if (test.results.length === result.retry + 1 && test.outcome() === 'flaky') {
+      write(`flaky: ${nameOf(test)}`);
+    }
   }
 
   onError(): void {

@@ -224,6 +224,25 @@ v [FAZE-4.md](phase-reports/FAZE-4.md) a [LEARNING.md](LEARNING.md).
 | Autor | dodal adresu LinkedInu, zadal dočasné omezení výpisu v CI, potvrdil, že opravy prošly review, a schválil sloučení |
 | Claude Code (Sonnet) | doplnil odkaz a reporter pro CI (TC-DSH-11, TC-DSH-14), sloučil PR #5 a ověřil živou stránku |
 
+## Fáze 5a
+
+| Kdo | Co |
+|---|---|
+| Autor | schválil plán fáze 5 s rozdělením na 5a–5d; zadal 5a (Firefox, throttle, flaky kontrola); po prvním `--repeat-each=5` nálezu soutěže o PHP-FPM mezi `api`/`db` a Firefoxovým přihlašováním rozhodl o serializaci místo omezení workerů; po jediném neopakovaném výskytu TC-TRF-08 rozhodl nezakládat nález do F-002 (jiný symptom) a zapsat pozorování s důkazem místo retry |
+| Claude Code (Sonnet) | přidal projekty `*-firefox` (session setup, UI, exclusive, throttle) do `playwright.config.ts`; zkonzistentnil soubory relací (`src/auth-files.ts`) podle prohlížeče; opravil soutěž o PHP-FPM mezi `api`/`db` a Firefoxovým přihlašováním (dependencies); přidal `flaky:` řádek do `ci-reporter.ts` (retries jen v CI) s testem a fail-once ověřením; ověřil `--repeat-each=5` na obou prohlížečích (0 flaky po opravě); vyšetřil jediný neopakovaný výskyt TC-TRF-08 (ověřil pořadí čtení/zápisu v kódu, přímý repro 20×, opakování scénáře 60×) a zapsal důkaz do `docs/phase-reports/evidence-5a/` |
+
+### Rozhodnutí, která udělala AI a autor je může změnit
+
+- Soubory relací jsou nově klíčované i prohlížečem (`user-<a|b>-<chromium|firefox>-<slot>.json`), ne
+  jen uživatelem a worker slotem — jinak by si Chromium a Firefox přepisovaly stejné soubory.
+- `sessions-setup-firefox` závisí na `sessions-setup-chromium` (ne souběžně) — přihlašovací throttle
+  je sdílený podle IP, ne podle prohlížeče.
+- `api`/`db` teď závisí na obou `sessions-setup-*` projektech, ne jen na Chromiu — první
+  `--repeat-each=5` běh ukázal, že souběžné přihlašování ve Firefoxu a testy `api` občas spolu
+  přetíží aplikaci (stejná rodina jako F-001/F-002).
+- `retries: 1` jen v `process.env.CI` (ne lokálně) — lokální retry by schoval skutečnou chybu za
+  druhý, čistý pokus, zatímco trace/screenshot prvního pokusu je ještě na obrazovce.
+
 ## Vyšetření zůstatku 0 a oprava (`investigate-zero-balance` → `fix-fill-verify`)
 
 | Kdo | Co |

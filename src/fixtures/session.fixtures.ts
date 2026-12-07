@@ -10,12 +10,14 @@
 // docs/phase-reports/FAZE-3.md). UI tests must not rely on the text of a flash message for this
 // reason; check success through the API instead.
 //
-// The sign-in itself happens once per slot, up front, in tests/ui/sessions/sessions.setup.ts, not
-// here: this fixture only reads the file that setup already wrote, keyed by testInfo.parallelIndex
-// (not workerIndex, which keeps climbing whenever a worker restarts after a crash, so a file for it
-// would never exist).
+// The sign-in itself happens once per slot and browser, up front, in
+// tests/ui/sessions/sessions.setup.ts, not here: this fixture only reads the file that setup already
+// wrote, keyed by testInfo.parallelIndex (not workerIndex, which keeps climbing whenever a worker
+// restarts after a crash, so a file for it would never exist) and by browserName (phase 5a: Chromium's
+// and Firefox's own worker slots can run their logins at the same time, under the same parallelIndex
+// range, so the file name must also say which browser the session belongs to).
 import { test as base } from '@playwright/test';
-import { workerStateFile } from '../auth-files';
+import { workerStateFile, type BrowserKey } from '../auth-files';
 
 interface SessionWorkerFixtures {
   /** This worker's own storage state file for user A, written by the sessions setup project. */
@@ -26,16 +28,14 @@ interface SessionWorkerFixtures {
 
 export const test = base.extend<object, SessionWorkerFixtures>({
   ownStorageStateA: [
-    // eslint-disable-next-line no-empty-pattern -- worker-scoped fixture, no other fixture needed
-    async ({}, use, workerInfo) => {
-      await use(workerStateFile('a', workerInfo.parallelIndex));
+    async ({ browserName }, use, workerInfo) => {
+      await use(workerStateFile('a', browserName as BrowserKey, workerInfo.parallelIndex));
     },
     { scope: 'worker' },
   ],
   ownStorageStateB: [
-    // eslint-disable-next-line no-empty-pattern -- worker-scoped fixture, no other fixture needed
-    async ({}, use, workerInfo) => {
-      await use(workerStateFile('b', workerInfo.parallelIndex));
+    async ({ browserName }, use, workerInfo) => {
+      await use(workerStateFile('b', browserName as BrowserKey, workerInfo.parallelIndex));
     },
     { scope: 'worker' },
   ],

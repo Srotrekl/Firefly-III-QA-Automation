@@ -38,7 +38,7 @@ jobs:
 
       # early, so that the dashboard can be tested even when a later step fails
       - name: Install browser
-        run: npx playwright install --with-deps chromium
+        run: npx playwright install --with-deps chromium firefox
 
       - name: Lint
         run: npm run lint
