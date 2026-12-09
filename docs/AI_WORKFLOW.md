@@ -255,6 +255,29 @@ v [FAZE-4.md](phase-reports/FAZE-4.md) a [LEARNING.md](LEARNING.md).
   `ui-chromium-exclusive`/`ui-firefox-exclusive`/`api`/`db` si dependency na `ui-chromium`/`ui-firefox`
   zachovaly — tam jde o skutečnou závislost na pořadí/korektnosti, ne jen o PHP-FPM ochranu.
 
+**Jednorázová výjimka:** PR #15 a PR #16 sloučil na výslovný pokyn autora Claude Code (merge commitem,
+`gh pr merge --merge --delete-branch`), přestože podle `CLAUDE.md` slučuje autor. Autor pokyn dal
+výslovně v review PR #16 (2026-12-07): „Výslovně tě pověřuji mergem (jednorázová výjimka z pravidla
+„merguje autor", zapiš ji do docs/AI_WORKFLOW.md stejně jako výjimky u PR #2 a #6)."
+
+### Chybný report „main je zelený" a oprava
+
+Po mergi PR #16 (`fda99f6`) Claude Code nahlásil autorovi zelený CI běh na `main` — ve skutečnosti ale
+šlo o run `47899648282` z `phase-5a-firefox-flaky` (PR #16, ne push na `main`), který byl odwatchován
+přes `gh run watch --exit-status` a vrátil exit kód 0. Ten run ale ve skutečnosti skončil
+`startup_failure` (0 jobů, pravděpodobně kolize mezi GitHub Actions a bezprostředně předchozím
+`git push --force-with-lease` po rebase) — rozpor zjištěn až dva dny později (`gh run list` ukázal
+`startup_failure`, ne `success`, a žádný `push`/`main` run pro `fda99f6` nikdy neexistoval). Žádný
+commit se neztratil (ověřeno `git merge-base --is-ancestor` pro všechny klíčové commity PR #14/#15/#16
+proti `origin/main`) — šlo jen o chybně nahlášený, ne chybějící, výsledek.
+
+**Pravidlo, které z toho plyne:** po mergi vždy ověřit `conclusion` CI běhu (`success`), ne jen že
+`gh run watch --exit-status` vrátil 0 nebo že run „běží"/“je vidět" — `gh run watch` sledovaného run ID
+může skončit úspěšně i tehdy, když je to špatný run (jiná větev/commit, než se mergovalo), a run, který
+nikdy nezačal (`startup_failure` bez jobů), se jinak snadno přehlédne. Správný postup: po mergi
+zkontrolovat `gh run list --branch main --limit 1` (nebo `gh api .../runs?head_sha=<merge commit>`) a
+potvrdit `success` přímo pro merge commit, ne jen pro poslední sledovaný run.
+
 ## Vyšetření zůstatku 0 a oprava (`investigate-zero-balance` → `fix-fill-verify`)
 
 | Kdo | Co |
