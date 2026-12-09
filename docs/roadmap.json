@@ -32,13 +32,13 @@
   {
     "phase": 5,
     "title": "Quality and CI",
-    "summary": "Two browsers, nightly runs, flaky test control",
-    "status": "planned"
+    "summary": "Two browsers and flaky test control (5a); nightly runs and per-layer dashboard coverage moved to the roadmap",
+    "status": "done"
   },
   {
     "phase": 6,
     "title": "Presentation",
     "summary": "README, findings, AI workflow, interview notes",
-    "status": "planned"
+    "status": "in-progress"
   }
 ]

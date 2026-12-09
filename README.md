@@ -1,19 +1,63 @@
 # Firefly III QA Automation
 
 [![CI](https://github.com/Srotrekl/Firefly-III-QA-Automation/actions/workflows/ci.yml/badge.svg)](https://github.com/Srotrekl/Firefly-III-QA-Automation/actions/workflows/ci.yml)
+**[Live QA dashboard](https://srotrekl.github.io/Firefly-III-QA-Automation/)** ·
+**[Latest HTML test report](https://srotrekl.github.io/Firefly-III-QA-Automation/report/)**
 
-**[Live QA dashboard](https://srotrekl.github.io/Firefly-III-QA-Automation/)**: results of the latest run
-on `main`, coverage by area, security tests, findings and trend.
+A real, end-to-end QA automation project against [Firefly III](https://www.firefly-iii.org/), an
+open-source personal finance manager: requirements analysis, test design, API/UI/database
+automation, security testing, CI and a public results dashboard — tested as-is, nothing in the
+application under test is modified.
 
-Test automation practice project for [Firefly III](https://www.firefly-iii.org/), an open-source
-personal finance manager. The application is tested as it is: nothing in it is modified.
+## At a glance
 
-**Stack:** Playwright + TypeScript, REST API, PostgreSQL, Docker Compose, GitHub Actions.
-The code is written with AI assistance, see [docs/AI_WORKFLOW.md](docs/AI_WORKFLOW.md).
+| | |
+|---|---|
+| Tests, last green run on `main` | **243** (0 failed, 0 flaky) — [latest CI run](https://github.com/Srotrekl/Firefly-III-QA-Automation/actions/workflows/ci.yml?query=branch%3Amain) |
+| Browsers | Chromium + Firefox (UI tests run on both) |
+| Test layers | API, UI, database (SQL checks), dashboard self-tests |
+| Documented findings | 13 (`F-001`–`F-013`, see below) + 1 security issue under responsible disclosure |
+| CI | runs on every push/PR to `main`, builds and publishes the dashboard, GitHub Actions |
 
-**Current state:** analysis done (requirements, test cases, coverage matrix); all planned API
-scenarios are automated except one that waits for a decision, plus smoke tests for UI and
-database. Next: UI tests.
+The 243 is read straight from the [latest green CI run](https://github.com/Srotrekl/Firefly-III-QA-Automation/actions/workflows/ci.yml?query=branch%3Amain)'s own summary line, not estimated.
+
+## What this demonstrates
+
+- **Test design from analysis, not guesswork** — requirements and test cases come first
+  ([docs/TEST_CASES.md](docs/TEST_CASES.md)), traced to coverage
+  ([docs/TRACEABILITY.md](docs/TRACEABILITY.md)), not written ad hoc against the UI.
+- **Real findings in a real application** — 13 reproducible bugs/observations found in Firefly III
+  itself, each with steps, expected vs. actual behavior and evidence (see Findings below).
+- **Flaky-test detection taken seriously** — a browser-dependency bug that silently hid an entire
+  test suite's results behind a green build was found and fixed, not papered over (Phase 5a,
+  [docs/LEARNING.md](docs/LEARNING.md)).
+- **Cross-browser coverage** — the same UI suite runs on Chromium and Firefox, each browser's
+  result independent of the other's.
+- **CI as a quality gate, not a checkbox** — every push is linted, type-checked, tested on two
+  browsers, and the public dashboard is rebuilt and verified even on a failing run.
+- **Decisions are written down, not just made** — every non-obvious call (what to automate, what to
+  escalate, what to leave as an open question) is recorded in
+  [docs/AI_WORKFLOW.md](docs/AI_WORKFLOW.md) with who decided it and why.
+
+## Findings
+
+13 reproducible findings in Firefly III, `F-001`–`F-013` — bugs and documented observations, each
+with steps, expected vs. actual result, version and evidence. Full list:
+[docs/FINDINGS.md](docs/FINDINGS.md). None have been submitted to the Firefly III project yet
+(submission is the author's call, not automated).
+
+One security issue was responsibly disclosed to the maintainer; details are withheld until a fix is
+released.
+
+## How I worked with AI
+
+Claude Code wrote the test code and documentation in this repository. I wrote every task
+assignment, reviewed every pull request line by line, made every non-obvious decision (what to
+test, what counts as a real finding, when to stop and escalate), and verified the result — including
+deliberately breaking new tests to confirm they actually catch the bug they claim to catch. The full,
+unedited record of what I asked for and what Claude Code decided on its own is in
+[docs/AI_WORKFLOW.md](docs/AI_WORKFLOW.md); the concepts I learned along the way are explained in
+plain language in [docs/LEARNING.md](docs/LEARNING.md).
 
 ## Security testing
 
@@ -45,12 +89,7 @@ Firefly III are reported privately according to its
 | PostgreSQL | `postgres:18` |
 | Node.js | 24 (see `.nvmrc`) |
 
-## Requirements
-
-- Docker with Docker Compose
-- Node.js 24
-
-## Run it
+## Run it locally
 
 ```bash
 npm ci
@@ -98,6 +137,16 @@ API token, webhook secret or server error in it, because a report can contain an
 application. CI artifacts pass the same check before they are uploaded, and container logs are not
 printed to the public CI log. For now CI prints only the names of failed tests (a temporary measure,
 see [open questions](docs/OPEN_QUESTIONS.md)).
+
+## Roadmap
+
+Planned next steps, not yet started:
+
+- **Nightly run** — scheduled run independent of pushes, to catch issues between commits.
+- **Dashboard coverage by layer and browser** — break the current pass/fail totals down by
+  API/UI/database and by Chromium/Firefox on the dashboard itself.
+- **TC-SEC-08** (log out all other sessions) — deliberately deferred UI security test case, see
+  [docs/TEST_CASES.md](docs/TEST_CASES.md).
 
 ## Documentation
 

@@ -278,7 +278,29 @@ nikdy nezačal (`startup_failure` bez jobů), se jinak snadno přehlédne. Sprá
 zkontrolovat `gh run list --branch main --limit 1` (nebo `gh api .../runs?head_sha=<merge commit>`) a
 potvrdit `success` přímo pro merge commit, ne jen pro poslední sledovaný run.
 
-## Vyšetření zůstatku 0 a oprava (`investigate-zero-balance` → `fix-fill-verify`)
+**Jednorázová výjimka:** PR #17 (oprava dokumentace výše) sloučil na výslovný pokyn autora Claude
+Code (merge commitem, `gh pr merge --merge --delete-branch`), stejná jednorázová výjimka jako u PR
+#15/#16, zadaná 2026-12-09. Push-to-main CI run pro merge commit `14008bf` ověřen zvlášť
+(`conclusion: success`, run `48324262129`) — přesně podle pravidla zapsaného výše.
+
+## Fáze 6
+
+| Kdo | Co |
+|---|---|
+| Autor | zrušil fáze 5b–5d (noční běh, dashboard po vrstvách/prohlížečích, TC-SEC-08) a přesunul je do Roadmap; zadal fázi 6 (prezentace projektu) s cílem, aby recruiter/hiring manager do 2 minut z README pochopil, co projekt je a že je skutečný; zadal konkrétní cílové pozice (junior QA automation, medior manuální tester, QA s AI nástroji, automotive/embedded) a pravidlo nepřehánět zkušenost; zadal větu o S-001 ke schválení zvlášť |
+| Claude Code (Sonnet) | přepsal README.md (anglicky): "At a glance" s jen ověřenými čísly (243 testů z posledního zeleného CI běhu na `main`, bez rozpadu po vrstvách — ten CI log nevypisuje a lokální Docker neběžel, takže se nehádalo), "What this demonstrates", nálezy (opraveno z F-001–F-009 na skutečný rozsah F-001–F-013), věta o S-001 bez ID a detailů, sekci o práci s AI, Roadmap s přesunutými 5b–5d; napsal `private/cv-linkedin.md` a `private/interview-cheatsheet.md` (mimo veřejný repo); ověřil všechny odkazy v README (dashboard, report, soubory v docs/) a že `private/` není v gitu |
+
+### Rozhodnutí, která udělala AI a autor je může změnit
+
+- V tabulce "At a glance" chybí rozpad testů podle vrstvy (API/UI/DB/dashboard) a prohlížeče,
+  přestože o něj autor původně žádal. CI log (`ci-reporter.ts`) vypisuje jen souhrnné číslo kvůli
+  OQ-15/S-001, lokální Docker neběžel, a artefakt s `test-results/results.json` se pro zelený běh
+  nenahrává. Autor se rozhodl (po otázce v konverzaci) použít jen ověřené celkové číslo (243) bez
+  rozpadu, než bude rozpad ověřitelný. Přesný rozpad po vrstvách a prohlížečích je proto i v
+  Roadmapu jako plánované rozšíření dashboardu.
+- Autor v zadání napsal "F-001–F-009" a "výjimky u PR #2 a #6" — v obou případech existující počet/
+  odkaz v repu neseděl (skutečně F-001–F-013; existující výjimky v tomto souboru jsou u PR #2/#3/#4,
+  ne #6). Použit skutečný stav z repa, ne zadaný údaj; rozdíl zapsán zde, ne tiše opraven beze zmínky.
 
 | Kdo | Co |
 |---|---|
