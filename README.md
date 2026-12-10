@@ -13,36 +13,43 @@ application under test is modified.
 
 | | |
 |---|---|
-| Tests, last green run on `main` | **243** (0 failed, 0 flaky) — [latest CI run](https://github.com/Srotrekl/Firefly-III-QA-Automation/actions/workflows/ci.yml?query=branch%3Amain) |
+| Unique test cases | **119** (`docs/TEST_CASES.md`; a UI test case run on two browsers still counts once) |
+| Test executions, last green run on `main` | **243 per CI run** (0 failed, 0 flaky) — UI test cases run once per browser, plus login/session setup steps; [latest CI run](https://github.com/Srotrekl/Firefly-III-QA-Automation/actions/workflows/ci.yml?query=branch%3Amain) |
 | Browsers | Chromium + Firefox (UI tests run on both) |
 | Test layers | API, UI, database (SQL checks), dashboard self-tests |
-| Documented findings | 13 (`F-001`–`F-013`, see below) + 1 security issue under responsible disclosure |
+| Documented findings | 13 (`F-001`–`F-013`, bugs and observations, see below) + 1 security issue under responsible disclosure |
 | CI | runs on every push/PR to `main`, builds and publishes the dashboard, GitHub Actions |
 
-The 243 is read straight from the [latest green CI run](https://github.com/Srotrekl/Firefly-III-QA-Automation/actions/workflows/ci.yml?query=branch%3Amain)'s own summary line, not estimated.
+Both counts are read from the repository, not estimated: 119 is the row count in
+[docs/TEST_CASES.md](docs/TEST_CASES.md); 243 is the
+[latest green CI run](https://github.com/Srotrekl/Firefly-III-QA-Automation/actions/workflows/ci.yml?query=branch%3Amain)'s
+own summary line.
 
 ## What this demonstrates
 
 - **Test design from analysis, not guesswork** — requirements and test cases come first
   ([docs/TEST_CASES.md](docs/TEST_CASES.md)), traced to coverage
   ([docs/TRACEABILITY.md](docs/TRACEABILITY.md)), not written ad hoc against the UI.
-- **Real findings in a real application** — 13 reproducible bugs/observations found in Firefly III
-  itself, each with steps, expected vs. actual behavior and evidence (see Findings below).
-- **Flaky-test detection taken seriously** — a browser-dependency bug that silently hid an entire
-  test suite's results behind a green build was found and fixed, not papered over (Phase 5a,
-  [docs/LEARNING.md](docs/LEARNING.md)).
+- **Real findings in a real application** — 13 documented findings (bugs and observations) in
+  Firefly III itself, each with steps, expected vs. actual behavior and evidence (see Findings
+  below).
+- **Flaky-test detection taken seriously** — a local run surfaced a browser-dependency bug where one
+  browser's failure skipped the other browser's entire UI suite as "did not run" rather than
+  failing it; found, root-caused and fixed with an explicit fail-once check (Phase 5a,
+  [docs/LEARNING.md](docs/LEARNING.md)). CI now fails outright on any "did not run", and a test that
+  only passes on retry is still named as flaky in the log, not silently counted as a pass.
 - **Cross-browser coverage** — the same UI suite runs on Chromium and Firefox, each browser's
   result independent of the other's.
 - **CI as a quality gate, not a checkbox** — every push is linted, type-checked, tested on two
   browsers, and the public dashboard is rebuilt and verified even on a failing run.
-- **Decisions are written down, not just made** — every non-obvious call (what to automate, what to
-  escalate, what to leave as an open question) is recorded in
-  [docs/AI_WORKFLOW.md](docs/AI_WORKFLOW.md) with who decided it and why.
+- **Decisions are written down, not just made** — key calls (what to test, what counts as a finding,
+  what to escalate) and every decision Claude Code made on its own are recorded in
+  [docs/AI_WORKFLOW.md](docs/AI_WORKFLOW.md) with who made it and why.
 
 ## Findings
 
-13 reproducible findings in Firefly III, `F-001`–`F-013` — bugs and documented observations, each
-with steps, expected vs. actual result, version and evidence. Full list:
+13 documented findings in Firefly III, `F-001`–`F-013` — bugs and observations, each with steps,
+expected vs. actual result, version and evidence. Full list:
 [docs/FINDINGS.md](docs/FINDINGS.md). None have been submitted to the Firefly III project yet
 (submission is the author's call, not automated).
 
@@ -51,11 +58,11 @@ released.
 
 ## How I worked with AI
 
-Claude Code wrote the test code and documentation in this repository. I wrote every task
-assignment, reviewed every pull request line by line, made every non-obvious decision (what to
-test, what counts as a real finding, when to stop and escalate), and verified the result — including
-deliberately breaking new tests to confirm they actually catch the bug they claim to catch. The full,
-unedited record of what I asked for and what Claude Code decided on its own is in
+Claude Code wrote the test code and documentation in this repository. I assigned every phase, every
+pull request went through review with Claude as a second reviewer, I decided the key things (what
+to test, what counts as a finding, what to escalate), approved every fix, and verified the result —
+including deliberately breaking new tests to confirm they actually catch the bug they claim to
+catch. Decisions Claude Code made on its own are recorded in
 [docs/AI_WORKFLOW.md](docs/AI_WORKFLOW.md); the concepts I learned along the way are explained in
 plain language in [docs/LEARNING.md](docs/LEARNING.md).
 
@@ -104,13 +111,14 @@ the database on port `5433`. Two test users and their API tokens are created aut
 If `docker/.env` is older than `docker/.env.example`, delete it and run `env:up` again.
 The setup also switches webhooks on, only in this local test environment, so that they can be tested.
 
-Firefly III also throttles logins (5 per minute per client IP, regardless of account or outcome) —
-intended behavior, not a bug. Since the test run logs several users in from one machine, the UI
-projects clear that counter between batches of logins (`php artisan cache:clear` in the `app`
-container) purely so the test run does not trip it on itself; this is a workaround for the test
-environment only and is never done against a real deployment. The throttle's own behavior is still
-exercised, deliberately without that workaround, by TC-AUTH-07 in the separate `ui-auth-throttle`
-project.
+Firefly III also throttles logins per client IP, regardless of account or outcome — intended
+behavior, not a bug, though a bug in that logic means it locks out after 2 failed attempts in
+practice, not the 5 it is configured for ([F-012](docs/FINDINGS.md)). Since the test run logs
+several users in from one machine, the UI projects clear that counter between batches of logins
+(`php artisan cache:clear` in the `app` container) purely so the test run does not trip it on
+itself; this is a workaround for the test environment only and is never done against a real
+deployment. The throttle's own behavior is still exercised, deliberately without that workaround,
+by TC-AUTH-07 and TC-AUTH-10 in the separate `ui-auth-throttle` project.
 
 | Command | What it does |
 |---|---|

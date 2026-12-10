@@ -302,6 +302,46 @@ Code (merge commitem, `gh pr merge --merge --delete-branch`), stejná jednorázo
   odkaz v repu neseděl (skutečně F-001–F-013; existující výjimky v tomto souboru jsou u PR #2/#3/#4,
   ne #6). Použit skutečný stav z repa, ne zadaný údaj; rozdíl zapsán zde, ne tiše opraven beze zmínky.
 
+### Review PR #18: opravy čísel a formulací
+
+Autor schválil větu o S-001 beze změny a zadal review s konkrétními opravami, aby README nic
+nenafukovalo a přesně odpovídalo `docs/AI_WORKFLOW.md`:
+
+- **Počty testů.** "243" bylo bez vysvětlení, co to číslo znamená, a chybělo číslo unikátních
+  testovacích případů. Opraveno: `docs/TEST_CASES.md` má 119 řádků (unikátní případy, UI případ na
+  dvou prohlížečích počítá jednou); 243 je z CI logu a je teď v README označeno jako "test
+  executions per CI run" s vysvětlením (UI případy běží 1× na prohlížeč, plus setup/sessions-setup
+  kroky). `private/cv-linkedin.md` opraveno z "přes 240 scénářů" na 119 testovacích případů.
+- **Role AI.** README i cheatsheet používaly "line by line" a "every decision" — nesedělo to s
+  `docs/AI_WORKFLOW.md`, kde autor rozhoduje o klíčových věcech, ne o každém detailu, a review PR
+  probíhá s Claude jako druhým reviewerem, ne jako jednostranné čtení řádek po řádku. Opraveno na
+  stejnou formulaci všude (README, obě CV varianty, cheatsheet): zadání každé fáze, review s Claude
+  jako druhým reviewerem, rozhodnutí o klíčových věcech, schválení oprav, ověření výsledku;
+  rozhodnutí AI samotné jsou v `docs/AI_WORKFLOW.md`. "Built and led"/"Postavil jsem a vedl"
+  nahrazeno "Designed and drove"/"Navrhl jsem a řídil" — projekt je sólo, bez týmu.
+- **Fáze 5a / flaky testy.** README tvrdilo, že kaskáda "silently hid" výsledky "behind a green
+  build" — to není doložené (kaskáda se projevila v lokálním běhu, ne jako nedoložené tvrzení o
+  skrytí za zeleným CI). Opraveno na fakta z PR #16: lokální běh, kaskáda, oprava zámky, fail-once
+  ověření, a navíc že CI teď explicitně selže při `did not run > 0` a flaky test (průchod na retry)
+  se v logu vypíše jménem.
+- **Rozpor throttlingu.** README tvrdilo "5 per minute … intended behavior" jako ověřený fakt;
+  cheatsheet (a F-012) říká, že efektivní limit je 2 pokusy kvůli bugu ve dvojitém inkrementu.
+  Obojí je pravda na různých úrovních (konfigurace vs. skutečné chování), ale README to
+  prezentovalo nepřesně. Opraveno: README teď říká, že throttle je navržený jako záměrné chování,
+  ale bug v logice ho v praxi spouští po 2 pokusech, ne po nastavených 5, s odkazem na F-012.
+  `docs/FINDINGS.md` už obsahovalo přesný popis, nic se tam nemuselo měnit.
+- **"13 reproducible findings."** F-002 je v `docs/FINDINGS.md` výslovně typovaný jako "pozorování
+  (opakované, ale zatím neizolované)" — reprodukuje se jen částečně (2 ze 3 běhů), ne jistě jako
+  ostatních 12. "Reproducible" by to nadneslo. Opraveno na "13 documented findings (bugs and
+  observations)" v README i cheatsheetu.
+- **Cheatsheet otázka 5.** "do opravy nebo mého souhlasu" opraveno na "do vydání opravy nebo do
+  souhlasu autora Firefly III", podle přesného znění OQ-15 (souhlas dává maintainer/autor Firefly
+  III, ne autor tohoto projektu).
+- **CV texty.** Do obou variant (CZ i EN) doplněn jeden řádek s odkazem na repo a na dashboard.
+- **Markdown README.** Ověřeno: oba bloky ```` ```bash ```` jsou uzavřené (sudý počet značek),
+  všechny sekce mají `##` nadpisy, všechny tabulky mají `|` oddělovač záhlaví — žádná syntaktická
+  chyba, která by rozbila zobrazení na GitHubu.
+
 | Kdo | Co |
 |---|---|
 | Autor | zastavil fázi 5a kvůli opakujícímu se vzorci (TC-ACC-13, TC-TRF-08 a další na čistém `main`), zadal postup vyšetření s vysokým effortem a tři konkrétní hypotézy k ověření, trval na reportu před jakoukoli opravou |
