@@ -342,6 +342,35 @@ nenafukovalo a přesně odpovídalo `docs/AI_WORKFLOW.md`:
   všechny sekce mají `##` nadpisy, všechny tabulky mají `|` oddělovač záhlaví — žádná syntaktická
   chyba, která by rozbila zobrazení na GitHubu.
 
+### Druhé kolo review PR #18: 119 ≠ 119 automatizovaných
+
+Autor schválil větu o S-001 beze změny a upozornil, že "119" v README byl počet **navržených**
+případů v `docs/TEST_CASES.md`, ne počet automatizovaných — některé jsou ruční (TC-AUTH-08,
+TC-AUTH-09, sloupec `Vrstva` = `ručně`), odložené (TC-SEC-08, vědomě do fáze 5) nebo čekají na
+rozhodnutí (TC-HIS-11, OQ-06), a ne všechny `Stav: hotovo` byly ověřeny jako skutečně mající
+implementovaný test.
+
+- **Rozpad podle `docs/TEST_CASES.md` (sloupce `Stav` a `Vrstva`), ověřeno příkazy:**
+  - `grep "^| TC-" docs/TEST_CASES.md | awk -F'|' '{print $(NF-1)}' | sort | uniq -c` → 112 `hotovo`,
+    2 `ověřit`, 4 `připraven`, 1 `čeká OQ-06`.
+  - Pro každý ze 112 řádků `hotovo` ověřeno `grep -rq "$id" tests/ --include="*.spec.ts"` — všech
+    112 má skutečně implementovaný test (0 chybějících).
+  - Zbylých 7: `TC-AUTH-08`/`TC-AUTH-09` mají `Vrstva: ručně` (2× manuální, ne automatizovatelné);
+    `TC-AUTH-05`/`TC-AUTH-06`/`TC-SEC-03` jsou `připraven` s `Vrstva: UI` a bez implementovaného
+    testu (napsané, ještě ne automatizované); `TC-SEC-08` je `ověřit`, ale v textu u tabulky
+    výslovně odloženo do fáze 5; `TC-HIS-11` je `čeká OQ-06` (blokováno na otevřené otázce o
+    hraniční hodnotě filtru).
+  - 112 + 2 + 3 + 1 + 1 = 119.
+- **Rozpor s dashboardem.** Číslo testovacích běhů v README bylo 243 (z Playwrightova vlastního
+  shrnutí v CI logu), ale živý dashboard (`data.json` stejného běhu, `48324262129`) ukazuje **237**
+  s popiskem "setup steps not counted" — `src/dashboard/build-data.ts` odečítá jen projekt `setup`
+  (6 kroků), ne `sessions-setup-chromium`/`sessions-setup-firefox` (ty zůstávají v součtu pod
+  vrstvou "Other"). README teď používá dashboardové číslo (237), ne vlastní výpočet, aby README a
+  dashboard neříkaly dvě různá čísla o stejném běhu. Stejně tak doplněno pokrytí požadavků přímo z
+  dashboardu (52 z 57), žádné nové počítání.
+- **CV texty.** "119 testovacích případů" opraveno na "112 automatizovaných testovacích případů"
+  ve všech čtyřech variantách (CZ/EN × automation/automotive).
+
 | Kdo | Co |
 |---|---|
 | Autor | zastavil fázi 5a kvůli opakujícímu se vzorci (TC-ACC-13, TC-TRF-08 a další na čistém `main`), zadal postup vyšetření s vysokým effortem a tři konkrétní hypotézy k ověření, trval na reportu před jakoukoli opravou |

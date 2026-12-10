@@ -13,17 +13,27 @@ application under test is modified.
 
 | | |
 |---|---|
-| Unique test cases | **119** (`docs/TEST_CASES.md`; a UI test case run on two browsers still counts once) |
-| Test executions, last green run on `main` | **243 per CI run** (0 failed, 0 flaky) — UI test cases run once per browser, plus login/session setup steps; [latest CI run](https://github.com/Srotrekl/Firefly-III-QA-Automation/actions/workflows/ci.yml?query=branch%3Amain) |
+| Automated test cases | **112 of 119 designed** (7 are manual-only, not yet automated, deferred or blocked on a decision, see below) |
+| Test executions, last green run on `main` | **237** (0 failed, 0 flaky), setup steps not counted — [live dashboard](https://srotrekl.github.io/Firefly-III-QA-Automation/) |
+| Requirements covered | **52 of 57** (same latest run) |
 | Browsers | Chromium + Firefox (UI tests run on both) |
 | Test layers | API, UI, database (SQL checks), dashboard self-tests |
 | Documented findings | 13 (`F-001`–`F-013`, bugs and observations, see below) + 1 security issue under responsible disclosure |
 | CI | runs on every push/PR to `main`, builds and publishes the dashboard, GitHub Actions |
 
-Both counts are read from the repository, not estimated: 119 is the row count in
-[docs/TEST_CASES.md](docs/TEST_CASES.md); 243 is the
-[latest green CI run](https://github.com/Srotrekl/Firefly-III-QA-Automation/actions/workflows/ci.yml?query=branch%3Amain)'s
-own summary line.
+All of these are read from the repository, not estimated: 112/119 is counted directly from
+[docs/TEST_CASES.md](docs/TEST_CASES.md) by its `Stav` and `Vrstva` columns (112 rows are
+`Stav: hotovo`, each with a matching implemented test; the other 7 are manual, not-yet-automated,
+deferred or blocked, see below). 237 tests and 52/57 requirements are the dashboard's own numbers
+for the
+[latest green CI run](https://github.com/Srotrekl/Firefly-III-QA-Automation/actions/workflows/ci.yml?query=branch%3Amain),
+read from its published `data.json`, so the README and the dashboard never say something different.
+
+Of the 119 designed test cases: 112 are automated (`docs/TEST_CASES.md`, status `hotovo`), 2 are
+manual-only by design (2FA setup, a password-length check that needs an empty database), 3 are
+written but not yet automated, 1 (`TC-SEC-08`, log out all other sessions) is deliberately deferred
+to a later phase, and 1 is blocked on an open question about an inclusive/exclusive date boundary
+(see [docs/OPEN_QUESTIONS.md](docs/OPEN_QUESTIONS.md)).
 
 ## What this demonstrates
 
