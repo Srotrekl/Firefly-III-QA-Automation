@@ -775,3 +775,33 @@ Odpověz vlastními slovy.
 
 4. Proč je nebezpečné, když selhání jednoho prohlížeče způsobí, že testy druhého vůbec neběží, a
    přitom CI zůstane zelené? (TODO — odpověď doplní autor.)
+
+## Fáze 6
+
+Fáze 6 nepsala nový testovací kód — přepsala, jak projekt vypadá navenek (README, CV/LinkedIn text,
+pohovorová příprava), a formálně zavřela fázi 5: 5a je hotová, 5b–5d (noční běh, dashboard po
+vrstvách a prohlížečích, TC-SEC-08) se nerealizují jako samostatná fáze a místo toho jsou v
+Roadmapu jako možné další kroky.
+
+**Co je "ověřené číslo" a proč na tom repo trvá.** V README je jen jedno číslo o počtu testů (243),
+a je k němu napsáno přesně odkud je — z vlastního shrnutí posledního zeleného CI běhu na `main`
+(`243 passed, 0 failed, 0 flaky, 0 did not run`). Rozpad podle vrstvy (API/UI/DB) nebo prohlížeče
+do README nešel, protože CI log ho kvůli OQ-15 (dočasné opatření okolo S-001) nevypisuje a lokální
+ověření přes `test-results/results.json` nebylo v tu chvíli možné (Docker neběžel). Místo odhadu
+("zhruba polovina jsou UI testy") zůstalo v README jen to jedno ověřené číslo — i nehotová, ale
+pravdivá informace je lepší než hotová, ale vymyšlená.
+
+**V kódu:** README.md, `docs/roadmap.json`, `private/` (mimo git, viz `.gitignore`).
+
+## Kontrolní otázky – Fáze 6
+
+Odpověz vlastními slovy.
+
+1. V README je věta o bezpečnostním nálezu bez ID, popisu nebo jakéhokoli detailu. Proč je důležité
+   tohle dodržet i v neformální řeči (třeba na pohovoru), ne jen v psaném textu repa?
+
+2. Proč je v "At a glance" jen jedno ověřené číslo (243) a ne rozpad po vrstvách, přestože by rozpad
+   vypadal lépe? Co by se mohlo stát, kdyby se ten rozpad jen odhadl?
+
+3. README popisuje projekt jako "medior v manuálním testování, junior v automatizaci". Co konkrétně
+   by bylo nepřesné tvrdit navíc, a proč by to při pohovoru spíš uškodilo než pomohlo?

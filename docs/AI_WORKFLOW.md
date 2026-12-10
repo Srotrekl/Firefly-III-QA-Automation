@@ -278,7 +278,98 @@ nikdy nezačal (`startup_failure` bez jobů), se jinak snadno přehlédne. Sprá
 zkontrolovat `gh run list --branch main --limit 1` (nebo `gh api .../runs?head_sha=<merge commit>`) a
 potvrdit `success` přímo pro merge commit, ne jen pro poslední sledovaný run.
 
-## Vyšetření zůstatku 0 a oprava (`investigate-zero-balance` → `fix-fill-verify`)
+**Jednorázová výjimka:** PR #17 (oprava dokumentace výše) sloučil na výslovný pokyn autora Claude
+Code (merge commitem, `gh pr merge --merge --delete-branch`), stejná jednorázová výjimka jako u PR
+#15/#16, zadaná 2026-12-09. Push-to-main CI run pro merge commit `14008bf` ověřen zvlášť
+(`conclusion: success`, run `48324262129`) — přesně podle pravidla zapsaného výše.
+
+## Fáze 6
+
+| Kdo | Co |
+|---|---|
+| Autor | zrušil fáze 5b–5d (noční běh, dashboard po vrstvách/prohlížečích, TC-SEC-08) a přesunul je do Roadmap; zadal fázi 6 (prezentace projektu) s cílem, aby recruiter/hiring manager do 2 minut z README pochopil, co projekt je a že je skutečný; zadal konkrétní cílové pozice (junior QA automation, medior manuální tester, QA s AI nástroji, automotive/embedded) a pravidlo nepřehánět zkušenost; zadal větu o S-001 ke schválení zvlášť |
+| Claude Code (Sonnet) | přepsal README.md (anglicky): "At a glance" s jen ověřenými čísly (243 testů z posledního zeleného CI běhu na `main`, bez rozpadu po vrstvách — ten CI log nevypisuje a lokální Docker neběžel, takže se nehádalo), "What this demonstrates", nálezy (opraveno z F-001–F-009 na skutečný rozsah F-001–F-013), věta o S-001 bez ID a detailů, sekci o práci s AI, Roadmap s přesunutými 5b–5d; napsal `private/cv-linkedin.md` a `private/interview-cheatsheet.md` (mimo veřejný repo); ověřil všechny odkazy v README (dashboard, report, soubory v docs/) a že `private/` není v gitu |
+
+### Rozhodnutí, která udělala AI a autor je může změnit
+
+- V tabulce "At a glance" chybí rozpad testů podle vrstvy (API/UI/DB/dashboard) a prohlížeče,
+  přestože o něj autor původně žádal. CI log (`ci-reporter.ts`) vypisuje jen souhrnné číslo kvůli
+  OQ-15/S-001, lokální Docker neběžel, a artefakt s `test-results/results.json` se pro zelený běh
+  nenahrává. Autor se rozhodl (po otázce v konverzaci) použít jen ověřené celkové číslo (243) bez
+  rozpadu, než bude rozpad ověřitelný. Přesný rozpad po vrstvách a prohlížečích je proto i v
+  Roadmapu jako plánované rozšíření dashboardu.
+- Autor v zadání napsal "F-001–F-009" a "výjimky u PR #2 a #6" — v obou případech existující počet/
+  odkaz v repu neseděl (skutečně F-001–F-013; existující výjimky v tomto souboru jsou u PR #2/#3/#4,
+  ne #6). Použit skutečný stav z repa, ne zadaný údaj; rozdíl zapsán zde, ne tiše opraven beze zmínky.
+
+### Review PR #18: opravy čísel a formulací
+
+Autor schválil větu o S-001 beze změny a zadal review s konkrétními opravami, aby README nic
+nenafukovalo a přesně odpovídalo `docs/AI_WORKFLOW.md`:
+
+- **Počty testů.** "243" bylo bez vysvětlení, co to číslo znamená, a chybělo číslo unikátních
+  testovacích případů. Opraveno: `docs/TEST_CASES.md` má 119 řádků (unikátní případy, UI případ na
+  dvou prohlížečích počítá jednou); 243 je z CI logu a je teď v README označeno jako "test
+  executions per CI run" s vysvětlením (UI případy běží 1× na prohlížeč, plus setup/sessions-setup
+  kroky). `private/cv-linkedin.md` opraveno z "přes 240 scénářů" na 119 testovacích případů.
+- **Role AI.** README i cheatsheet používaly "line by line" a "every decision" — nesedělo to s
+  `docs/AI_WORKFLOW.md`, kde autor rozhoduje o klíčových věcech, ne o každém detailu, a review PR
+  probíhá s Claude jako druhým reviewerem, ne jako jednostranné čtení řádek po řádku. Opraveno na
+  stejnou formulaci všude (README, obě CV varianty, cheatsheet): zadání každé fáze, review s Claude
+  jako druhým reviewerem, rozhodnutí o klíčových věcech, schválení oprav, ověření výsledku;
+  rozhodnutí AI samotné jsou v `docs/AI_WORKFLOW.md`. "Built and led"/"Postavil jsem a vedl"
+  nahrazeno "Designed and drove"/"Navrhl jsem a řídil" — projekt je sólo, bez týmu.
+- **Fáze 5a / flaky testy.** README tvrdilo, že kaskáda "silently hid" výsledky "behind a green
+  build" — to není doložené (kaskáda se projevila v lokálním běhu, ne jako nedoložené tvrzení o
+  skrytí za zeleným CI). Opraveno na fakta z PR #16: lokální běh, kaskáda, oprava zámky, fail-once
+  ověření, a navíc že CI teď explicitně selže při `did not run > 0` a flaky test (průchod na retry)
+  se v logu vypíše jménem.
+- **Rozpor throttlingu.** README tvrdilo "5 per minute … intended behavior" jako ověřený fakt;
+  cheatsheet (a F-012) říká, že efektivní limit je 2 pokusy kvůli bugu ve dvojitém inkrementu.
+  Obojí je pravda na různých úrovních (konfigurace vs. skutečné chování), ale README to
+  prezentovalo nepřesně. Opraveno: README teď říká, že throttle je navržený jako záměrné chování,
+  ale bug v logice ho v praxi spouští po 2 pokusech, ne po nastavených 5, s odkazem na F-012.
+  `docs/FINDINGS.md` už obsahovalo přesný popis, nic se tam nemuselo měnit.
+- **"13 reproducible findings."** F-002 je v `docs/FINDINGS.md` výslovně typovaný jako "pozorování
+  (opakované, ale zatím neizolované)" — reprodukuje se jen částečně (2 ze 3 běhů), ne jistě jako
+  ostatních 12. "Reproducible" by to nadneslo. Opraveno na "13 documented findings (bugs and
+  observations)" v README i cheatsheetu.
+- **Cheatsheet otázka 5.** "do opravy nebo mého souhlasu" opraveno na "do vydání opravy nebo do
+  souhlasu autora Firefly III", podle přesného znění OQ-15 (souhlas dává maintainer/autor Firefly
+  III, ne autor tohoto projektu).
+- **CV texty.** Do obou variant (CZ i EN) doplněn jeden řádek s odkazem na repo a na dashboard.
+- **Markdown README.** Ověřeno: oba bloky ```` ```bash ```` jsou uzavřené (sudý počet značek),
+  všechny sekce mají `##` nadpisy, všechny tabulky mají `|` oddělovač záhlaví — žádná syntaktická
+  chyba, která by rozbila zobrazení na GitHubu.
+
+### Druhé kolo review PR #18: 119 ≠ 119 automatizovaných
+
+Autor schválil větu o S-001 beze změny a upozornil, že "119" v README byl počet **navržených**
+případů v `docs/TEST_CASES.md`, ne počet automatizovaných — některé jsou ruční (TC-AUTH-08,
+TC-AUTH-09, sloupec `Vrstva` = `ručně`), odložené (TC-SEC-08, vědomě do fáze 5) nebo čekají na
+rozhodnutí (TC-HIS-11, OQ-06), a ne všechny `Stav: hotovo` byly ověřeny jako skutečně mající
+implementovaný test.
+
+- **Rozpad podle `docs/TEST_CASES.md` (sloupce `Stav` a `Vrstva`), ověřeno příkazy:**
+  - `grep "^| TC-" docs/TEST_CASES.md | awk -F'|' '{print $(NF-1)}' | sort | uniq -c` → 112 `hotovo`,
+    2 `ověřit`, 4 `připraven`, 1 `čeká OQ-06`.
+  - Pro každý ze 112 řádků `hotovo` ověřeno `grep -rq "$id" tests/ --include="*.spec.ts"` — všech
+    112 má skutečně implementovaný test (0 chybějících).
+  - Zbylých 7: `TC-AUTH-08`/`TC-AUTH-09` mají `Vrstva: ručně` (2× manuální, ne automatizovatelné);
+    `TC-AUTH-05`/`TC-AUTH-06`/`TC-SEC-03` jsou `připraven` s `Vrstva: UI` a bez implementovaného
+    testu (napsané, ještě ne automatizované); `TC-SEC-08` je `ověřit`, ale v textu u tabulky
+    výslovně odloženo do fáze 5; `TC-HIS-11` je `čeká OQ-06` (blokováno na otevřené otázce o
+    hraniční hodnotě filtru).
+  - 112 + 2 + 3 + 1 + 1 = 119.
+- **Rozpor s dashboardem.** Číslo testovacích běhů v README bylo 243 (z Playwrightova vlastního
+  shrnutí v CI logu), ale živý dashboard (`data.json` stejného běhu, `48324262129`) ukazuje **237**
+  s popiskem "setup steps not counted" — `src/dashboard/build-data.ts` odečítá jen projekt `setup`
+  (6 kroků), ne `sessions-setup-chromium`/`sessions-setup-firefox` (ty zůstávají v součtu pod
+  vrstvou "Other"). README teď používá dashboardové číslo (237), ne vlastní výpočet, aby README a
+  dashboard neříkaly dvě různá čísla o stejném běhu. Stejně tak doplněno pokrytí požadavků přímo z
+  dashboardu (52 z 57), žádné nové počítání.
+- **CV texty.** "119 testovacích případů" opraveno na "112 automatizovaných testovacích případů"
+  ve všech čtyřech variantách (CZ/EN × automation/automotive).
 
 | Kdo | Co |
 |---|---|
