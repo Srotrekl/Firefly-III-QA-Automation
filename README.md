@@ -170,6 +170,14 @@ Planned next steps, not yet started:
 
 Start with the project plan (in Czech): [docs/PROJECT_PLAN.md](docs/PROJECT_PLAN.md).
 
+## Related project
+
+[QA Learning Hub](https://github.com/Srotrekl/QA-Learning-Hub) ([live site](https://qa-learning-hub.vercel.app))
+is a separate project of mine: a static web app with seven testing topics and three practice labs
+(SQL, bug reporting, test design). It was also built with Claude Code from my instructions. This
+repository tests a real application; the Learning Hub is where I practise and explain testing
+topics.
+
 ## License
 
 The test code is under the [MIT license](LICENSE). Firefly III has its own license (AGPL-3.0);
