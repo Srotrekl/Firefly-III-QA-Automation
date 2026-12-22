@@ -19,9 +19,11 @@ test.describe(
       page,
       pageB,
       data,
+      dataB,
     }) => {
-      // Arrange
+      // Arrange: B owns an account too, so that B's own list has something to show
       const account = await data.assetAccount('mine');
+      const accountOfB = await dataB.assetAccount('theirs');
       const ownList = new AccountsListPage(page);
       const otherList = new AccountsListPage(pageB);
 
@@ -29,8 +31,11 @@ test.describe(
       await ownList.goto();
       await otherList.goto();
 
-      // Assert: a positive control first, so a missing link does not just mean a wrong address
+      // Assert: positive controls first. Both users see their own account on their own list, so B
+      // is really signed in (a signed-out B would see a login page, which lacks every account) and
+      // a missing link does not just mean a wrong address
       await expect(ownList.accountLink(account.name)).toBeVisible();
+      await expect(otherList.accountLink(accountOfB.name)).toBeVisible();
       await expect(otherList.accountLink(account.name)).toHaveCount(0);
     });
 
@@ -48,8 +53,10 @@ test.describe(
       await ownDetail.goto(account.id);
       await otherDetail.goto(account.id);
 
-      // Assert: a positive control first, so a missing heading does not just mean a wrong address
+      // Assert: a positive control first. The owner sees the account itself (its name on the page),
+      // so "no 404 heading" is not just an empty or wrong page
       await expect(ownDetail.notFoundHeading()).toHaveCount(0);
+      await expect(page.getByText(account.name).first()).toBeVisible();
       await expect(otherDetail.notFoundHeading()).toBeVisible();
       await expect(pageB.getByText(account.name)).toHaveCount(0);
     });
