@@ -23,6 +23,7 @@ s odkazem.
 | F-012 | Přihlášení se zablokuje už po 2 neúspěšných pokusech, ne po zdokumentovaných 5 | Login locks out after 2 failed attempts, not the documented 5 | bug | nízká | ne |
 | F-013 | Požadavek bez CSRF tokenu vrací 500 místo 419 | A request without a CSRF token returns 500 instead of 419 | bug | nízká | ne |
 | F-014 | Filtry hledání před, po, víc než a méně než zahrnují hraniční hodnotu | Search filters date_before, date_after, amount_more and amount_less include the boundary value | bug | nízká | ne |
+| F-015 | „Logout all other sessions“ ohlásí úspěch, ale ostatní relace zůstanou přihlášené (6.7.14) | "Logout all other sessions" reports success but leaves the other sessions signed in (6.7.14) | bug | střední | ne |
 
 ### F-001 Hledání účtů bez shody vrací 500, když se současně mažou účty
 - **Typ:** bug
@@ -290,7 +291,7 @@ níže je jen text za dvojtečkou.
   z banky), uvidí v poli hodnotu bez znaménka ihned po napsání, bez jakéhokoliv upozornění, že se
   vstup změnil. Transakce se pak uloží s kladnou částkou, kterou uživatel nezadal — ne kvůli chybě v
   uložení, ale protože pole samo odmítlo minus přijmout.
-- **Ověřeno na nejnovější verzi:** ano (2026-12-04). 6.7.14 je nejnovější stabilní vydání.
+- **Ověřeno na nejnovější verzi:** ne. Ověřeno na 6.7.14. Zápis z 2026-12-04 tvrdil, že 6.7.14 je nejnovější vydání, což neplatilo: 6.7.15 vyšla 2026-12-01 (opraveno ve fázi 7). Na novějších verzích nález znovu ověřen nebyl.
 - **Související:** [OQ-10](OPEN_QUESTIONS.md) (uzavřena tímto pozorováním).
 
 ### F-011 Zablokované přihlášení vrací 500 s cestou k souboru místo chybové hlášky
@@ -413,7 +414,7 @@ níže je jen text za dvojtečkou.
 - **Důkaz:** `tests/ui/throttle/auth-throttle.ui.spec.ts`, TC-AUTH-10 (nový test, viz níže) — ověřuje
   přesně, že 2. pokus (špatné heslo) ještě projde normálně a 3. pokus (i se správným heslem) je už
   zablokovaný stránkou 500.
-- **Ověřeno na nejnovější verzi:** ano (2026-12-05). 6.7.14 je nejnovější stabilní vydání a shipnutý
+- **Ověřeno na nejnovější verzi:** ne. Ověřeno na 6.7.14. Zápis z 2026-12-05 tvrdil, že 6.7.14 je nejnovější vydání, což neplatilo: 6.7.15 vyšla 2026-12-01 (opraveno ve fázi 7). Shipnutý
   soubor je byte-identický s aktuálním `main` upstream repozitáře k tomuto datu (`diff` proti
   `app/Http/Controllers/Auth/LoginController.php` staženém přes GitHub API, žádný rozdíl). Bug tedy
   **není opraven** ani na nejnovějším `main` (poslední commit dotýkající se souboru:
@@ -488,7 +489,7 @@ níže je jen text za dvojtečkou.
   (`expect(response.ok()).toBe(false)` + token se neuložil), skutečný status/text je zaznamenaný jako
   anotace (`test.info().annotations`), ne jako tvrdý `expect`, aby test nepinoval konkrétní špatný kód
   jako "správné" chování.
-- **Ověřeno na nejnovější verzi:** ano (2026-12-05). 6.7.14 je nejnovější stabilní vydání.
+- **Ověřeno na nejnovější verzi:** ne. Ověřeno na 6.7.14. Zápis z 2026-12-05 tvrdil, že 6.7.14 je nejnovější vydání, což neplatilo: 6.7.15 vyšla 2026-12-01 (opraveno ve fázi 7). Na novějších verzích nález znovu ověřen nebyl.
 - **Už nahlášeno?** Nehledáno zvlášť — jde o stejnou třídu nálezu jako F-011 (interní výjimka místo
   srozumitelné HTTP odpovědi), issue draft níže je samostatný.
 - **Související:** [OQ-14](OPEN_QUESTIONS.md) (uzavřena tímto nálezem).
@@ -542,7 +543,7 @@ níže je jen text za dvojtečkou.
 - **Rozhodnutí v testu:** TC-HIS-11 popisuje **skutečné chování** (hranice patří do výsledku), ne
   doporučené. Pokud se chování změní, test spadne a je třeba rozhodnout, jestli je změna úmyslná.
   Rozhodnutí o tom, co je správně, patří vlastníkům aplikace.
-- **Ověřeno na nejnovější verzi:** ověřeno na 6.7.14, která byla nejnovější stabilní verzí při ověření F-013 (2026-12-05); novější verzi jsem znovu nehledal.
+- **Ověřeno na nejnovější verzi:** ano. TC-HIS-11 prošel beze změny na 6.7.23 (nejnovější vydání k 2026-12-22, vyšlo 2026-12-21) i na 6.7.14, tedy chování je stejné.
 - **Už nahlášeno?** Nehledáno zvlášť. Do projektu Firefly III nic odesláno nebylo.
 - **Související:** [OQ-06](OPEN_QUESTIONS.md) (uzavřena tímto nálezem).
 
@@ -560,3 +561,29 @@ níže je jen text za dvojtečkou.
 > Expected: the documentation describes "before", "after", "bigger than" and "less than", which reads
 > as exclusive. Either the filters should exclude the boundary, or the documentation should say that
 > the boundary is included.
+
+### F-015 „Logout all other sessions“ v 6.7.14 ohlásí úspěch, ale ostatní relace zůstanou přihlášené
+- **Typ:** bug
+- **Severity:** střední. Kdo má ukradenou nebo cizí relaci uživatele, toho uživatel touto funkcí
+  neodhlásí, přestože mu aplikace napíše, že se to stalo.
+- **Verze:** Firefly III 6.7.14 (`fireflyiii/core:version-6.7.14`), PostgreSQL 18. **Opraveno v novější
+  verzi, ověřeno na 6.7.23.** Changelog:
+  [v6.7.16](https://github.com/firefly-iii/firefly-iii/releases/tag/v6.7.16) uvádí „Fixed session
+  security issues“.
+- **Kroky:**
+  1. Přihlásit jednoho uživatele ve dvou oddělených prohlížečových relacích (relace 1 a 2).
+  2. V relaci 1 otevřít `/profile`, zvolit „Logout all other sessions“, zadat aktuální heslo a odeslat.
+  3. V relaci 2 otevřít `/accounts/asset`.
+- **Očekáváno:** relace 2 už nemá přístup a aplikace ji přesměruje na `/login`.
+- **Skutečnost (6.7.14):** relace 1 dostane hlášku „All your other sessions have been logged out.“,
+  ale relace 2 dál otevře `/accounts/asset` i `/profile`. Zůstane přihlášená i po několika sekundách.
+  Nové přihlášení stejným heslem také funguje, to je v pořádku.
+- **Příčina** (z kódu kontejneru 6.7.14): `ProfileController` volá
+  `Auth::logoutOtherDevices($request->input(password))`, ale v `app/` ani `bootstrap/` není
+  middleware `AuthenticateSession`, bez kterého ta funkce v Laravelu nemá na ostatní relace účinek.
+- **Dopad:** uživatel, který má podezření na ukradenou relaci, nemá funkční způsob, jak ji ukončit.
+- **Důkaz:** `tests/ui/lifecycle/sessions.ui.spec.ts`, TC-SEC-08. Test ověřuje správné chování
+  (druhá relace nemá přístup) a v 6.7.14 je označen jako očekávané selhání (`test.fail`, volaný až
+  těsně před poslední kontrolou). Na 6.7.23 stejný test skončí hláškou „Expected to fail, but
+  passed“, tedy chování je opravené.
+- **Související:** [OQ-09](OPEN_QUESTIONS.md) (REQ-SEC-07).

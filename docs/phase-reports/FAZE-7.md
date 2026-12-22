@@ -20,7 +20,8 @@ změny počtu 119 jen kvůli hezčímu číslu.
 | 6 | TC-AUTH-05, TC-AUTH-06, TC-SEC-03 | `tests/ui/auth.ui.spec.ts`, `tests/ui/lifecycle/sessions.ui.spec.ts`, `tests/ui/security.ui.spec.ts` |
 | 7 | TC-AUTH-08, TC-AUTH-09 s jednorázovým uživatelem C | `tests/ui/lifecycle/registration.ui.spec.ts`, `tests/ui/lifecycle/mfa.ui.spec.ts` |
 | 8 | TC-HIS-11 (hranice filtrů), nález F-014, uzavřená OQ-06 | `tests/api/history.api.spec.ts`, `docs/FINDINGS.md` |
-| 9 | Počty v README, TEST_CASES.md, TRACEABILITY.md a na dashboardu jsou z jednoho skutečného běhu | viz níže |
+| 9 | TC-SEC-08: očekávané selhání ve 6.7.14 (F-015), `test.fail` těsně před poslední kontrolou | `tests/ui/lifecycle/sessions.ui.spec.ts`, `src/pages/profile.page.ts` |
+| 10 | Počty v README, TEST_CASES.md, TRACEABILITY.md a na dashboardu jsou z jednoho skutečného běhu | viz níže |
 
 Body 2 a 3 jsou v jednom commitu.
 
@@ -29,11 +30,13 @@ Nové soubory: `src/data/one-off-user.ts`, `src/fixtures/lifecycle.fixtures.ts`,
 `playwright.config.ts`: `ui-lifecycle` a `ui-lifecycle-firefox` (jeden test po druhém, před throttle
 testy, protože všechno, co se přihlašuje, sdílí limit přihlášení podle IP).
 
-## Co hotové není
+## Co v 6.7.14 nefunguje
 
-**TC-SEC-08 (odhlášení ostatních relací) není automatizovaný.** Pokus proběhl, test v repozitáři není
-a scénář zůstává ve stavu `ověřit`. Počet automatizovaných případů je proto 118 ze 119, ne 119. Důvod
-a důkaz byly předány autorovi k rozhodnutí.
+**TC-SEC-08 je očekávané selhání.** Test ověřuje správné chování (druhá relace po „Logout all other
+sessions“ nemá přístup). Ve 6.7.14 aplikace ohlásí úspěch, ale druhou relaci neodhlásí (nález
+[F-015](../FINDINGS.md), opraveno v novější verzi). Test je zelený díky `test.fail`, to neznamená, že
+funkce ve 6.7.14 funguje. Na 6.7.23 (samostatný dočasný Docker projekt, pak smazán) test skončil
+„Expected to fail, but passed“: druhá relace přístup ztratí.
 
 ## Jak jsem ověřil, že testy umí selhat
 
@@ -47,6 +50,7 @@ Každý nový nebo upravený test jsem schválně rozbil, ukázal, že spadl, a 
 - TC-AUTH-06: bez odhlášení; místo odhlášení jen obnovení stránky.
 - TC-AUTH-08: kontrola serveru posílá 16 znaků; přijatá kontrola s 15 znaky.
 - TC-AUTH-09: 2FA nepotvrzeno; špatný kód ve skutečnosti platný; správný kód špatný.
+- TC-SEC-08: druhá relace se přihlašuje s chybným heslem (test spadl normálně na přípravě); poslední kontrola obrácená (hláška „Expected to fail, but passed“).
 - TC-HIS-11: očekávání bez hraniční hodnoty (spadlo u `amount_more` i `date_after`).
 - Oprava dashboardu (požadavek je pokrytý jen s pojmenovaným testem): stará podmínka vrací u
   REQ-SEC-07 `true`, nový test TC-DSH-07 spadne.
@@ -57,17 +61,22 @@ jsem hned zavřel přes API a ověřil. Skutečné testy proto zavírají regist
 
 ## Čísla ze skutečného běhu
 
-Celá sada dvakrát po sobě proti běžícímu prostředí (`npm test`): **254 passed** (4,8 min a 4,6 min), 0
-failed, 0 flaky. Z toho projekt `setup` 6 kroků, který dashboard nepočítá, takže dashboard ukazuje
-**248** (`npm run dashboard:build`). V těch 248 jsou 4 kroky přípravy a úklidu (2× relace, 2× throttle),
-takže skutečných testů je 244. Dříve README psalo 237 a „setup steps not counted“, což platilo jen pro
+Celá sada dvakrát po sobě proti běžícímu prostředí (`npm test`): **256 passed** (5,6 min a 7,8 min), 0
+failed, 0 flaky. Projekt `setup` má 6 kroků, které dashboard nepočítá, takže dashboard ukazuje **250**
+(`npm run dashboard:build`). V těch 250 jsou 4 kroky přípravy a úklidu (2× relace, 2× throttle),
+takže skutečných testů je 246. Dříve README psalo 237 a „setup steps not counted“, což platilo jen pro
 projekt `setup`. Věta v README i popisek na dashboardu jsou opravené.
 
-- Případů ze 119 automatizovaných: **118** (105 pro Firefly III, z toho 104 hotovo, a 14 testů dashboardu).
-- Požadavků pokrytých testem: **56 z 57** (dřív 52 z 57; REQ-SEC-07 se dřív počítal jako pokrytý
-  kvůli poznámce za pomlčkou v matici, dashboard to teď nepočítá).
-- Nálezů: **14** (F-001 až F-014).
-- Dashboard `npm run test:dashboard`: 49 passed. `npm run lint`, `npm run typecheck`: čisté.
+- Případů ze 119 automatizovaných: **119** (105 pro Firefly III a 14 testů dashboardu), z toho jeden,
+  TC-SEC-08, je očekávané selhání (F-015).
+- Požadavků pokrytých testem: **57 z 57** (dřív 52 z 57; poznámka za pomlčkou v matici už se za test
+  nepočítá).
+- Nálezů: **15** (F-001 až F-015).
+- Dashboard: očekávané selhání se ukazuje jako obyčejný úspěch (`passed`), ale má v reportu důkazy
+  (chyba, screenshoty), takže kontrola `report-gate` hlásí „not-green“ a plný HTML report ani artefakty
+  se nepublikují. Dashboard se nepřepisoval.
+- `npm run test:dashboard`: 49 passed. `npm run lint`, `npm run typecheck`: čisté.
+- Opravené věty o „nejnovější verzi“ ve FINDINGS (F-010, F-012, F-013: 6.7.15 vyšla 2026-12-01). `npm run lint`, `npm run typecheck`: čisté.
 
 ## Závislosti
 
@@ -75,8 +84,8 @@ projekt `setup`. Věta v README i popisek na dashboardu jsou opravené.
 
 ## Otázky, které zůstaly otevřené
 
-- TC-SEC-08: co s ním (nález, očekávané selhání, nebo nechat). Rozhoduje autor.
-- F-014: je hranice včetně záměr? Rozhodují vlastníci Firefly III, test popisuje skutečné chování.
+- Dashboard: má se očekávané selhání v bráně pro plný report počítat jako zelené? Rozhoduje autor.
+- F-014: je hranice včetně záměr? Rozhodují vlastníci Firefly III, test popisuje skutečné chování (stejné na 6.7.14 i 6.7.23).
 
 ## Kontrolní otázky
 

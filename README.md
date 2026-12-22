@@ -13,27 +13,34 @@ application under test is modified.
 
 | | |
 |---|---|
-| Automated test cases | **118 of 119 designed** (the one that is not automated is listed in [docs/TEST_CASES.md](docs/TEST_CASES.md)) |
-| Test executions, last green run on `main` | **248** (0 failed, 0 flaky), Chromium and Firefox counted separately, including 4 setup steps of the session and login-throttle tests — [live dashboard](https://srotrekl.github.io/Firefly-III-QA-Automation/) |
-| Requirements covered | **56 of 57** (same latest run) |
+| Automated test cases | **119 of 119 designed**, one of them (TC-SEC-08) is an expected failure, see below ([docs/TEST_CASES.md](docs/TEST_CASES.md)) |
+| Test executions, last green run on `main` | **250** (0 failed, 0 flaky), Chromium and Firefox counted separately, including 4 setup steps of the session and login-throttle tests — [live dashboard](https://srotrekl.github.io/Firefly-III-QA-Automation/) |
+| Requirements covered | **57 of 57** (same latest run) |
 | Browsers | Chromium + Firefox (UI tests run on both) |
 | Test layers | API, UI, database (SQL checks), dashboard self-tests |
-| Documented findings | 14 (`F-001`–`F-014`, bugs and observations, see below) + 1 security issue under responsible disclosure |
+| Documented findings | 15 (`F-001`–`F-015`, bugs and observations, see below) + 1 security issue under responsible disclosure |
 | CI | runs on every push/PR to `main`, builds and publishes the dashboard, GitHub Actions |
 
-All of these are read from the repository, not estimated: 118/119 is counted from
-[docs/TEST_CASES.md](docs/TEST_CASES.md) by its `Stav` column (118 rows are `hotovo`, each with a
-matching implemented test). 248 tests and 56/57 requirements are the dashboard's own numbers for the
+All of these are read from the repository, not estimated: 119/119 is counted from
+[docs/TEST_CASES.md](docs/TEST_CASES.md) by its `Stav` column (119 rows are `hotovo`, each with a
+matching implemented test). 250 tests and 57/57 requirements are the dashboard's own numbers for the
 [latest green CI run](https://github.com/Srotrekl/Firefly-III-QA-Automation/actions/workflows/ci.yml?query=branch%3Amain),
 read from its published `data.json`, so the README and the dashboard never say something different.
 The 119 cases are the 105 designed for Firefly III and the 14 self-tests of the dashboard.
+
+**One case is an expected failure.** TC-SEC-08 (log out all other sessions) checks the correct
+behaviour: after "Logout all other sessions" the other session must lose its access. Firefly III
+6.7.14, the pinned version, does not do that: it reports success and the other session stays signed
+in ([F-015](docs/FINDINGS.md)). The test is marked as an expected failure (`test.fail`), so it is green
+in CI and it does **not** mean that the function works in 6.7.14. Fixed in a later version, checked
+on 6.7.23; the same test then reports "Expected to fail, but passed".
 
 ## What this demonstrates
 
 - **Test design from analysis, not guesswork** — requirements and test cases come first
   ([docs/TEST_CASES.md](docs/TEST_CASES.md)), traced to coverage
   ([docs/TRACEABILITY.md](docs/TRACEABILITY.md)), not written ad hoc against the UI.
-- **Real findings in a real application** — 14 documented findings (bugs and observations) in
+- **Real findings in a real application** — 15 documented findings (bugs and observations) in
   Firefly III itself, each with steps, expected vs. actual behavior and evidence (see Findings
   below).
 - **Flaky-test detection taken seriously** — a local run surfaced a browser-dependency bug where one
@@ -51,7 +58,7 @@ The 119 cases are the 105 designed for Firefly III and the 14 self-tests of the 
 
 ## Findings
 
-14 documented findings in Firefly III, `F-001`–`F-014` — bugs and observations, each with steps,
+15 documented findings in Firefly III, `F-001`–`F-015` — bugs and observations, each with steps,
 expected vs. actual result, version and evidence. Full list:
 [docs/FINDINGS.md](docs/FINDINGS.md). None have been submitted to the Firefly III project yet
 (submission is the author's call, not automated).
@@ -150,7 +157,8 @@ width, dark theme) and publishes it from `main` to GitHub Pages.
 
 The full Playwright report is published only when every test passed and an automatic check finds no
 API token, webhook secret or server error in it, because a report can contain answers of the
-application. CI artifacts pass the same check before they are uploaded, and container logs are not
+application. The expected failure of TC-SEC-08 leaves error evidence in the report, so while it is
+in the suite the dashboard shows the report as held back. CI artifacts pass the same check before they are uploaded, and container logs are not
 printed to the public CI log. For now CI prints only the names of failed tests (a temporary measure,
 see [open questions](docs/OPEN_QUESTIONS.md)).
 

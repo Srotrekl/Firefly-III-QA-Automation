@@ -188,7 +188,7 @@ Testují stránku v `site/`, kterou vytváří `scripts/build-dashboard.ts`. Spo
 | TC-SEC-05 | Password reset does not reveal whether an account exists | REQ-SEC-04 | S | UI | 3b | Obnova hesla s existujícím a neexistujícím e-mailem. | Stejná odpověď. | hotovo |
 | TC-SEC-06 | Guest pages show no personal data | REQ-SEC-05 | V | UI | 3b | Bez přihlášení projít přihlášení a obnovu hesla. | Žádný e-mail, účet ani částka uživatele. | hotovo |
 | TC-SEC-07 | Form request without a CSRF token is rejected | REQ-SEC-06 | V | UI | 3b | S přihlašovací cookie poslat formulářový požadavek bez `_token`. | Odmítnuto (500 „CSRF token mismatch“, ne čistě 419/422 – OQ-14), data beze změny. | hotovo |
-| TC-SEC-08 | User can log out all other sessions | REQ-SEC-07 | N | UI | 5 | Dvě přihlášení, v prvním „Logout all other sessions“. | Druhé už nemá přístup. Zneplatní uložené přihlášení testů, pouštět odděleně. | ověřit |
+| TC-SEC-08 | User can log out all other sessions | REQ-SEC-07 | N | UI | 7 | Jednorázový uživatel C má dvě relace. Obě mají přístup. V první „Logout all other sessions“. | První relace hlásí úspěch a má přístup dál, druhá už přístup nemá. **Ve verzi 6.7.14 selhává** (F-015), test je označen jako očekávané selhání. | hotovo |
 
 | TC-SEC-09 | Another user cannot read my object | REQ-SEC-01 | V | API | 2 | Datová sada 20 typů ([owned-resources.ts](../src/data/owned-resources.ts)): A vytvoří objekt, B čte jeho adresu i podřízené adresy. Nejdřív totéž přečte A (musí dostat 200). | 404 (webhook a skupina uživatele 401), v odpovědi žádný text z dat A. | hotovo |
 | TC-SEC-10 | Another user cannot change my object | REQ-SEC-01 | V | API | 2 | Typy, které jdou měnit: B pošle `PUT`, nahrání souboru, spuštění pravidla nebo webhooku. Potom stejné požadavky pošle A (kromě sdílené skupiny uživatele). | B: 404 / 401. Po každém pokusu jsou data A (i zůstatek a soubor) beze změny. A uspěje. | hotovo |
@@ -211,5 +211,4 @@ Testují stránku v `site/`, kterou vytváří `scripts/build-dashboard.ts`. Spo
 | TC-SEC-29 | Another user's account list in the UI contains none of my data | REQ-SEC-01 | V | UI | 3 | A vytvoří účet (přes API), B otevře `/accounts/asset`. Nejdřív totéž ověří A (musí účet vidět). | V seznamu B se název účtu A neobjeví. | hotovo |
 | TC-SEC-30 | Direct URL to my account shows "not found" to another user | REQ-SEC-01 | V | UI | 3 | A vytvoří účet (přes API), B otevře `/accounts/show/{id}` s ID účtu A. Nejdřív totéž ověří A (musí účet vidět). | Stránka „404 Page not found“, žádná data A. | hotovo |
 
-Poznámka k TC-SEC-08: ve fázi 7 se automatizace zkoušela a zatím se nepodařila. Stav zůstává `ověřit`,
-scénář se nepovažuje za hotový a test v repozitáři není.
+Poznámka k TC-SEC-08: test ověřuje správné chování a ve 6.7.14 je to očekávané selhání (`test.fail`), protože funkce ohlásí úspěch, ale druhou relaci neodhlásí ([F-015](FINDINGS.md), opraveno v novější verzi, ověřeno na 6.7.23). Stav `hotovo` znamená, že test je napsaný a v CI běží, ne že funkce ve 6.7.14 funguje.

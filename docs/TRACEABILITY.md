@@ -7,7 +7,7 @@ Firefly III) se do součtů nepočítají, viz [TEST_CASES.md](TEST_CASES.md).
 ## Souhrn
 
 - Požadavků: **57**, bez scénáře: **0**
-- Scénářů: **105**, automatizovaných: **104**
+- Scénářů: **105**, automatizovaných: **105**
 - Požadavků s aspoň jedním automatickým testem: **56** z 57
 
 | Vrstva | Scénářů |
@@ -19,8 +19,7 @@ Firefly III) se do součtů nepočítají, viz [TEST_CASES.md](TEST_CASES.md).
 
 | Stav | Scénářů |
 |---|---|
-| hotovo | 104 |
-| ověřit | 1 |
+| hotovo | 105 |
 
 ## Matice
 
@@ -79,7 +78,7 @@ Firefly III) se do součtů nepočítají, viz [TEST_CASES.md](TEST_CASES.md).
 | REQ-SEC-04 | střední | TC-SEC-05 (UI) | TC-SEC-05: `tests/ui/security.ui.spec.ts` |
 | REQ-SEC-05 | vysoká | TC-AUTH-05 (UI), TC-SEC-06 (UI) | TC-AUTH-05: `tests/ui/auth.ui.spec.ts`<br>TC-SEC-06: `tests/ui/security.ui.spec.ts` |
 | REQ-SEC-06 | vysoká | TC-SEC-07 (UI) | TC-SEC-07: `tests/ui/security.ui.spec.ts` |
-| REQ-SEC-07 | nízká | TC-SEC-08 (UI) | – (zatím neautomatizováno, viz TEST_CASES.md) |
+| REQ-SEC-07 | nízká | TC-SEC-08 (UI) | TC-SEC-08: `tests/ui/lifecycle/sessions.ui.spec.ts` (ve 6.7.14 očekávané selhání, F-015) |
 | REQ-SEC-08 | vysoká | TC-SEC-24 (API) | TC-SEC-24: `tests/api/security-access.api.spec.ts` |
 | REQ-SEC-09 | vysoká | TC-SEC-22 (API) | TC-SEC-22: `tests/api/security-access.api.spec.ts` |
 | REQ-SEC-10 | střední | TC-SEC-26 (API) | TC-SEC-26: `tests/api/security-access.api.spec.ts` |
