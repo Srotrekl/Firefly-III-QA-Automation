@@ -805,3 +805,41 @@ Odpověz vlastními slovy.
 
 3. README popisuje projekt jako "medior v manuálním testování, junior v automatizaci". Co konkrétně
    by bylo nepřesné tvrdit navíc, a proč by to při pohovoru spíš uškodilo než pomohlo?
+
+## Fáze 7
+
+Fáze 7 opravila testy, které byly zelené, ale málo dokazovaly, a automatizovala většinu scénářů, které
+čekaly. Největší poučení je, že zelený test nestačí, dokud neuvidíš, že umí spadnout.
+
+**Pozitivní kontrola.** Test „B nevidí data A“ je k ničemu, když B vůbec není přihlášen: nevidí nic
+z jakéhokoli důvodu. Proto TC-SEC-29 nejdřív ukáže, že B vidí svůj vlastní účet, a až potom, že nevidí
+cizí. Stejně TC-SEC-07 nejdřív vytvoří token s platným CSRF a ověří ho v seznamu, a teprve pak ukáže,
+že požadavek bez CSRF žádný nevytvořil.
+
+**Jednorázový uživatel.** Test, který mění uživatele (heslo, 2FA, relace), se nesmí dotknout uživatelů A
+a B, na kterých stojí zbytek sady. Vzniká proto uživatel C, který se smaže ve `finally`. Registrace se
+otevře jen na dobu testu a zavře také ve `finally`. Při sabotáži testu SEC-03 jsem to zažil: chyba
+nastala před obnovením a registrace zůstala otevřená, dokud jsem ji neuzavřel ručně přes API.
+
+**TOTP.** Kód pro dvoufaktorové přihlášení je HMAC-SHA1 z tajného klíče a čísla 30sekundového kroku.
+Stačí `node:crypto`, žádná knihovna. Firefly nepřijme znovu kód, který se použil při zapnutí, proto se
+při přihlášení bere další krok. Tajný klíč se nesmí dostat do trace ani reportu, test má vypnuté
+trace, screenshot i video.
+
+**Co popisuje test.** TC-HIS-11 ukázal, že filtry „před“ a „po“ zahrnují hraniční hodnotu, ačkoli
+dokumentace říká „before“ a „after“. Test popisuje skutečné chování a rozpor je v nálezu F-014. Dokud
+nikdo nerozhodne, co je správně, test nesmí tvrdit ani jednu stranu jako pravdu o záměru.
+
+**Čísla.** README psalo 237 a „setup steps not counted“. Skutečný běh ukázal, že 4 kroky přípravy a
+úklidu v tom počtu jsou, jen společný projekt `setup` ne. Věta je opravená a čísla se čtou z běhu.
+Dashboard navíc počítal požadavek jako pokrytý i tehdy, když v matici stála jen poznámka za pomlčkou;
+oprava a test jsou v této fázi.
+
+## Kontrolní otázky – Fáze 7
+
+Odpověz vlastními slovy.
+
+1. Proč test „B nevidí data A“ potřebuje pozitivní kontrolu, a co by se stalo bez ní?
+2. Proč se uživatel C maže ve `finally`, a proč se registrace zavírá na dvou místech (test a fixture)?
+3. Dashboard počítal požadavek jako pokrytý podle toho, že buňka není jen pomlčka. Proč je to špatné a
+   jak jsi poznal, že nová podmínka je správná?

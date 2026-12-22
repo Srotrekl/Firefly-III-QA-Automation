@@ -403,3 +403,27 @@ implementovaný test.
   psaní textu, stejné riziko se na něj nevztahuje.
 - `docs/LEARNING.md`: k původnímu nereprodukovanému pozorování TC-ACC-13 (fáze 3) doplněna skutečná
   příčina a obecné pravidlo, že se nereprodukovaný pád nikdy neuzavírá jako vyřešený bez důkazu.
+
+## Fáze 7
+
+Zadání dal autor po auditu repozitáře: opravit slabé testy, automatizovat většinu čekajících scénářů,
+sjednotit čísla. Autor schválil tabulku rozhodnutí před psaním a rozhodl, že ruční postupy a sekce o
+omezeních se nepíšou.
+
+### Rozhodnutí, která udělala AI a autor je může změnit
+
+- **Jednorázový uživatel C a projekty `ui-lifecycle`.** AI zvolila samostatné projekty, které běží
+  jeden test po druhém před throttle testy, protože všechno, co se přihlašuje, sdílí limit přihlášení
+  podle IP. Alternativa byla vypínat limit, to by testovalo jiné prostředí.
+- **Registrace se otevírá přímo přes API konfigurace (`setRegistrationClosed`)**, stejně jako v TC-SEC-04,
+  ne přes přepsání prostředí kontejneru.
+- **TC-AUTH-09 bere pro přihlášení následující 30sekundový krok**, protože aplikace nepřijme kód, který
+  se použil při zapnutí 2FA. Špatný kód je posunutý o 10 kroků.
+- **Oprava dashboardu nad rámec zadání.** AI při kontrole čísel zjistila, že dashboard počítá
+  požadavek jako pokrytý i s poznámkou za pomlčkou (REQ-SEC-07 se počítal jako pokrytý bez testu).
+  Opravila podmínku na „je pojmenovaný test“ a přidala test. Popisek karty „setup steps not counted“
+  změnila na přesnější. Autor to může vrátit.
+- **TC-SEC-08 se nezapsal jako hotový.** Pokus selhal na chování aplikace, ne na testu. AI test
+  nezeslabila, nezapsala nález a nezveřejnila nic, a předala důkaz autorovi, protože zápis nálezu je
+  jeho rozhodnutí.
+- **Počet 119 se nezměnil.** Hotových je 118. Číslo v README je skutečné, ne zaokrouhlené.
