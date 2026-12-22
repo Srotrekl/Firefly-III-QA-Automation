@@ -13,34 +13,27 @@ application under test is modified.
 
 | | |
 |---|---|
-| Automated test cases | **112 of 119 designed** (7 are manual-only, not yet automated, deferred or blocked on a decision, see below) |
-| Test executions, last green run on `main` | **237** (0 failed, 0 flaky), setup steps not counted — [live dashboard](https://srotrekl.github.io/Firefly-III-QA-Automation/) |
-| Requirements covered | **52 of 57** (same latest run) |
+| Automated test cases | **118 of 119 designed** (the one that is not automated is listed in [docs/TEST_CASES.md](docs/TEST_CASES.md)) |
+| Test executions, last green run on `main` | **248** (0 failed, 0 flaky), Chromium and Firefox counted separately, including 4 setup steps of the session and login-throttle tests — [live dashboard](https://srotrekl.github.io/Firefly-III-QA-Automation/) |
+| Requirements covered | **56 of 57** (same latest run) |
 | Browsers | Chromium + Firefox (UI tests run on both) |
 | Test layers | API, UI, database (SQL checks), dashboard self-tests |
-| Documented findings | 13 (`F-001`–`F-013`, bugs and observations, see below) + 1 security issue under responsible disclosure |
+| Documented findings | 14 (`F-001`–`F-014`, bugs and observations, see below) + 1 security issue under responsible disclosure |
 | CI | runs on every push/PR to `main`, builds and publishes the dashboard, GitHub Actions |
 
-All of these are read from the repository, not estimated: 112/119 is counted directly from
-[docs/TEST_CASES.md](docs/TEST_CASES.md) by its `Stav` and `Vrstva` columns (112 rows are
-`Stav: hotovo`, each with a matching implemented test; the other 7 are manual, not-yet-automated,
-deferred or blocked, see below). 237 tests and 52/57 requirements are the dashboard's own numbers
-for the
+All of these are read from the repository, not estimated: 118/119 is counted from
+[docs/TEST_CASES.md](docs/TEST_CASES.md) by its `Stav` column (118 rows are `hotovo`, each with a
+matching implemented test). 248 tests and 56/57 requirements are the dashboard's own numbers for the
 [latest green CI run](https://github.com/Srotrekl/Firefly-III-QA-Automation/actions/workflows/ci.yml?query=branch%3Amain),
 read from its published `data.json`, so the README and the dashboard never say something different.
-
-Of the 119 designed test cases: 112 are automated (`docs/TEST_CASES.md`, status `hotovo`), 2 are
-manual-only by design (2FA setup, a password-length check that needs an empty database), 3 are
-written but not yet automated, 1 (`TC-SEC-08`, log out all other sessions) is deliberately deferred
-to a later phase, and 1 is blocked on an open question about an inclusive/exclusive date boundary
-(see [docs/OPEN_QUESTIONS.md](docs/OPEN_QUESTIONS.md)).
+The 119 cases are the 105 designed for Firefly III and the 14 self-tests of the dashboard.
 
 ## What this demonstrates
 
 - **Test design from analysis, not guesswork** — requirements and test cases come first
   ([docs/TEST_CASES.md](docs/TEST_CASES.md)), traced to coverage
   ([docs/TRACEABILITY.md](docs/TRACEABILITY.md)), not written ad hoc against the UI.
-- **Real findings in a real application** — 13 documented findings (bugs and observations) in
+- **Real findings in a real application** — 14 documented findings (bugs and observations) in
   Firefly III itself, each with steps, expected vs. actual behavior and evidence (see Findings
   below).
 - **Flaky-test detection taken seriously** — a local run surfaced a browser-dependency bug where one
@@ -58,7 +51,7 @@ to a later phase, and 1 is blocked on an open question about an inclusive/exclus
 
 ## Findings
 
-13 documented findings in Firefly III, `F-001`–`F-013` — bugs and observations, each with steps,
+14 documented findings in Firefly III, `F-001`–`F-014` — bugs and observations, each with steps,
 expected vs. actual result, version and evidence. Full list:
 [docs/FINDINGS.md](docs/FINDINGS.md). None have been submitted to the Firefly III project yet
 (submission is the author's call, not automated).
@@ -130,6 +123,11 @@ itself; this is a workaround for the test environment only and is never done aga
 deployment. The throttle's own behavior is still exercised, deliberately without that workaround,
 by TC-AUTH-07 and TC-AUTH-10 in the separate `ui-auth-throttle` project.
 
+TC-AUTH-06, TC-AUTH-08 and TC-AUTH-09 (log out, registration password rule, two-factor login) run in
+the separate `ui-lifecycle` projects, one test at a time. The last two create a one-off user C
+(never the two test users), open registration only for that moment, and delete the user and close
+registration again at the end, also when the test fails.
+
 | Command | What it does |
 |---|---|
 | `npm run env:down` | stops the containers and **deletes all test data** |
@@ -155,16 +153,6 @@ API token, webhook secret or server error in it, because a report can contain an
 application. CI artifacts pass the same check before they are uploaded, and container logs are not
 printed to the public CI log. For now CI prints only the names of failed tests (a temporary measure,
 see [open questions](docs/OPEN_QUESTIONS.md)).
-
-## Roadmap
-
-Planned next steps, not yet started:
-
-- **Nightly run** — scheduled run independent of pushes, to catch issues between commits.
-- **Dashboard coverage by layer and browser** — break the current pass/fail totals down by
-  API/UI/database and by Chromium/Firefox on the dashboard itself.
-- **TC-SEC-08** (log out all other sessions) — deliberately deferred UI security test case, see
-  [docs/TEST_CASES.md](docs/TEST_CASES.md).
 
 ## Documentation
 

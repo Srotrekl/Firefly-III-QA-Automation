@@ -6,6 +6,7 @@ import type { AddressInfo } from 'node:net';
 import path from 'node:path';
 import { promisify } from 'node:util';
 import { expect, test } from '@playwright/test';
+import { parseTraceability } from '../../src/dashboard/documents';
 import { buildSample, earlierRun, greenTests as green, reportMarker } from './sample-build';
 import type { SampleTest } from './sample-build';
 
@@ -114,6 +115,22 @@ test.describe('Dashboard data', { tag: ['@regression', '@dashboard'] }, () => {
     expect(data.history).toHaveLength(30);
     expect(data.history[0].id).toBe('old-2');
     expect(data.history.at(-1)).toMatchObject({ tests: 5, passed: 5, commit: 'abc1234def' });
+  });
+
+  test('TC-DSH-07 A requirement counts as covered only when an automated test is named', () => {
+    const matrix = [
+      '| REQ-AUTH-01 | vysoká | TC-AUTH-01 (API) | TC-AUTH-01: `tests/api/auth.api.spec.ts` |',
+      '| REQ-AUTH-02 | vysoká | TC-AUTH-05 (UI) | – |',
+      '| REQ-SEC-07 | nízká | TC-SEC-08 (UI) | – (zatím neautomatizováno, viz TEST_CASES.md) |',
+    ].join('\n');
+
+    const covered = parseTraceability(matrix).map((item) => [item.id, item.covered]);
+
+    expect(covered).toEqual([
+      ['REQ-AUTH-01', true],
+      ['REQ-AUTH-02', false],
+      ['REQ-SEC-07', false],
+    ]);
   });
 
   for (const [status, succeeds] of [
