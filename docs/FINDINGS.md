@@ -22,6 +22,7 @@ s odkazem.
 | F-011 | Zablokované přihlášení vrací 500 s cestou k souboru místo chybové hlášky | A throttled login returns 500 with a file path instead of a form error | bug | nízká | ne |
 | F-012 | Přihlášení se zablokuje už po 2 neúspěšných pokusech, ne po zdokumentovaných 5 | Login locks out after 2 failed attempts, not the documented 5 | bug | nízká | ne |
 | F-013 | Požadavek bez CSRF tokenu vrací 500 místo 419 | A request without a CSRF token returns 500 instead of 419 | bug | nízká | ne |
+| F-014 | Filtry hledání před, po, víc než a méně než zahrnují hraniční hodnotu | Search filters date_before, date_after, amount_more and amount_less include the boundary value | bug | nízká | ne |
 
 ### F-001 Hledání účtů bez shody vrací 500, když se současně mažou účty
 - **Typ:** bug
@@ -508,3 +509,54 @@ níže je jen text za dvojtečkou.
 >
 > Not a security issue by itself — the request is rejected either way — but the 500/exception text is
 > confusing and may be unintentional.
+
+## Nálezy z fáze 7
+
+### F-014 Filtry hledání „před“, „po“, „víc než“ a „méně než“ zahrnují hraniční hodnotu
+- **Typ:** bug (rozpor s dokumentací, vstupní podmínka není jasně stanovená)
+- **Severity:** nízká — výsledek je jen o jednu hraniční položku širší, než název filtru slibuje;
+  žádná data se nemění.
+- **Verze:** Firefly III 6.7.14 (`fireflyiii/core:version-6.7.14`), PostgreSQL 18
+- **Kroky:**
+  1. Vytvořit tři výdaje s datem `2025-03-09`, `2025-03-10` a `2025-03-11` a tři výdaje s částkou
+     `1.99`, `2` a `2.01`.
+  2. Zavolat `GET /api/v1/search/transactions?query=date_after:2025-03-10` a stejně
+     `date_before:2025-03-10`, `amount_more:2` a `amount_less:2` (dotazy zúžené na vlastní data
+     předponou popisu).
+- **Očekáváno:** dokumentace ([Docs: hledání](https://github.com/firefly-iii/docs/blob/200f83ba32712609643ac0a4fb4771f8f67c242f/docs/docs/references/firefly-iii/search.md)) popisuje „before“ a „after“ u dat a
+  „bigger than“ a „less than“ u částek. Takový popis se obvykle čte jako přísné porovnání, tedy bez
+  hraniční hodnoty.
+- **Skutečnost** (zachycená testem TC-HIS-11, `tests/api/history.api.spec.ts`):
+
+  | Dotaz | Vrácené transakce |
+  |---|---|
+  | `date_after:2025-03-10` | 10. a 11. března |
+  | `date_before:2025-03-10` | 9. a 10. března |
+  | `amount_more:2` | částky `2` a `2.01` |
+  | `amount_less:2` | částky `1.99` a `2` |
+
+  Hodnota přesně na hranici je ve výsledku u všech čtyř filtrů. `amount_more:2.00` dopadne stejně
+  jako `amount_more:2`.
+- **Dopad:** kdo hledá „útraty po 10. březnu“, dostane i útraty z 10. března. Může jít o záměr
+  (hranice včetně), ale dokumentace to neříká.
+- **Rozhodnutí v testu:** TC-HIS-11 popisuje **skutečné chování** (hranice patří do výsledku), ne
+  doporučené. Pokud se chování změní, test spadne a je třeba rozhodnout, jestli je změna úmyslná.
+  Rozhodnutí o tom, co je správně, patří vlastníkům aplikace.
+- **Ověřeno na nejnovější verzi:** ověřeno na 6.7.14, která byla nejnovější stabilní verzí při ověření F-013 (2026-12-05); novější verzi jsem znovu nehledal.
+- **Už nahlášeno?** Nehledáno zvlášť. Do projektu Firefly III nic odesláno nebylo.
+- **Související:** [OQ-06](OPEN_QUESTIONS.md) (uzavřena tímto nálezem).
+
+**Návrh textu issue** (odesílá autor, po vlastním zopakování):
+
+> **Search filters `date_after`, `date_before`, `amount_more` and `amount_less` include the boundary value (6.7.14)**
+>
+> Steps: create transactions dated 2025-03-09, 2025-03-10 and 2025-03-11, then search
+> `date_after:2025-03-10`. The same with `date_before:2025-03-10`, and with amounts 1.99, 2 and 2.01
+> for `amount_more:2` and `amount_less:2`.
+>
+> Actual: the value on the boundary is part of every result (10 and 11 March; 9 and 10 March;
+> 2 and 2.01; 1.99 and 2).
+>
+> Expected: the documentation describes "before", "after", "bigger than" and "less than", which reads
+> as exclusive. Either the filters should exclude the boundary, or the documentation should say that
+> the boundary is included.

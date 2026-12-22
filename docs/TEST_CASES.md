@@ -174,7 +174,7 @@ Testují stránku v `site/`, kterou vytváří `scripts/build-dashboard.ts`. Spo
 | TC-HIS-08 | category_is returns only that category | REQ-HIS-06 | S | API | 2 | Dva výdaje, jeden s kategorií testu. | Jen ten s kategorií. | hotovo |
 | TC-HIS-09 | Several conditions are combined with AND | REQ-HIS-07 | S | API | 2 | Kategorie + částka, data splňující jen jednu podmínku i obě. | Jen splňující obě. | hotovo |
 | TC-HIS-10 | Search without a match returns an empty result | REQ-HIS-08 | N | API | 2 | Neexistující popis. | 200, prázdný seznam. | hotovo |
-| TC-HIS-11 | Boundary values of date and amount filters | REQ-HIS-04, REQ-HIS-05 | V | API | 2 | Hodnota přesně na hranici `date_before`, `date_after`, `amount_more`, `amount_less`. | Rozhodnout, jestli patří do výsledku. | čeká OQ-06 |
+| TC-HIS-11 | Boundary values of date and amount filters belong to the result | REQ-HIS-04, REQ-HIS-05 | V | API | 2 | Hodnota těsně pod, přesně na a těsně nad hranicí `date_before`, `date_after`, `amount_more`, `amount_less`. | Hranice patří do výsledku (skutečné chování, rozpor s dokumentací: F-014). | hotovo |
 | TC-HIS-12 | Search in the UI finds a transaction by its description | REQ-HIS-03 | S | UI | 3 | Dva výdaje s různým popisem (vytvořeny přes API), otevřít `/search` s jedinečnou částí popisu jednoho. | Ve výsledcích je jen hledaná transakce. | hotovo |
 
 ## SEC – oprávnění a bezpečnost

@@ -15,10 +15,14 @@ Věci, které nevíme jistě nebo které je potřeba rozhodnout. Ověřeno na Fi
 Body OQ-06 a OQ-07 vznikly při ověřování požadavků (fáze 1A, přes API a UI). Dokumentace na ně
 v prošlých stránkách neodpovídá. Rozhodnout po explorativním testování.
 
-### OQ-06 Patří krajní hodnota do výsledku hledání?
-- `amount_more:2` vrátilo i částku `2`, `amount_less:2` také.
-- `date_after:2026-10-01 date_before:2026-10-31` vrátilo transakce z obou krajních dnů.
-- Dokumentace mluví o „bigger than“ a „less than“. **Otázka:** mají být hranice včetně?
+### OQ-06 Patří krajní hodnota do výsledku hledání? (uzavřeno ve fázi 7, viz F-014)
+- Původně: `amount_more:2` vrátilo i částku `2`, `amount_less:2` také; `date_after` a `date_before`
+  vrátily transakce z obou krajních dnů. Dokumentace mluví o „bigger than“ a „less than“.
+- **Ověřeno automatickým testem TC-HIS-11** (`tests/api/history.api.spec.ts`): hodnota těsně pod,
+  přesně na a těsně nad hranicí pro všechny čtyři filtry. Hraniční hodnota je ve výsledku vždy.
+- **Odpověď:** v aplikaci hranice patří do výsledku. To je rozpor s popisem v dokumentaci,
+  zapsáno jako nález [F-014](FINDINGS.md) (nízká závažnost). Test popisuje skutečné chování, ne
+  doporučené; co je správně, rozhodují vlastníci aplikace.
 
 ### OQ-07 Smí zůstatek majetkového účtu klesnout pod nulu?
 - Výdaj vyšší než zůstatek API přijalo (zůstatek `-890.00`).
