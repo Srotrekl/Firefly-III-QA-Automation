@@ -83,12 +83,12 @@ Testují stránku v `site/`, kterou vytváří `scripts/build-dashboard.ts`. Spo
 | TC-AUTH-02 | API without a token cannot create an account | REQ-AUTH-03 | V | API | 2 | `POST /api/v1/accounts` bez tokenu; potom s tokenem hledat účet podle názvu. | 401 a účet neexistuje. | hotovo |
 | TC-AUTH-03 | Wrong password is rejected | REQ-AUTH-01 | V | UI | 3 | Přihlásit se špatným heslem. | Zůstane `/login` s chybovou hláškou. Běží v projektu `ui-auth-throttle` spolu s TC-AUTH-07 (viz tam). | hotovo |
 | TC-AUTH-04 | Valid credentials log the user in | REQ-AUTH-01 | V | UI | 3 | V novém prohlížeči se přihlásit. | Zobrazí se dashboard. | hotovo |
-| TC-AUTH-05 | Anonymous visitor is redirected to login | REQ-AUTH-02, REQ-SEC-05 | V | UI | 3 | Bez přihlášení otevřít `/accounts/asset`, `/budgets`, `/profile`. | Přesměrování na `/login`. | připraven |
-| TC-AUTH-06 | Protected page is not accessible after logout | REQ-AUTH-04 | V | UI | 3 | Přihlásit, „Logout“, otevřít `/accounts/asset`. | Přesměrování na `/login`. | připraven |
+| TC-AUTH-05 | Anonymous visitor is redirected to login | REQ-AUTH-02, REQ-SEC-05 | V | UI | 3 | Bez přihlášení otevřít `/accounts/asset`, `/budgets`, `/profile`. | Přesměrování na `/login`. | hotovo |
+| TC-AUTH-06 | Protected page is not accessible after logout | REQ-AUTH-04 | V | UI | 3 | Přihlásit, „Logout“, otevřít `/accounts/asset`. | Přesměrování na `/login`. | hotovo |
 | TC-AUTH-07 | Repeated failed logins are throttled | REQ-AUTH-05 | V | UI | 3 | Tři pokusy se špatným heslem. | Třetí pokus: stránka „500 Internal Server Error“ s textem „Too many login attempts.“ ([F-011](FINDINGS.md)). Běží v samostatném projektu `ui-auth-throttle`, který limit před testy i po nich vynuluje (`php artisan cache:clear`), protože blokuje přihlášení všem klientům z tohoto počítače. | hotovo |
 | TC-AUTH-10 | Lockout triggers after exactly 2 failed attempts, not the configured 5 | REQ-AUTH-05 | V | UI | 3 | Dva pokusy se špatným heslem (oba musí ještě projít normálně), pak třetí pokus se správným heslem. | Druhý pokus: normální chybová hláška. Třetí pokus (se správným heslem): stránka 500 „Too many login attempts“ — přihlášení neproběhne ani se správným heslem ([F-012](FINDINGS.md)). | hotovo |
-| TC-AUTH-08 | Registration rejects a password shorter than 16 characters | REQ-AUTH-06 | S | ručně | – | Na prázdné databázi registrovat s heslem o 8 znacích. | Registrace neproběhne, hláška o délce. | připraven |
-| TC-AUTH-09 | Two-factor authentication can be enabled | REQ-AUTH-07 | N | ručně | – | V profilu zapnout 2FA a potvrdit kód. | Přihlášení pak vyžaduje kód. | ověřit |
+| TC-AUTH-08 | Registration rejects a password shorter than 16 characters | REQ-AUTH-06 | S | UI | 7 | Na běžící instanci se zavřenou registrací ji dočasně otevřít a zkusit heslo o 8 a o 15 znacích. Potom heslo o 16 znacích. | Kratší heslo: registrace neproběhne a uživatel nevznikne. 16 znaků projde. Registrace se zavře a uživatel se smaže. | hotovo |
+| TC-AUTH-09 | Two-factor authentication can be enabled | REQ-AUTH-07 | N | UI | 7 | Nový jednorázový uživatel zapne 2FA (kód se spočítá z tajného klíče, `node:crypto`). Nové přihlášení bez kódu, se špatným a se správným kódem. | Bez kódu a se špatným kódem není přístup, se správným kódem je. Uživatel se smaže. | hotovo |
 
 ## ACC – účty
 
@@ -183,16 +183,13 @@ Testují stránku v `site/`, kterou vytváří `scripts/build-dashboard.ts`. Spo
 |---|---|---|---|---|---|---|---|---|
 | TC-SEC-01 | Another user cannot read my account | REQ-SEC-01 | V | API | 2 | Uživatel B s vlastním tokenem čte účet uživatele A podle ID. | 404, žádná data A. | hotovo |
 | TC-SEC-02 | Another user cannot change or delete my account | REQ-SEC-01 | V | API | 2 | Uživatel B zkusí `PUT` a `DELETE` na účet A. | 404, účet A beze změny. | hotovo |
-| TC-SEC-03 | Registration is closed after the first user | REQ-SEC-02 | V | UI | 3 | Bez přihlášení otevřít `/register`. | Registrační formulář se neukáže, hláška o nedostupné registraci. | připraven |
+| TC-SEC-03 | Registration is closed after the first user | REQ-SEC-02 | V | UI | 3 | Bez přihlášení otevřít `/register`. | Registrační formulář se neukáže, hláška o nedostupné registraci. | hotovo |
 | TC-SEC-04 | Owner can enable registration | REQ-SEC-03 | S | UI | 3b | První uživatel povolí registraci v nastavení, ověřit, vrátit zpět. | `/register` ukáže formulář. Mění nastavení pro všechny, pouštět odděleně. | hotovo |
 | TC-SEC-05 | Password reset does not reveal whether an account exists | REQ-SEC-04 | S | UI | 3b | Obnova hesla s existujícím a neexistujícím e-mailem. | Stejná odpověď. | hotovo |
 | TC-SEC-06 | Guest pages show no personal data | REQ-SEC-05 | V | UI | 3b | Bez přihlášení projít přihlášení a obnovu hesla. | Žádný e-mail, účet ani částka uživatele. | hotovo |
 | TC-SEC-07 | Form request without a CSRF token is rejected | REQ-SEC-06 | V | UI | 3b | S přihlašovací cookie poslat formulářový požadavek bez `_token`. | Odmítnuto (500 „CSRF token mismatch“, ne čistě 419/422 – OQ-14), data beze změny. | hotovo |
 | TC-SEC-08 | User can log out all other sessions | REQ-SEC-07 | N | UI | 5 | Dvě přihlášení, v prvním „Logout all other sessions“. | Druhé už nemá přístup. Zneplatní uložené přihlášení testů, pouštět odděleně. | ověřit |
 
-Poznámka k TC-SEC-08: vědomě odloženo do fáze 5 (ne fáze 3b). Priorita je nízká (N) a scénář sám
-vyžaduje zneplatnění testovacích přihlášení (`.auth/`), což je bezpečnější dělat spolu s fází 5
-(paralelní běh, 2 prohlížeče, kontrola flaky testů), ne vmísit do menšího doplnění fáze 3.
 | TC-SEC-09 | Another user cannot read my object | REQ-SEC-01 | V | API | 2 | Datová sada 20 typů ([owned-resources.ts](../src/data/owned-resources.ts)): A vytvoří objekt, B čte jeho adresu i podřízené adresy. Nejdřív totéž přečte A (musí dostat 200). | 404 (webhook a skupina uživatele 401), v odpovědi žádný text z dat A. | hotovo |
 | TC-SEC-10 | Another user cannot change my object | REQ-SEC-01 | V | API | 2 | Typy, které jdou měnit: B pošle `PUT`, nahrání souboru, spuštění pravidla nebo webhooku. Potom stejné požadavky pošle A (kromě sdílené skupiny uživatele). | B: 404 / 401. Po každém pokusu jsou data A (i zůstatek a soubor) beze změny. A uspěje. | hotovo |
 | TC-SEC-11 | Another user cannot delete my object | REQ-SEC-01 | V | API | 2 | Typy, které jdou mazat: B pošle `DELETE`, potom A. | B: 404 / 401 a data beze změny. A: 204. | hotovo |
@@ -213,3 +210,6 @@ vyžaduje zneplatnění testovacích přihlášení (`.auth/`), což je bezpečn
 | TC-SEC-26 | An error answer reveals no internal details | REQ-SEC-10 | S | API | 2 | Datová sada chyb 401, 404, 405, 406, 422 a dvou vyvolaných 500 (F-006, F-007). | Očekávaný kód; v těle žádný zásobník volání, cesta k souboru ani SQL. Platí jen pro uvedené případy. | hotovo |
 | TC-SEC-29 | Another user's account list in the UI contains none of my data | REQ-SEC-01 | V | UI | 3 | A vytvoří účet (přes API), B otevře `/accounts/asset`. Nejdřív totéž ověří A (musí účet vidět). | V seznamu B se název účtu A neobjeví. | hotovo |
 | TC-SEC-30 | Direct URL to my account shows "not found" to another user | REQ-SEC-01 | V | UI | 3 | A vytvoří účet (přes API), B otevře `/accounts/show/{id}` s ID účtu A. Nejdřív totéž ověří A (musí účet vidět). | Stránka „404 Page not found“, žádná data A. | hotovo |
+
+Poznámka k TC-SEC-08: ve fázi 7 se automatizace zkoušela a zatím se nepodařila. Stav zůstává `ověřit`,
+scénář se nepovažuje za hotový a test v repozitáři není.
