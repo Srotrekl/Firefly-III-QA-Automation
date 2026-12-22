@@ -4,6 +4,7 @@
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 import { inflateRawSync } from 'node:zlib';
+import { isPlaywrightJson, readTests } from './playwright-results.ts';
 
 export type ReportContent = 'missing' | 'clean' | 'sensitive';
 
@@ -50,12 +51,30 @@ function unzip(archive: Buffer): string[] {
   return files;
 }
 
+/** Did a test tagged "security" fail, also only on a first attempt? Throws when that cannot be read. */
+function securityTestFailed(folder: string): boolean {
+  const report: unknown = JSON.parse(readFileSync(path.join(folder, 'results.json'), 'utf8'));
+  if (!isPlaywrightJson(report)) {
+    throw new Error('results.json is not a Playwright JSON report');
+  }
+  return readTests(report).some(
+    (test) => test.tags.includes('security') && ['failed', 'flaky'].includes(test.outcome),
+  );
+}
+
 /**
  * Looks into test-results/ (traces, screenshots, videos, error-context.md of failed tests) before
  * it is uploaded as a CI artifact, the same way the HTML report is checked: a trace contains
  * complete requests and answers of the application, so it needs the same safety net, but on a
  * different gate — unlike the HTML report, this must be checked (and ideally uploaded) even when
  * the run failed, since that is exactly when there is something in it to look at.
+ *
+ * The text search below cannot see into screenshots and videos (they are skipped), and a trace holds
+ * whole answers of the application. For a failed security test those answers are exactly the data
+ * the test was about (another user's objects, tokens), so when any test tagged "security" failed
+ * (or failed once and passed on a retry), nothing in test-results/ is uploaded at all. Which test
+ * failed is read from results.json; without that file there is no way to tell, so nothing is
+ * uploaded either.
  */
 export function checkTestResults(folder: string): ReportContent {
   if (!existsSync(folder)) {
@@ -68,6 +87,9 @@ export function checkTestResults(folder: string): ReportContent {
     return 'missing';
   }
   try {
+    if (securityTestFailed(folder)) {
+      return 'sensitive';
+    }
     const texts = files.flatMap((file) => {
       if (file.endsWith('.png') || file.endsWith('.webm')) {
         return [];
