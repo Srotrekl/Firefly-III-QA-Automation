@@ -71,6 +71,19 @@ test.describe(
     // project's own logged-in storageState
     test.use({ storageState: { cookies: [], origins: [] } });
 
+    test('TC-SEC-03 Registration is closed after the first user', async ({ page, api }) => {
+      // Arrange: a first user exists (the setup created A and B), and the owner's setting says closed
+      expect(await isRegistrationClosed(api), 'registration is open').toBe(true);
+      const register = new RegisterPage(page);
+
+      // Act: a visitor opens the registration page
+      await register.goto();
+
+      // Assert: a message instead of a form
+      await register.expectClosed();
+      await expect(register.form()).toHaveCount(0);
+    });
+
     test('TC-SEC-04 Owner can enable registration @exclusive', async ({ page, api }) => {
       // Arrange
       const register = new RegisterPage(page);
