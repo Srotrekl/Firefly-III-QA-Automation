@@ -84,7 +84,7 @@ export default defineConfig({
       testDir: './tests/ui',
       testMatch: '**/*.ui.spec.ts',
       // these run alone, in the ui-auth-throttle projects below (finding F-011)
-      testIgnore: '**/throttle/**',
+      testIgnore: ['**/throttle/**', '**/lifecycle/**'],
       // "@exclusive" tests (e.g. TC-SEC-04, which toggles the application-wide single_user_mode
       // setting) run alone, in ui-chromium-exclusive below, for the same reason as F-004
       grepInvert: /@exclusive/,
@@ -113,7 +113,7 @@ export default defineConfig({
       name: 'ui-firefox',
       testDir: './tests/ui',
       testMatch: '**/*.ui.spec.ts',
-      testIgnore: '**/throttle/**',
+      testIgnore: ['**/throttle/**', '**/lifecycle/**'],
       grepInvert: /@exclusive/,
       dependencies: ['setup', 'sessions-setup-firefox', 'api'],
       use: { ...devices['Desktop Firefox'], storageState: userStateFiles.a },
@@ -129,7 +129,7 @@ export default defineConfig({
       name: 'ui-chromium-exclusive',
       testDir: './tests/ui',
       testMatch: '**/*.ui.spec.ts',
-      testIgnore: '**/throttle/**',
+      testIgnore: ['**/throttle/**', '**/lifecycle/**'],
       grep: /@exclusive/,
       workers: 1,
       dependencies: ['setup', 'sessions-setup-chromium', 'api', 'ui-chromium', 'ui-firefox'],
@@ -139,7 +139,7 @@ export default defineConfig({
       name: 'ui-firefox-exclusive',
       testDir: './tests/ui',
       testMatch: '**/*.ui.spec.ts',
-      testIgnore: '**/throttle/**',
+      testIgnore: ['**/throttle/**', '**/lifecycle/**'],
       grep: /@exclusive/,
       workers: 1,
       dependencies: [
@@ -178,6 +178,52 @@ export default defineConfig({
       ],
     },
     {
+      // tests that really sign in, sign out or register a one-off user (TC-AUTH-06, -08, -09 and
+      // TC-SEC-08). The login throttle (finding F-011) counts every sign-in per client address, so
+      // like the throttle tests below they run one at a time, after everything else, and clear the
+      // throttle before each test. Anything that changes an account uses a one-off user C, never A or B.
+      name: 'ui-lifecycle',
+      testDir: './tests/ui/lifecycle',
+      testMatch: '**/*.ui.spec.ts',
+      workers: 1,
+      fullyParallel: false,
+      dependencies: [
+        'setup',
+        'sessions-setup-chromium',
+        'sessions-setup-firefox',
+        'api',
+        'ui-chromium',
+        'ui-firefox',
+        'ui-chromium-exclusive',
+        'ui-firefox-exclusive',
+        'db',
+        'api-exclusive',
+      ],
+      use: { ...devices['Desktop Chrome'] },
+    },
+    {
+      // the same, on Firefox, after the Chromium run: the throttle is shared by client IP, not by browser
+      name: 'ui-lifecycle-firefox',
+      testDir: './tests/ui/lifecycle',
+      testMatch: '**/*.ui.spec.ts',
+      workers: 1,
+      fullyParallel: false,
+      dependencies: [
+        'setup',
+        'sessions-setup-chromium',
+        'sessions-setup-firefox',
+        'api',
+        'ui-chromium',
+        'ui-firefox',
+        'ui-chromium-exclusive',
+        'ui-firefox-exclusive',
+        'db',
+        'api-exclusive',
+        'ui-lifecycle',
+      ],
+      use: { ...devices['Desktop Firefox'] },
+    },
+    {
       // resets the login throttle (finding F-011) before the throttle tests run
       name: 'ui-auth-throttle-setup',
       testDir: './tests/ui/throttle',
@@ -207,6 +253,8 @@ export default defineConfig({
         'ui-firefox-exclusive',
         'db',
         'api-exclusive',
+        'ui-lifecycle',
+        'ui-lifecycle-firefox',
       ],
       use: { ...devices['Desktop Chrome'] },
     },
