@@ -579,11 +579,11 @@ níže je jen text za dvojtečkou.
   ale relace 2 dál otevře `/accounts/asset` i `/profile`. Zůstane přihlášená i po několika sekundách.
   Nové přihlášení stejným heslem také funguje, to je v pořádku.
 - **Příčina** (z kódu kontejneru 6.7.14): `ProfileController` volá
-  `Auth::logoutOtherDevices($request->input(password))`, ale v `app/` ani `bootstrap/` není
+  `Auth::logoutOtherDevices($request->input('password'))`, ale v `app/` ani `bootstrap/` není
   middleware `AuthenticateSession`, bez kterého ta funkce v Laravelu nemá na ostatní relace účinek.
 - **Dopad:** uživatel, který má podezření na ukradenou relaci, nemá funkční způsob, jak ji ukončit.
-- **Důkaz:** `tests/ui/lifecycle/sessions.ui.spec.ts`, TC-SEC-08. Test ověřuje správné chování
-  (druhá relace nemá přístup) a v 6.7.14 je označen jako očekávané selhání (`test.fail`, volaný až
-  těsně před poslední kontrolou). Na 6.7.23 stejný test skončí hláškou „Expected to fail, but
-  passed“, tedy chování je opravené.
+- **Důkaz:** `tests/ui/lifecycle/sessions.ui.spec.ts`, TC-SEC-08. Test zachycuje známou chybu: druhá
+  relace má po odhlášení ostatních relací dál přístup a zelený výsledek neznamená, že funkce ve 6.7.14
+  funguje. Na 6.7.23 jsem tehdejší verzí testu, která očekávala, že druhá relace přístup ztratí,
+  ověřil, že chování je opravené.
 - **Související:** [OQ-09](OPEN_QUESTIONS.md) (REQ-SEC-07).

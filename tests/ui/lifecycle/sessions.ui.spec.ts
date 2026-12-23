@@ -38,12 +38,12 @@ test.describe('Sessions', { tag: ['@regression', '@security'] }, () => {
     await context.close();
   });
 
-  test('TC-SEC-08 User can log out all other sessions', async ({
+  test('TC-SEC-08 Logout all other sessions leaves the other session signed in (F-015)', async ({
     browser,
     baseURL,
     api,
     userC,
-  }) => {
+  }, testInfo) => {
     // Arrange: two sessions of the same one-off user, the first registers, the second signs in
     const first = await registerOneOffUser(browser, api, baseURL, userC);
     const second = await newGuestContext(browser, baseURL);
@@ -66,18 +66,16 @@ test.describe('Sessions', { tag: ['@regression', '@security'] }, () => {
       await expect(profile.successMessage()).toBeVisible();
       await expectApplication(firstPage, '/accounts/asset');
 
-      // Firefly III 6.7.14 reports success but leaves the other session signed in (F-015, fixed in
-      // a later version). Declared here, after the setup and the positive controls, so that a
-      // failure in any of them still fails the test normally.
-      test.fail(
-        true,
-        'F-015: 6.7.14 leaves the other sessions signed in after "Logout all other sessions"',
-      );
-
-      // Assert: the second session has lost its access
-      await secondPage.goto('/accounts/asset');
-      await expect(secondPage).toHaveURL(/\/login$/);
-      await expectNoApplication(secondPage, '/accounts/asset');
+      // Last check: this describes a KNOWN BUG (F-015), not the correct behaviour. Firefly III 6.7.14
+      // reports success, but the second session keeps its access. A green result does not mean the
+      // function works. On a version with the fix this check fails, and then it must be turned
+      // around: the second session is sent to /login (toHaveURL(/\/login$/) and expectNoApplication).
+      await expectApplication(secondPage, '/accounts/asset');
+      testInfo.annotations.push({
+        type: 'finding',
+        description:
+          'F-015: the other session stayed signed in after "Logout all other sessions", see docs/FINDINGS.md',
+      });
     } finally {
       await first.close();
       await second.close();

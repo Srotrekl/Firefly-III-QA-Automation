@@ -20,7 +20,7 @@ změny počtu 119 jen kvůli hezčímu číslu.
 | 6 | TC-AUTH-05, TC-AUTH-06, TC-SEC-03 | `tests/ui/auth.ui.spec.ts`, `tests/ui/lifecycle/sessions.ui.spec.ts`, `tests/ui/security.ui.spec.ts` |
 | 7 | TC-AUTH-08, TC-AUTH-09 s jednorázovým uživatelem C | `tests/ui/lifecycle/registration.ui.spec.ts`, `tests/ui/lifecycle/mfa.ui.spec.ts` |
 | 8 | TC-HIS-11 (hranice filtrů), nález F-014, uzavřená OQ-06 | `tests/api/history.api.spec.ts`, `docs/FINDINGS.md` |
-| 9 | TC-SEC-08: očekávané selhání ve 6.7.14 (F-015), `test.fail` těsně před poslední kontrolou | `tests/ui/lifecycle/sessions.ui.spec.ts`, `src/pages/profile.page.ts` |
+| 9 | TC-SEC-08: test zachycuje známou chybu F-015 ve 6.7.14 (druhá relace má dál přístup) | `tests/ui/lifecycle/sessions.ui.spec.ts`, `src/pages/profile.page.ts` |
 | 10 | Počty v README, TEST_CASES.md, TRACEABILITY.md a na dashboardu jsou z jednoho skutečného běhu | viz níže |
 
 Body 2 a 3 jsou v jednom commitu.
@@ -32,11 +32,12 @@ testy, protože všechno, co se přihlašuje, sdílí limit přihlášení podle
 
 ## Co v 6.7.14 nefunguje
 
-**TC-SEC-08 je očekávané selhání.** Test ověřuje správné chování (druhá relace po „Logout all other
-sessions“ nemá přístup). Ve 6.7.14 aplikace ohlásí úspěch, ale druhou relaci neodhlásí (nález
-[F-015](../FINDINGS.md), opraveno v novější verzi). Test je zelený díky `test.fail`, to neznamená, že
-funkce ve 6.7.14 funguje. Na 6.7.23 (samostatný dočasný Docker projekt, pak smazán) test skončil
-„Expected to fail, but passed“: druhá relace přístup ztratí.
+**TC-SEC-08 zachycuje známou chybu.** Test popisuje skutečné chování 6.7.14: aplikace po „Logout all
+other sessions“ ohlásí úspěch, ale druhá relace má dál přístup (nález [F-015](../FINDINGS.md), opraveno
+v novější verzi). Zelený výsledek neznamená, že funkce ve 6.7.14 funguje. Po přechodu na verzi s opravou
+test spadne a poslední kontrola se má obrátit na přesměrování na `/login`. Na 6.7.23 (samostatný dočasný
+Docker projekt, pak smazán) tehdejší verze testu, která očekávala ztrátu přístupu druhé relace, ukázala,
+že druhá relace přístup ztratí.
 
 ## Jak jsem ověřil, že testy umí selhat
 
@@ -50,7 +51,7 @@ Každý nový nebo upravený test jsem schválně rozbil, ukázal, že spadl, a 
 - TC-AUTH-06: bez odhlášení; místo odhlášení jen obnovení stránky.
 - TC-AUTH-08: kontrola serveru posílá 16 znaků; přijatá kontrola s 15 znaky.
 - TC-AUTH-09: 2FA nepotvrzeno; špatný kód ve skutečnosti platný; správný kód špatný.
-- TC-SEC-08: druhá relace se přihlašuje s chybným heslem (test spadl normálně na přípravě); poslední kontrola obrácená (hláška „Expected to fail, but passed“).
+- TC-SEC-08: druhá relace se přihlašuje s chybným heslem (spadl normálně na přípravě); druhá relace se před poslední kontrolou opravdu odhlásí (spadl na poslední kontrole).
 - TC-HIS-11: očekávání bez hraniční hodnoty (spadlo u `amount_more` i `date_after`).
 - Oprava dashboardu (požadavek je pokrytý jen s pojmenovaným testem): stará podmínka vrací u
   REQ-SEC-07 `true`, nový test TC-DSH-07 spadne.
@@ -68,23 +69,25 @@ takže skutečných testů je 246. Dříve README psalo 237 a „setup steps not
 projekt `setup`. Věta v README i popisek na dashboardu jsou opravené.
 
 - Případů ze 119 automatizovaných: **119** (105 pro Firefly III a 14 testů dashboardu), z toho jeden,
-  TC-SEC-08, je očekávané selhání (F-015).
+  TC-SEC-08, zachycuje známou chybu (F-015).
 - Požadavků pokrytých testem: **57 z 57** (dřív 52 z 57; poznámka za pomlčkou v matici už se za test
   nepočítá).
 - Nálezů: **15** (F-001 až F-015).
-- Dashboard: očekávané selhání se ukazuje jako obyčejný úspěch (`passed`), ale má v reportu důkazy
-  (chyba, screenshoty), takže kontrola `report-gate` hlásí „not-green“ a plný HTML report ani artefakty
-  se nepublikují. Dashboard se nepřepisoval.
 - `npm run test:dashboard`: 49 passed. `npm run lint`, `npm run typecheck`: čisté.
-- Opravené věty o „nejnovější verzi“ ve FINDINGS (F-010, F-012, F-013: 6.7.15 vyšla 2026-12-01). `npm run lint`, `npm run typecheck`: čisté.
+- Opravené věty o „nejnovější verzi“ ve FINDINGS (F-010, F-012, F-013: 6.7.15 vyšla 2026-12-01).
 
 ## Závislosti
 
 Žádné nové. TOTP se počítá přes `node:crypto` (RFC 6238, ověřeno proti testovacím vektorům z RFC).
 
+## Uzavřená otázka: brána pro plný report
+
+První verze TC-SEC-08 používala `test.fail`, který ukládá error-context, takže `report-gate` i
+`checkHtmlReport` zastavily publikaci reportu. Kontroly se neoslabují, proto se změnil test: popisuje
+známou chybu a prochází bez důkazů o selhání. Brána ani její testy se nezměnily.
+
 ## Otázky, které zůstaly otevřené
 
-- Dashboard: má se očekávané selhání v bráně pro plný report počítat jako zelené? Rozhoduje autor.
 - F-014: je hranice včetně záměr? Rozhodují vlastníci Firefly III, test popisuje skutečné chování (stejné na 6.7.14 i 6.7.23).
 
 ## Kontrolní otázky

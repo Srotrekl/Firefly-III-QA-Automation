@@ -423,12 +423,11 @@ omezeních se nepíšou.
   požadavek jako pokrytý i s poznámkou za pomlčkou (REQ-SEC-07 se počítal jako pokrytý bez testu).
   Opravila podmínku na „je pojmenovaný test“ a přidala test. Popisek karty „setup steps not counted“
   změnila na přesnější. Autor to může vrátit.
-- **TC-SEC-08 je očekávané selhání (F-015).** Pokus ve 6.7.14 ukázal, že aplikace druhou relaci
-  neodhlásí. Zápis nálezu a použití `test.fail` rozhodl autor; `test.fail` se volá až těsně před
-  poslední kontrolou, aby chyba v přípravě test normálně shodila. Ověřeno i na 6.7.23, kde je chování
-  opravené. Test se nezeslabil.
-- **Dashboard se nepřepsal.** Očekávané selhání se tam počítá jako úspěch, ale brána pro plný report
-  ho kvůli důkazům bere jako „not-green“. AI to jen oznámila autorovi.
+- **TC-SEC-08 zachycuje známou chybu (F-015).** Pokus ve 6.7.14 ukázal, že aplikace druhou relaci
+  neodhlásí. Autor rozhodl o zápisu nálezu. První verze testu používala `test.fail`, to ale ukládá
+  error-context a brána pro plný report i `checkHtmlReport` pak report zastavily. Kontroly se
+  neoslabují, proto autor nařídil změnit test: popisuje skutečné chování 6.7.14 a zelený výsledek
+  neznamená, že funkce funguje. Na 6.7.23 byla tehdejší verze testu ověřena jako opravená.
 - **Opravené věty o „nejnovější verzi“.** Zápisy ve FINDINGS z 2026-12-04 a 2026-12-05 tvrdily, že 6.7.14
   je nejnovější, ale 6.7.15 vyšla 2026-12-01. AI opravila jen to, co se dalo prokázat podle data vydání.
-- **Počet 119 se nezměnil.** Hotových je 119, z toho jeden je očekávané selhání.
+- **Počet 119 se nezměnil.** Hotových je 119, z toho jeden zachycuje známou chybu.
