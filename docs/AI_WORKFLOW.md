@@ -403,3 +403,31 @@ implementovaný test.
   psaní textu, stejné riziko se na něj nevztahuje.
 - `docs/LEARNING.md`: k původnímu nereprodukovanému pozorování TC-ACC-13 (fáze 3) doplněna skutečná
   příčina a obecné pravidlo, že se nereprodukovaný pád nikdy neuzavírá jako vyřešený bez důkazu.
+
+## Fáze 7
+
+Zadání dal autor po auditu repozitáře: opravit slabé testy, automatizovat většinu čekajících scénářů,
+sjednotit čísla. Autor schválil tabulku rozhodnutí před psaním a rozhodl, že ruční postupy a sekce o
+omezeních se nepíšou.
+
+### Rozhodnutí, která udělala AI a autor je může změnit
+
+- **Jednorázový uživatel C a projekty `ui-lifecycle`.** AI zvolila samostatné projekty, které běží
+  jeden test po druhém před throttle testy, protože všechno, co se přihlašuje, sdílí limit přihlášení
+  podle IP. Alternativa byla vypínat limit, to by testovalo jiné prostředí.
+- **Registrace se otevírá přímo přes API konfigurace (`setRegistrationClosed`)**, stejně jako v TC-SEC-04,
+  ne přes přepsání prostředí kontejneru.
+- **TC-AUTH-09 bere pro přihlášení následující 30sekundový krok**, protože aplikace nepřijme kód, který
+  se použil při zapnutí 2FA. Špatný kód je posunutý o 10 kroků.
+- **Oprava dashboardu nad rámec zadání.** AI při kontrole čísel zjistila, že dashboard počítá
+  požadavek jako pokrytý i s poznámkou za pomlčkou (REQ-SEC-07 se počítal jako pokrytý bez testu).
+  Opravila podmínku na „je pojmenovaný test“ a přidala test. Popisek karty „setup steps not counted“
+  změnila na přesnější. Autor to může vrátit.
+- **TC-SEC-08 zachycuje známou chybu (F-015).** Pokus ve 6.7.14 ukázal, že aplikace druhou relaci
+  neodhlásí. Autor rozhodl o zápisu nálezu. První verze testu používala `test.fail`, to ale ukládá
+  error-context a brána pro plný report i `checkHtmlReport` pak report zastavily. Kontroly se
+  neoslabují, proto autor nařídil změnit test: popisuje skutečné chování 6.7.14 a zelený výsledek
+  neznamená, že funkce funguje. Na 6.7.23 byla tehdejší verze testu ověřena jako opravená.
+- **Opravené věty o „nejnovější verzi“.** Zápisy ve FINDINGS z 2026-12-04 a 2026-12-05 tvrdily, že 6.7.14
+  je nejnovější, ale 6.7.15 vyšla 2026-12-01. AI opravila jen to, co se dalo prokázat podle data vydání.
+- **Počet 119 se nezměnil.** Hotových je 119, z toho jeden zachycuje známou chybu.

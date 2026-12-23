@@ -4,7 +4,7 @@ import type { Finding, RoadmapPhase, RoadmapStatus } from './model.ts';
 export interface Requirement {
   id: string;
   area: string;
-  /** at least one automated test is listed in the matrix */
+  /** the matrix names at least one automated test ("TC-xxx-nn: file"), a note after a dash is not one */
   covered: boolean;
 }
 
@@ -23,7 +23,7 @@ export function parseTraceability(markdown: string): Requirement[] {
     const row = cells(line);
     const match = /^REQ-([A-Z]+)-\d+$/.exec(row[0]);
     if (match && row.length >= 4) {
-      requirements.push({ id: row[0], area: match[1], covered: !/^[–-]?$/.test(row[3]) });
+      requirements.push({ id: row[0], area: match[1], covered: /TC-[A-Z]+-\d+:/.test(row[3]) });
     }
   }
   return requirements;

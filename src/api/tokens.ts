@@ -13,6 +13,12 @@ export interface PersonalToken {
   secret: string;
 }
 
+/** One row of the token list, as the profile page loads it. */
+export interface ListedToken {
+  id: string;
+  name: string;
+}
+
 interface CreatedToken {
   accessTokenId: string;
   accessToken: string;
@@ -40,6 +46,13 @@ export class TokenManager {
     await expectStatus(response, 200);
     const body = (await response.json()) as CreatedToken;
     return { id: body.accessTokenId, secret: body.accessToken };
+  }
+
+  /** The list the profile page loads on its own, separately from the page itself. */
+  async list(): Promise<ListedToken[]> {
+    const response = await this.web.get(TOKENS, { headers: { Accept: 'application/json' } });
+    await expectStatus(response, 200);
+    return (await response.json()) as ListedToken[];
   }
 
   revoke(id: string): Promise<APIResponse> {

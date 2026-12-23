@@ -41,7 +41,7 @@ const jsonTests: Record<SampleOutcome, object> = {
 };
 
 /** The shape the Playwright JSON reporter writes, reduced to what the dashboard reads. */
-function playwrightJson(tests: SampleTest[]): object {
+export function playwrightJson(tests: SampleTest[]): object {
   return {
     errors: [],
     stats: { startTime: '2026-01-31T10:00:00.000Z', duration: 65_000 },

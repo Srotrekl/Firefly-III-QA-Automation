@@ -181,7 +181,7 @@ function buildKpis(run: Run, totals: Tally, findings: Finding[] | null): Kpi[] {
       id: 'tests',
       label: 'Tests',
       value: totals.tests === 0 ? noValue : String(totals.tests),
-      caption: 'Automated tests in the latest run, setup steps not counted',
+      caption: 'Test executions in the latest run, Chromium and Firefox counted separately',
     },
     {
       id: 'pass-rate',

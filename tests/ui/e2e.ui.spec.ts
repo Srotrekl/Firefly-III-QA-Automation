@@ -1,7 +1,11 @@
 import { balanceInCents } from '../../src/api/accounts';
 import { getTransaction, createTransaction } from '../../src/api/transactions';
 import type { SingleResponse, TransactionAttributes } from '../../src/api/types';
-import { transactionDeletionState, unbalancedJournals } from '../../src/db/queries';
+import {
+  ownJournalCount,
+  transactionDeletionState,
+  unbalancedJournals,
+} from '../../src/db/queries';
 import { test, expect } from '../../src/fixtures/db-e2e.fixtures';
 import { DeleteTransactionPage } from '../../src/pages/delete-transaction.page';
 import { NewTransactionPage } from '../../src/pages/new-transaction.page';
@@ -42,6 +46,9 @@ test.describe(
       // submit can lag the response by a moment (it is written in the same request, but read here
       // from a separate, read-only connection), so this retries instead of asserting once.
       await expect(async () => {
+        // the guard first: "no unbalanced journal" also holds while the journal has not been
+        // written yet, so the journal must exist (exactly once) before its balance means anything
+        expect(await ownJournalCount(db, data.prefix)).toBe(1);
         const unbalanced = await unbalancedJournals(db, data.prefix);
         expect(unbalanced).toEqual([]);
       }).toPass({ timeout: 10_000 });
@@ -75,6 +82,9 @@ test.describe(
       // Assert: the database agrees — both sides of this journal sum to zero (see TC-TRX-15 for why
       // this retries instead of asserting once)
       await expect(async () => {
+        // the guard first: "no unbalanced journal" also holds while the journal has not been
+        // written yet, so the journal must exist (exactly once) before its balance means anything
+        expect(await ownJournalCount(db, data.prefix)).toBe(1);
         const unbalanced = await unbalancedJournals(db, data.prefix);
         expect(unbalanced).toEqual([]);
       }).toPass({ timeout: 10_000 });

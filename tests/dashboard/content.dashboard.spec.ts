@@ -4,8 +4,34 @@ import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { expect, test } from '@playwright/test';
 import { siteConfig } from '../../src/dashboard/site-config';
-import { buildSample, earlierRun, greenTests } from './sample-build';
+import { buildSample, earlierRun, greenTests, playwrightJson } from './sample-build';
 import type { SampleSources, SampleTest } from './sample-build';
+
+/** A folder like test-results/: files of a failed test and results.json of the run. */
+function testResultsFolder(
+  name: string,
+  tests?: SampleTest[],
+  extra: Record<string, string> = {},
+): string {
+  const folder = test.info().outputPath(name);
+  mkdirSync(folder, { recursive: true });
+  writeFileSync(path.join(folder, 'error-context.md'), '# Error details\nExpected 100, got 0');
+  if (tests) {
+    writeFileSync(path.join(folder, 'results.json'), JSON.stringify(playwrightJson(tests)));
+  }
+  for (const [file, content] of Object.entries(extra)) {
+    writeFileSync(path.join(folder, file), content);
+  }
+  return folder;
+}
+
+const failedApiTest: SampleTest = { project: 'api', title: 'TC-ACC-02 x', outcome: 'failed' };
+const failedSecurityTest: SampleTest = {
+  project: 'api',
+  title: 'TC-SEC-09 x',
+  tags: ['@security'],
+  outcome: 'failed',
+};
 
 function apiTests(count: number): SampleTest[] {
   return Array.from({ length: count }, (_, index) => ({
@@ -196,29 +222,69 @@ const artifactCases: {
     log: `${omitted('playwright-report')}\n${omitted('dashboard')}\n${omitted('test-results')}`,
   },
   {
-    name: 'test-results with a clean error-context.md',
+    name: 'test-results with a clean error-context.md and a failed test that is not a security test',
     prepare: () => buildSample(test.info().outputPath('a'), { tests: greenTests }).folder,
-    testResults: () => {
-      const folder = test.info().outputPath('test-results-clean');
-      mkdirSync(folder, { recursive: true });
-      writeFileSync(path.join(folder, 'error-context.md'), '# Error details\nExpected 100, got 0');
-      return folder;
-    },
+    testResults: () => testResultsFolder('test-results-clean', [...greenTests, failedApiTest]),
     outputs: ['report=true', 'dashboard=true', 'testResults=true'],
     log: '',
   },
   {
-    name: 'test-results with a server error in error-context.md',
+    name: 'test-results of a failed security test',
+    prepare: () => buildSample(test.info().outputPath('a'), { tests: greenTests }).folder,
+    testResults: () =>
+      testResultsFolder('test-results-security', [...greenTests, failedSecurityTest]),
+    outputs: ['report=true', 'dashboard=true', 'testResults=false'],
+    log: omitted('test-results'),
+  },
+  {
+    name: 'test-results of a security test that failed once and passed on a retry',
+    prepare: () => buildSample(test.info().outputPath('a'), { tests: greenTests }).folder,
+    testResults: () =>
+      testResultsFolder('test-results-flaky-security', [
+        ...greenTests,
+        { ...failedSecurityTest, outcome: 'flaky' },
+      ]),
+    outputs: ['report=true', 'dashboard=true', 'testResults=false'],
+    log: omitted('test-results'),
+  },
+  {
+    name: 'test-results of a failed security test, with only a screenshot as content',
     prepare: () => buildSample(test.info().outputPath('a'), { tests: greenTests }).folder,
     testResults: () => {
-      const folder = test.info().outputPath('test-results-sensitive');
+      const folder = test.info().outputPath('test-results-screenshot-only');
       mkdirSync(folder, { recursive: true });
+      writeFileSync(path.join(folder, 'test-failed-1.png'), 'not a real picture');
       writeFileSync(
-        path.join(folder, 'error-context.md'),
-        '# Error details\nSQLSTATE[40P01]: Deadlock detected',
+        path.join(folder, 'results.json'),
+        JSON.stringify(playwrightJson([...greenTests, failedSecurityTest])),
       );
       return folder;
     },
+    outputs: ['report=true', 'dashboard=true', 'testResults=false'],
+    log: omitted('test-results'),
+  },
+  {
+    name: 'test-results without results.json',
+    prepare: () => buildSample(test.info().outputPath('a'), { tests: greenTests }).folder,
+    testResults: () => testResultsFolder('test-results-no-json'),
+    outputs: ['report=true', 'dashboard=true', 'testResults=false'],
+    log: omitted('test-results'),
+  },
+  {
+    name: 'test-results with an unreadable results.json',
+    prepare: () => buildSample(test.info().outputPath('a'), { tests: greenTests }).folder,
+    testResults: () =>
+      testResultsFolder('test-results-broken-json', undefined, { 'results.json': '{not json' }),
+    outputs: ['report=true', 'dashboard=true', 'testResults=false'],
+    log: omitted('test-results'),
+  },
+  {
+    name: 'test-results with a server error in error-context.md',
+    prepare: () => buildSample(test.info().outputPath('a'), { tests: greenTests }).folder,
+    testResults: () =>
+      testResultsFolder('test-results-sensitive', greenTests, {
+        'error-context.md': '# Error details\nSQLSTATE[40P01]: Deadlock detected',
+      }),
     outputs: ['report=true', 'dashboard=true', 'testResults=false'],
     log: omitted('test-results'),
   },

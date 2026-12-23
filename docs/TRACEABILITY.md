@@ -1,41 +1,37 @@
 # Matice pokrytí (požadavek → scénář → automatický test)
 
-Stav po fázi 3. Zdroj: [REQUIREMENTS.md](REQUIREMENTS.md) a [TEST_CASES.md](TEST_CASES.md). Při přidání
+Stav po fázi 7. Zdroj: [REQUIREMENTS.md](REQUIREMENTS.md) a [TEST_CASES.md](TEST_CASES.md). Při přidání
 automatického testu se doplní poslední sloupec. Scénáře TC-DSH-xx (dashboard tohoto projektu, ne
 Firefly III) se do součtů nepočítají, viz [TEST_CASES.md](TEST_CASES.md).
 
 ## Souhrn
 
 - Požadavků: **57**, bez scénáře: **0**
-- Scénářů: **102**, automatizovaných: **87**
-- Požadavků s aspoň jedním automatickým testem: **46** z 57
+- Scénářů: **105**, automatizovaných: **105**
+- Požadavků s aspoň jedním automatickým testem: **57** z 57
 
 | Vrstva | Scénářů |
 |---|---|
 | API | 75 |
-| UI | 20 |
-| DB | 3 |
-| ručně | 2 |
-| E2E | 2 |
+| UI | 23 |
+| DB | 4 |
+| E2E | 3 |
 
 | Stav | Scénářů |
 |---|---|
-| hotovo | 87 |
-| připraven | 4 |
-| čeká na rozhodnutí (OQ-06) | 1 |
-| ověřit | 10 |
+| hotovo | 105 |
 
 ## Matice
 
 | Požadavek | Priorita | Scénáře | Automatický test |
 |---|---|---|---|
 | REQ-AUTH-01 | vysoká | TC-SMK-03 (UI), TC-AUTH-03 (UI), TC-AUTH-04 (UI) | TC-SMK-03: `tests/ui/smoke.ui.spec.ts`<br>TC-AUTH-03: `tests/ui/throttle/auth-throttle.ui.spec.ts`<br>TC-AUTH-04: `tests/ui/auth.ui.spec.ts` |
-| REQ-AUTH-02 | vysoká | TC-AUTH-05 (UI) | – |
+| REQ-AUTH-02 | vysoká | TC-AUTH-05 (UI) | TC-AUTH-05: `tests/ui/auth.ui.spec.ts` |
 | REQ-AUTH-03 | vysoká | TC-SMK-01 (API), TC-SMK-02 (API), TC-AUTH-01 (API), TC-AUTH-02 (API), TC-SEC-23 (API) | TC-SMK-01: `tests/api/smoke.api.spec.ts`<br>TC-SMK-02: `tests/api/smoke.api.spec.ts`<br>TC-AUTH-01: `tests/api/auth.api.spec.ts`<br>TC-AUTH-02: `tests/api/auth.api.spec.ts`<br>TC-SEC-23: `tests/api/security-access.api.spec.ts` |
-| REQ-AUTH-04 | vysoká | TC-AUTH-06 (UI) | – |
+| REQ-AUTH-04 | vysoká | TC-AUTH-06 (UI) | TC-AUTH-06: `tests/ui/lifecycle/sessions.ui.spec.ts` |
 | REQ-AUTH-05 | vysoká | TC-AUTH-07 (UI) | TC-AUTH-07: `tests/ui/throttle/auth-throttle.ui.spec.ts` |
-| REQ-AUTH-06 | střední | TC-AUTH-08 (ručně) | – |
-| REQ-AUTH-07 | nízká | TC-AUTH-09 (ručně) | – |
+| REQ-AUTH-06 | střední | TC-AUTH-08 (UI) | TC-AUTH-08: `tests/ui/lifecycle/registration.ui.spec.ts` |
+| REQ-AUTH-07 | nízká | TC-AUTH-09 (UI) | TC-AUTH-09: `tests/ui/lifecycle/mfa.ui.spec.ts` |
 | REQ-ACC-01 | střední | TC-ACC-01 (API) | TC-ACC-01: `tests/api/accounts.api.spec.ts` |
 | REQ-ACC-02 | střední | TC-ACC-02 (API) | TC-ACC-02: `tests/api/accounts.api.spec.ts` |
 | REQ-ACC-03 | střední | TC-ACC-03 (API), TC-ACC-04 (API), TC-ACC-05 (API) | TC-ACC-03: `tests/api/accounts.api.spec.ts`<br>TC-ACC-04: `tests/api/accounts.api.spec.ts`<br>TC-ACC-05: `tests/api/accounts.api.spec.ts` |
@@ -71,18 +67,18 @@ Firefly III) se do součtů nepočítají, viz [TEST_CASES.md](TEST_CASES.md).
 | REQ-HIS-01 | vysoká | TC-HIS-01 (API) | TC-HIS-01: `tests/api/history.api.spec.ts` |
 | REQ-HIS-02 | nízká | TC-HIS-02 (API) | TC-HIS-02: `tests/api/history.api.spec.ts` |
 | REQ-HIS-03 | střední | TC-HIS-03 (API), TC-HIS-12 (UI) | TC-HIS-03: `tests/api/history.api.spec.ts`<br>TC-HIS-12: `tests/ui/history.ui.spec.ts` |
-| REQ-HIS-04 | vysoká | TC-HIS-04 (API), TC-HIS-05 (API), TC-HIS-11 (API) | TC-HIS-04: `tests/api/history.api.spec.ts`<br>TC-HIS-05: `tests/api/history.api.spec.ts` |
-| REQ-HIS-05 | střední | TC-HIS-06 (API), TC-HIS-07 (API), TC-HIS-11 (API) | TC-HIS-06: `tests/api/history.api.spec.ts`<br>TC-HIS-07: `tests/api/history.api.spec.ts` |
+| REQ-HIS-04 | vysoká | TC-HIS-04 (API), TC-HIS-05 (API), TC-HIS-11 (API) | TC-HIS-04: `tests/api/history.api.spec.ts`<br>TC-HIS-05: `tests/api/history.api.spec.ts`<br>TC-HIS-11: `tests/api/history.api.spec.ts` |
+| REQ-HIS-05 | střední | TC-HIS-06 (API), TC-HIS-07 (API), TC-HIS-11 (API) | TC-HIS-06: `tests/api/history.api.spec.ts`<br>TC-HIS-07: `tests/api/history.api.spec.ts`<br>TC-HIS-11: `tests/api/history.api.spec.ts` |
 | REQ-HIS-06 | střední | TC-HIS-08 (API) | TC-HIS-08: `tests/api/history.api.spec.ts` |
 | REQ-HIS-07 | střední | TC-HIS-09 (API) | TC-HIS-09: `tests/api/history.api.spec.ts` |
 | REQ-HIS-08 | nízká | TC-HIS-10 (API) | TC-HIS-10: `tests/api/history.api.spec.ts` |
 | REQ-SEC-01 | vysoká | TC-SEC-01 (API), TC-SEC-02 (API), TC-SEC-09 (API), TC-SEC-10 (API), TC-SEC-11 (API), TC-SEC-12 (API), TC-SEC-13 (API), TC-SEC-14 (API), TC-SEC-15 (API), TC-SEC-16 (API), TC-SEC-17 (API), TC-SEC-18 (API), TC-SEC-19 (API), TC-SEC-20 (API), TC-SEC-21 (API), TC-SEC-25 (API), TC-SEC-29 (UI), TC-SEC-30 (UI) | TC-SEC-01: `tests/api/security-isolation.api.spec.ts`<br>TC-SEC-02: `tests/api/security-isolation.api.spec.ts`<br>TC-SEC-09: `tests/api/security-isolation.api.spec.ts`<br>TC-SEC-10: `tests/api/security-isolation.api.spec.ts`<br>TC-SEC-11: `tests/api/security-isolation.api.spec.ts`<br>TC-SEC-12: `tests/api/security-listing.api.spec.ts`<br>TC-SEC-13: `tests/api/security-listing.api.spec.ts`<br>TC-SEC-14: `tests/api/security-listing.api.spec.ts`<br>TC-SEC-15: `tests/api/security-listing.api.spec.ts`<br>TC-SEC-16: `tests/api/security-listing.api.spec.ts`<br>TC-SEC-17: `tests/api/security-writes.api.spec.ts`<br>TC-SEC-18: `tests/api/security-writes.api.spec.ts`<br>TC-SEC-19: `tests/api/security-writes.api.spec.ts`<br>TC-SEC-20: `tests/api/security-writes.api.spec.ts`<br>TC-SEC-21: `tests/api/security-writes.api.spec.ts`<br>TC-SEC-25: `tests/api/security-access.api.spec.ts`<br>TC-SEC-29: `tests/ui/security.ui.spec.ts`<br>TC-SEC-30: `tests/ui/security.ui.spec.ts` |
-| REQ-SEC-02 | vysoká | TC-SEC-03 (UI) | – |
+| REQ-SEC-02 | vysoká | TC-SEC-03 (UI) | TC-SEC-03: `tests/ui/security.ui.spec.ts` |
 | REQ-SEC-03 | střední | TC-SEC-04 (UI) | TC-SEC-04: `tests/ui/security.ui.spec.ts` |
 | REQ-SEC-04 | střední | TC-SEC-05 (UI) | TC-SEC-05: `tests/ui/security.ui.spec.ts` |
-| REQ-SEC-05 | vysoká | TC-AUTH-05 (UI), TC-SEC-06 (UI) | TC-SEC-06: `tests/ui/security.ui.spec.ts` |
+| REQ-SEC-05 | vysoká | TC-AUTH-05 (UI), TC-SEC-06 (UI) | TC-AUTH-05: `tests/ui/auth.ui.spec.ts`<br>TC-SEC-06: `tests/ui/security.ui.spec.ts` |
 | REQ-SEC-06 | vysoká | TC-SEC-07 (UI) | TC-SEC-07: `tests/ui/security.ui.spec.ts` |
-| REQ-SEC-07 | nízká | TC-SEC-08 (UI) | – (odloženo do fáze 5, viz TEST_CASES.md) |
+| REQ-SEC-07 | nízká | TC-SEC-08 (UI) | TC-SEC-08: `tests/ui/lifecycle/sessions.ui.spec.ts` (zachycuje známou chybu F-015) |
 | REQ-SEC-08 | vysoká | TC-SEC-24 (API) | TC-SEC-24: `tests/api/security-access.api.spec.ts` |
 | REQ-SEC-09 | vysoká | TC-SEC-22 (API) | TC-SEC-22: `tests/api/security-access.api.spec.ts` |
 | REQ-SEC-10 | střední | TC-SEC-26 (API) | TC-SEC-26: `tests/api/security-access.api.spec.ts` |

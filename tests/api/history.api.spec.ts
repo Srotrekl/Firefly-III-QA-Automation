@@ -1,6 +1,6 @@
 // Finding transactions again: account history and search. Every search is limited to the data
-// of the test with "description_starts:<prefix>". Boundary values of the search filters are
-// not tested yet, the expected behaviour is not decided (TC-HIS-11, question OQ-06).
+// of the test with "description_starts:<prefix>". TC-HIS-11 pins down the boundary values of the
+// search filters as they behave today (finding F-014, question OQ-06).
 import type { APIRequestContext } from '@playwright/test';
 import type { Account } from '../../src/api/accounts';
 import { descriptions, getAccountHistory, searchDescriptions } from '../../src/api/history';
@@ -184,5 +184,37 @@ test.describe('History and search API', { tag: '@regression' }, () => {
 
     // Assert
     expect(found).toEqual([]);
+  });
+
+  test('TC-HIS-11 Boundary values of date and amount filters belong to the result', async ({
+    api,
+    data,
+  }) => {
+    // Arrange: one transaction just below, one exactly on and one just above each boundary.
+    // The documentation says "before", "after", "bigger than" and "less than"; the application
+    // includes the boundary value in all four filters (F-014). This test describes that.
+    const account = await data.accountWithBalance('A', '1000');
+    for (const day of ['09', '10', '11']) {
+      await spend(api, data, account, `day-${day}`, { date: `2025-03-${day}` });
+    }
+    for (const [label, amount] of [
+      ['below', '1.99'],
+      ['on', '2'],
+      ['above', '2.01'],
+    ]) {
+      await spend(api, data, account, `amount-${label}`, { amount });
+    }
+
+    // Act: the amount transactions also have a date, so each query names its own group
+    const after = await search(api, data, 'date_after:2025-03-10 description_contains:day-');
+    const before = await search(api, data, 'date_before:2025-03-10 description_contains:day-');
+    const more = await search(api, data, 'amount_more:2 description_contains:amount-');
+    const less = await search(api, data, 'amount_less:2 description_contains:amount-');
+
+    // Assert: the value on the boundary is part of the result
+    expect(after).toEqual(named(data, 'day-10', 'day-11'));
+    expect(before).toEqual(named(data, 'day-09', 'day-10'));
+    expect(more).toEqual(named(data, 'amount-above', 'amount-on'));
+    expect(less).toEqual(named(data, 'amount-below', 'amount-on'));
   });
 });

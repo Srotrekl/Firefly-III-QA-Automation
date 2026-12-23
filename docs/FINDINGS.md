@@ -22,6 +22,8 @@ s odkazem.
 | F-011 | Zablokované přihlášení vrací 500 s cestou k souboru místo chybové hlášky | A throttled login returns 500 with a file path instead of a form error | bug | nízká | ne |
 | F-012 | Přihlášení se zablokuje už po 2 neúspěšných pokusech, ne po zdokumentovaných 5 | Login locks out after 2 failed attempts, not the documented 5 | bug | nízká | ne |
 | F-013 | Požadavek bez CSRF tokenu vrací 500 místo 419 | A request without a CSRF token returns 500 instead of 419 | bug | nízká | ne |
+| F-014 | Filtry hledání před, po, víc než a méně než zahrnují hraniční hodnotu | Search filters date_before, date_after, amount_more and amount_less include the boundary value | bug | nízká | ne |
+| F-015 | „Logout all other sessions“ ohlásí úspěch, ale ostatní relace zůstanou přihlášené (6.7.14) | "Logout all other sessions" reports success but leaves the other sessions signed in (6.7.14) | bug | střední | ne |
 
 ### F-001 Hledání účtů bez shody vrací 500, když se současně mažou účty
 - **Typ:** bug
@@ -289,7 +291,7 @@ níže je jen text za dvojtečkou.
   z banky), uvidí v poli hodnotu bez znaménka ihned po napsání, bez jakéhokoliv upozornění, že se
   vstup změnil. Transakce se pak uloží s kladnou částkou, kterou uživatel nezadal — ne kvůli chybě v
   uložení, ale protože pole samo odmítlo minus přijmout.
-- **Ověřeno na nejnovější verzi:** ano (2026-12-04). 6.7.14 je nejnovější stabilní vydání.
+- **Ověřeno na nejnovější verzi:** ne. Ověřeno na 6.7.14. Zápis z 2026-12-04 tvrdil, že 6.7.14 je nejnovější vydání, což neplatilo: 6.7.15 vyšla 2026-12-01 (opraveno ve fázi 7). Na novějších verzích nález znovu ověřen nebyl.
 - **Související:** [OQ-10](OPEN_QUESTIONS.md) (uzavřena tímto pozorováním).
 
 ### F-011 Zablokované přihlášení vrací 500 s cestou k souboru místo chybové hlášky
@@ -412,7 +414,7 @@ níže je jen text za dvojtečkou.
 - **Důkaz:** `tests/ui/throttle/auth-throttle.ui.spec.ts`, TC-AUTH-10 (nový test, viz níže) — ověřuje
   přesně, že 2. pokus (špatné heslo) ještě projde normálně a 3. pokus (i se správným heslem) je už
   zablokovaný stránkou 500.
-- **Ověřeno na nejnovější verzi:** ano (2026-12-05). 6.7.14 je nejnovější stabilní vydání a shipnutý
+- **Ověřeno na nejnovější verzi:** ne. Ověřeno na 6.7.14. Zápis z 2026-12-05 tvrdil, že 6.7.14 je nejnovější vydání, což neplatilo: 6.7.15 vyšla 2026-12-01 (opraveno ve fázi 7). Shipnutý
   soubor je byte-identický s aktuálním `main` upstream repozitáře k tomuto datu (`diff` proti
   `app/Http/Controllers/Auth/LoginController.php` staženém přes GitHub API, žádný rozdíl). Bug tedy
   **není opraven** ani na nejnovějším `main` (poslední commit dotýkající se souboru:
@@ -487,7 +489,7 @@ níže je jen text za dvojtečkou.
   (`expect(response.ok()).toBe(false)` + token se neuložil), skutečný status/text je zaznamenaný jako
   anotace (`test.info().annotations`), ne jako tvrdý `expect`, aby test nepinoval konkrétní špatný kód
   jako "správné" chování.
-- **Ověřeno na nejnovější verzi:** ano (2026-12-05). 6.7.14 je nejnovější stabilní vydání.
+- **Ověřeno na nejnovější verzi:** ne. Ověřeno na 6.7.14. Zápis z 2026-12-05 tvrdil, že 6.7.14 je nejnovější vydání, což neplatilo: 6.7.15 vyšla 2026-12-01 (opraveno ve fázi 7). Na novějších verzích nález znovu ověřen nebyl.
 - **Už nahlášeno?** Nehledáno zvlášť — jde o stejnou třídu nálezu jako F-011 (interní výjimka místo
   srozumitelné HTTP odpovědi), issue draft níže je samostatný.
 - **Související:** [OQ-14](OPEN_QUESTIONS.md) (uzavřena tímto nálezem).
@@ -508,3 +510,80 @@ níže je jen text za dvojtečkou.
 >
 > Not a security issue by itself — the request is rejected either way — but the 500/exception text is
 > confusing and may be unintentional.
+
+## Nálezy z fáze 7
+
+### F-014 Filtry hledání „před“, „po“, „víc než“ a „méně než“ zahrnují hraniční hodnotu
+- **Typ:** bug (rozpor s dokumentací, vstupní podmínka není jasně stanovená)
+- **Severity:** nízká — výsledek je jen o jednu hraniční položku širší, než název filtru slibuje;
+  žádná data se nemění.
+- **Verze:** Firefly III 6.7.14 (`fireflyiii/core:version-6.7.14`), PostgreSQL 18
+- **Kroky:**
+  1. Vytvořit tři výdaje s datem `2025-03-09`, `2025-03-10` a `2025-03-11` a tři výdaje s částkou
+     `1.99`, `2` a `2.01`.
+  2. Zavolat `GET /api/v1/search/transactions?query=date_after:2025-03-10` a stejně
+     `date_before:2025-03-10`, `amount_more:2` a `amount_less:2` (dotazy zúžené na vlastní data
+     předponou popisu).
+- **Očekáváno:** dokumentace ([Docs: hledání](https://github.com/firefly-iii/docs/blob/200f83ba32712609643ac0a4fb4771f8f67c242f/docs/docs/references/firefly-iii/search.md)) popisuje „before“ a „after“ u dat a
+  „bigger than“ a „less than“ u částek. Takový popis se obvykle čte jako přísné porovnání, tedy bez
+  hraniční hodnoty.
+- **Skutečnost** (zachycená testem TC-HIS-11, `tests/api/history.api.spec.ts`):
+
+  | Dotaz | Vrácené transakce |
+  |---|---|
+  | `date_after:2025-03-10` | 10. a 11. března |
+  | `date_before:2025-03-10` | 9. a 10. března |
+  | `amount_more:2` | částky `2` a `2.01` |
+  | `amount_less:2` | částky `1.99` a `2` |
+
+  Hodnota přesně na hranici je ve výsledku u všech čtyř filtrů. `amount_more:2.00` dopadne stejně
+  jako `amount_more:2`.
+- **Dopad:** kdo hledá „útraty po 10. březnu“, dostane i útraty z 10. března. Může jít o záměr
+  (hranice včetně), ale dokumentace to neříká.
+- **Rozhodnutí v testu:** TC-HIS-11 popisuje **skutečné chování** (hranice patří do výsledku), ne
+  doporučené. Pokud se chování změní, test spadne a je třeba rozhodnout, jestli je změna úmyslná.
+  Rozhodnutí o tom, co je správně, patří vlastníkům aplikace.
+- **Ověřeno na nejnovější verzi:** ano. TC-HIS-11 prošel beze změny na 6.7.23 (nejnovější vydání k 2026-12-22, vyšlo 2026-12-21) i na 6.7.14, tedy chování je stejné.
+- **Už nahlášeno?** Nehledáno zvlášť. Do projektu Firefly III nic odesláno nebylo.
+- **Související:** [OQ-06](OPEN_QUESTIONS.md) (uzavřena tímto nálezem).
+
+**Návrh textu issue** (odesílá autor, po vlastním zopakování):
+
+> **Search filters `date_after`, `date_before`, `amount_more` and `amount_less` include the boundary value (6.7.14)**
+>
+> Steps: create transactions dated 2025-03-09, 2025-03-10 and 2025-03-11, then search
+> `date_after:2025-03-10`. The same with `date_before:2025-03-10`, and with amounts 1.99, 2 and 2.01
+> for `amount_more:2` and `amount_less:2`.
+>
+> Actual: the value on the boundary is part of every result (10 and 11 March; 9 and 10 March;
+> 2 and 2.01; 1.99 and 2).
+>
+> Expected: the documentation describes "before", "after", "bigger than" and "less than", which reads
+> as exclusive. Either the filters should exclude the boundary, or the documentation should say that
+> the boundary is included.
+
+### F-015 „Logout all other sessions“ v 6.7.14 ohlásí úspěch, ale ostatní relace zůstanou přihlášené
+- **Typ:** bug
+- **Severity:** střední. Kdo má ukradenou nebo cizí relaci uživatele, toho uživatel touto funkcí
+  neodhlásí, přestože mu aplikace napíše, že se to stalo.
+- **Verze:** Firefly III 6.7.14 (`fireflyiii/core:version-6.7.14`), PostgreSQL 18. **Opraveno v novější
+  verzi, ověřeno na 6.7.23.** Changelog:
+  [v6.7.16](https://github.com/firefly-iii/firefly-iii/releases/tag/v6.7.16) uvádí „Fixed session
+  security issues“.
+- **Kroky:**
+  1. Přihlásit jednoho uživatele ve dvou oddělených prohlížečových relacích (relace 1 a 2).
+  2. V relaci 1 otevřít `/profile`, zvolit „Logout all other sessions“, zadat aktuální heslo a odeslat.
+  3. V relaci 2 otevřít `/accounts/asset`.
+- **Očekáváno:** relace 2 už nemá přístup a aplikace ji přesměruje na `/login`.
+- **Skutečnost (6.7.14):** relace 1 dostane hlášku „All your other sessions have been logged out.“,
+  ale relace 2 dál otevře `/accounts/asset` i `/profile`. Zůstane přihlášená i po několika sekundách.
+  Nové přihlášení stejným heslem také funguje, to je v pořádku.
+- **Příčina** (z kódu kontejneru 6.7.14): `ProfileController` volá
+  `Auth::logoutOtherDevices($request->input('password'))`, ale v `app/` ani `bootstrap/` není
+  middleware `AuthenticateSession`, bez kterého ta funkce v Laravelu nemá na ostatní relace účinek.
+- **Dopad:** uživatel, který má podezření na ukradenou relaci, nemá funkční způsob, jak ji ukončit.
+- **Důkaz:** `tests/ui/lifecycle/sessions.ui.spec.ts`, TC-SEC-08. Test zachycuje známou chybu: druhá
+  relace má po odhlášení ostatních relací dál přístup a zelený výsledek neznamená, že funkce ve 6.7.14
+  funguje. Na 6.7.23 jsem tehdejší verzí testu, která očekávala, že druhá relace přístup ztratí,
+  ověřil, že chování je opravené.
+- **Související:** [OQ-09](OPEN_QUESTIONS.md) (REQ-SEC-07).
